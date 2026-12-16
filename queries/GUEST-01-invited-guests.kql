@@ -1,0 +1,12 @@
+// GUEST-01: Invited guests and who invited them, newest first
+// Tables: AuditLogs
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName == "Invite external user"
+| mv-apply detail = iff(array_length(AdditionalDetails) > 0, AdditionalDetails, dynamic([{}])) on (
+    summarize InvitedEmail = take_anyif(tostring(detail.value), tostring(detail.key) =~ "invitedUserEmailAddress")
+  )
+| extend InvitedBy = iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+| project TimeGenerated, InvitedEmail, GuestName=tostring(TargetResources[0].displayName), InvitedBy, Result
+| order by TimeGenerated desc

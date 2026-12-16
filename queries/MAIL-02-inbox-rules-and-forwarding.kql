@@ -1,0 +1,20 @@
+// MAIL-02: Inbox rules and mailbox forwarding, newest first
+// Tables: M365Audit_CL (filled by the log collector)
+// Attackers often add a rule that forwards or hides mail. Check every row where Risk is not empty.
+let lookback = 7d;
+// The empty table keeps the query working before the collector is deployed.
+let m365 = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, EventTime:datetime, Workload:string, Operation:string, UserId:string, ClientIP:string, ObjectId:string, SiteUrl:string, FileName:string, UserAgent:string, ResultStatus:string, Details:dynamic, RecordId:string)[]),
+    (M365Audit_CL)
+    | where TimeGenerated > ago(lookback)
+    | summarize arg_max(TimeGenerated, *) by RecordId;    // drop records collected twice
+m365
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules", "Set-Mailbox")
+| extend Text = tostring(Details)
+| where Operation != "Set-Mailbox" or Text has_any ("ForwardingSmtpAddress", "ForwardingAddress")
+| extend Risk = case(
+    Text has_any ("ForwardTo", "RedirectTo", "ForwardAsAttachmentTo", "ForwardingSmtpAddress", "ForwardingAddress", "Forward", "Redirect"), "Forwards mail",
+    Text has_any ("DeleteMessage", "MoveToFolder", "Delete"), "Hides or deletes mail",
+    "")
+| project EventTime, Risk, Operation, UserId, Mailbox=ObjectId, ClientIP, Settings=Text
+| order by EventTime desc

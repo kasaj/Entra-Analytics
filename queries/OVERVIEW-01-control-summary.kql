@@ -1,0 +1,105 @@
+// OVERVIEW-01: All checks on one page: this period compared with the previous one
+// Tables: SigninLogs, AuditLogs, M365Audit_CL (optional)
+// Review = look at every record. Increase = more than double the previous period. Info = activity, no jump.
+// OK = nothing happened. No data = the log has no records, so the check cannot tell you anything.
+// Counts only successful changes. The detail query in the last column also lists failed attempts.
+// With 30 days of retention, the comparison is complete only up to lookback = 15d.
+let lookback = 7d;
+let checks = datatable(Order:int, Area:string, Check:string, AlwaysReview:bool, Query:string)[
+    1, "Identity", "Admin role assigned", true, "ADMIN-01",
+    2, "Identity", "Conditional Access or named location changed", true, "ADMIN-05",
+    3, "Identity", "Tenant setting changed", true, "ADMIN-06",
+    4, "Identity", "App permission granted", true, "ADMIN-08",
+    5, "Identity", "User or group created", false, "ACCOUNT-08",
+    6, "Identity", "Account deleted or disabled", false, "ACCOUNT-06",
+    7, "Identity", "Guest invited", false, "GUEST-01",
+    8, "Identity", "App registered", true, "APP-06",
+    9, "Identity", "Group license changed", false, "LICENSE-01",
+    10, "Identity", "License assignment failed", true, "LICENSE-01",
+    11, "Identity", "MFA method registered", true, "ACCOUNT-04",
+    12, "Identity", "MFA method removed", true, "ACCOUNT-04",
+    13, "Identity", "Suspicious sign-in reported by user", true, "ACCOUNT-04",
+    14, "Identity", "Password reset", false, "ACCOUNT-09",
+    15, "Identity", "Device added", false, "DEVICE-01",
+    16, "Identity", "Device recovery key read", true, "DEVICE-01",
+    17, "Sign-in", "Wrong password or locked account", false, "AUTH-02",
+    18, "Sign-in", "MFA failed", false, "AUTH-09",
+    19, "Sign-in", "Blocked by policy", false, "CA-02",
+    20, "Sign-in", "Signed in without MFA", false, "AUTH-08",
+    21, "Email", "Inbox rule or forwarding changed", true, "MAIL-02",
+    22, "Email", "Mailbox access or mail flow changed", true, "MAIL-03",
+    23, "Files", "File downloaded", false, "DATA-01",
+    24, "Files", "File deleted", false, "DATA-02",
+    25, "Files", "Anonymous or external sharing", false, "SHARE-01",
+    26, "Teams", "Team, owner or app changed", false, "TEAMS-01",
+    27, "Security", "Microsoft 365 alert", true, "ALERT-01"];
+let events = union isfuzzy=true
+    (AuditLogs
+        | where TimeGenerated > ago(2 * lookback) and (Result =~ "success" or OperationName == "Change user license")
+        | extend Check = case(
+            OperationName == "Change user license", iff(Result =~ "success", "", "License assignment failed"),
+            OperationName == "Set group license", "Group license changed",
+            (OperationName startswith "Add member to role" or OperationName startswith "Add eligible member to role") and OperationName !has "requested", "Admin role assigned",
+            OperationName has "conditional access policy" or OperationName has "named location", "Conditional Access or named location changed",
+            OperationName has_any ("security defaults", "authentication methods policy", "authorization policy", "cross-tenant", "company settings", "group settings", "continuous access evaluation")
+                or OperationName in ("Set Company Information", "Update company", "Set password policy", "Set DirSyncEnabled flag", "Set DirSync feature", "Set directory feature on tenant", "Set domain authentication", "Set federation settings on domain",
+                    "Add unverified domain", "Verify domain", "Update domain", "Remove unverified domain", "Remove verified domain", "Add partner to company", "Remove partner from company"), "Tenant setting changed",
+            OperationName in ("Consent to application", "Add app role assignment to service principal", "Add delegated permission grant"), "App permission granted",
+            OperationName in ("Add user", "Add group"), "User or group created",
+            OperationName in ("Delete user", "Disable account"), "Account deleted or disabled",
+            OperationName == "Invite external user", "Guest invited",
+            OperationName == "Add application", "App registered",
+            OperationName in ("User deleted security info", "Admin deleted security info", "Delete all available strong authentication devices") or OperationName startswith "Delete Passkey" or OperationName startswith "Delete Windows Hello", "MFA method removed",
+            OperationName has_any ("Suspicious activity reported", "Fraud reported"), "Suspicious sign-in reported by user",
+            OperationName in ("Reset password (by admin)", "Reset password (self-service)"), "Password reset",
+            OperationName in ("Add device", "Register device"), "Device added",
+            OperationName in ("Read BitLocker key", "Recover device local administrator password"), "Device recovery key read",
+            "")
+        | project TimeGenerated, Check),
+    (AuditLogs    // one registration can have up to three records, see ACCOUNT-04
+        | where TimeGenerated > ago(2 * lookback) and Result =~ "success"
+        | where OperationName in ("User registered security info", "Admin registered security info") or OperationName startswith "Add Passkey" or OperationName startswith "Add Windows Hello"
+        | extend User = iff(isnotempty(TargetResources[0].userPrincipalName), tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName)), Method = tostring(extract(@'"AuthenticationMethod","value":"([^"]+)"', 1, tostring(AdditionalDetails)))
+        | extend Method = case(Method has "Passkey" or ResultReason has "Fido2" or OperationName has "Passkey (", "Passkey", OperationName has "Windows Hello", "Windows Hello for Business", Method)
+        | sort by User asc, TimeGenerated asc
+        | extend Session = row_window_session(TimeGenerated, 5m, 1m, User != prev(User))
+        | summarize TimeGenerated = max(TimeGenerated), Methods = make_set_if(Method, isnotempty(Method)) by User, Session
+        | mv-expand Method = iff(array_length(Methods) > 0, Methods, dynamic([""]))
+        | project TimeGenerated, Check = "MFA method registered"),
+    (SigninLogs
+        | where TimeGenerated > ago(2 * lookback)
+        | extend Check = case(
+            ResultType in ("50126", "50053"), "Wrong password or locked account",
+            ResultType == "500121", "MFA failed",
+            ResultType in ("53000", "53001", "53002", "53003", "530035"), "Blocked by policy",
+            ResultType == "0" and AuthenticationRequirement == "singleFactorAuthentication", "Signed in without MFA",
+            "")
+        | project TimeGenerated, Check),
+    (M365Audit_CL
+        | where TimeGenerated > ago(2 * lookback)
+        | summarize arg_max(TimeGenerated, Operation, Details, UserId) by RecordId
+        | where UserId !startswith "NT AUTHORITY" and UserId !startswith "NT SERVICE"    // Exchange maintenance
+        | extend Check = case(
+            Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules") or (Operation == "Set-Mailbox" and tostring(Details) has_any ("ForwardingSmtpAddress", "ForwardingAddress")), "Inbox rule or forwarding changed",
+            Operation in ("Add-MailboxPermission", "Add-RecipientPermission", "New-TransportRule", "Set-TransportRule", "Remove-TransportRule", "Disable-TransportRule"), "Mailbox access or mail flow changed",
+            Operation in ("FileDownloaded", "FileSyncDownloadedFull"), "File downloaded",
+            Operation in ("FileDeleted", "FileRecycled"), "File deleted",
+            Operation in ("AnonymousLinkCreated", "AnonymousLinkUsed", "SharingInvitationCreated") or (Operation == "AddedToSecureLink" and Details.TargetUserOrGroupType =~ "Guest"), "Anonymous or external sharing",
+            Operation in ("TeamCreated", "TeamDeleted", "MemberRoleChanged", "AppInstalled", "TeamsTenantSettingChanged"), "Team, owner or app changed",
+            Operation == "AlertTriggered", "Microsoft 365 alert",
+            "")
+        | project TimeGenerated, Check)
+    | where isnotempty(Check)
+    | summarize Current=countif(TimeGenerated > ago(lookback)), Previous=countif(TimeGenerated <= ago(lookback)), Latest=max(TimeGenerated) by Check;
+let logs = union isfuzzy=true
+    (AuditLogs | where TimeGenerated > ago(lookback) | summarize Records=count() | extend Log="AuditLogs"),
+    (SigninLogs | where TimeGenerated > ago(lookback) | summarize Records=count() | extend Log="SigninLogs"),
+    (M365Audit_CL | where TimeGenerated > ago(lookback) | summarize Records=count() | extend Log="M365Audit_CL");
+checks
+| extend Log = case(Area == "Identity", "AuditLogs", Area == "Sign-in", "SigninLogs", "M365Audit_CL")
+| join kind=leftouter events on Check
+| join kind=leftouter logs on Log
+| extend Current = coalesce(Current, 0), Previous = coalesce(Previous, 0)
+| extend Attention = case(coalesce(Records, 0) == 0, "No data", Current == 0, "OK", AlwaysReview, "Review", Current > 2 * Previous and Previous > 0, "Increase", "Info")
+| order by Order asc
+| project Attention, Area, Check, Current, Previous, Latest, Query

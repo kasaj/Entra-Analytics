@@ -1,0 +1,36 @@
+// USER-01: Everything one user or app did, newest first. Use it to investigate an account.
+// Tables: SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, M365Audit_CL (optional)
+// Identical records within one hour are one row. Count says how many there were.
+let lookback = 7d;
+let user = "";   // enter the user principal name, for example "test@contoso.com", or the name of an app
+let showAll = false;   // true also lists technical records that Entra ID writes for its own services
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+let flag = (code:string) { iff(code matches regex "^[A-Z]{2}$", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), " ", code), code) };
+union isfuzzy=true
+    (SigninLogs
+        | where TimeGenerated > ago(lookback) and isnotempty(user) and UserPrincipalName =~ user
+        | project TimeGenerated, Source="Sign-in", Event=AppDisplayName, Status=case(ResultType == "0", "Success", ResultType in (interruptions), "Needs a step", "Failed"),
+            Result=case(ResultType == "0", "Signed in", ResultType in ("50072", "50079"), "Must register MFA", ResultType in ("50074", "50076"), "MFA required", ResultType == "50055", "Password expired", ResultType == "50133", "Session expired after a password change",
+                ResultType == "50140", "Asked to stay signed in", ResultType == "50126", "Wrong user name or password", ResultType == "50053", "Account locked or bad IP address", ResultType == "50057", "Account disabled", ResultType == "500121", "MFA failed",
+                ResultType == "530035", "Blocked by security defaults", ResultType in ("53000", "53001", "53002", "53003"), "Blocked by Conditional Access", strcat(ResultType, ": ", ResultDescription)),
+            Country=flag(Location), IPAddress, MFA=iff(AuthenticationRequirement == "multiFactorAuthentication", "Required", "Not required"),
+            Device=strcat_array(set_difference(pack_array(tostring(DeviceDetail.operatingSystem), tostring(DeviceDetail.browser)), dynamic([""])), ", "), Detail=ClientAppUsed),
+    (AADServicePrincipalSignInLogs
+        | where TimeGenerated > ago(lookback) and isnotempty(user) and ServicePrincipalName =~ user
+        | project TimeGenerated, Source="App sign-in", Event=ResourceDisplayName, Status=iff(ResultType == "0", "Success", "Failed"), Result=iff(ResultType == "0", "Signed in", strcat("Error ", ResultType)), Country=flag(Location), IPAddress, MFA="", Device="", Detail=ClientCredentialType),
+    (AuditLogs
+        | where TimeGenerated > ago(lookback) and isnotempty(user)
+        | extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName))
+        | where By =~ user or Target =~ user
+        | extend Technical = LoggedByService in ("Self-service Group Management", "AAD Management UX") or OperationName startswith "Get " or OperationName startswith "Validate " or OperationName in ("Update StsRefreshTokenValidFrom Timestamp", "Update PasswordProfile")
+            or (By !has "@" and OperationName == "Update user") or By == "Microsoft password reset service"
+        | where showAll or not(Technical)
+        | project TimeGenerated, Source="Entra audit", Event=OperationName, Status=iff(Result =~ "success", "Success", "Failed"), Result=iff(Result =~ "success", "Done", Result), Country="", IPAddress=tostring(InitiatedBy.user.ipAddress), MFA="", Device="",
+            Detail=strcat("By: ", By, iff(Target =~ By, "", strcat(", target: ", Target)), iff(isempty(ResultReason) or ResultReason in ("None", "OK"), "", strcat(", ", ResultReason)))),
+    (M365Audit_CL
+        | where TimeGenerated > ago(lookback) and isnotempty(user) and UserId =~ user
+        | summarize arg_max(TimeGenerated, *) by RecordId
+        | project TimeGenerated=EventTime, Source=Workload, Event=Operation, Status="Info", Result=ResultStatus, Country="", IPAddress=ClientIP, MFA="", Device="", Detail=iff(isnotempty(ObjectId), ObjectId, tostring(Details)))
+| summarize TimeGenerated=max(TimeGenerated), FirstSeen=min(TimeGenerated), Count=count() by Source, Event, Status, Result, Country, IPAddress, MFA, Device, Detail, Hour=bin(TimeGenerated, 1h)
+| project TimeGenerated, Source, Event, Status, Result, Country, IPAddress, MFA, Device, Detail, Count, FirstSeen
+| top 1000 by TimeGenerated desc

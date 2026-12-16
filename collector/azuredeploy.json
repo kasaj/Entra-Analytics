@@ -1,0 +1,550 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "14340830391675403758"
+    }
+  },
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the existing Log Analytics workspace in this resource group."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Region. Must match the workspace region."
+      }
+    },
+    "automationAccountName": {
+      "type": "string",
+      "defaultValue": "entra-log-collector",
+      "metadata": {
+        "description": "Name of the new Automation account."
+      }
+    },
+    "collectUsers": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Collect the last sign-in date and MFA registration of every user once a day."
+      }
+    },
+    "collectMfaMethods": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Collect the registration date and last use of every MFA method once a day. Needs permission to read authentication methods."
+      }
+    },
+    "collectM365Audit": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Collect selected Exchange, SharePoint, OneDrive, Teams and alert events every hour."
+      }
+    },
+    "collectMessageTrace": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Collect email message trace every hour. Contains sender and recipient addresses."
+      }
+    },
+    "firstDeployment": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Set to false when you redeploy. Keeps the existing schedules and collection progress."
+      }
+    },
+    "runbookUri": {
+      "type": "string",
+      "defaultValue": "https://raw.githubusercontent.com/kasaj/Entra-analytics/main/collector/Collect-Logs.ps1",
+      "metadata": {
+        "description": "Where to download the runbook from."
+      }
+    },
+    "deploymentTime": {
+      "type": "string",
+      "defaultValue": "[utcNow()]",
+      "metadata": {
+        "description": "Do not change. Used to start the schedules shortly after deployment."
+      }
+    }
+  },
+  "variables": {
+    "runbookVersion": "1.0.0",
+    "tables": {
+      "EntraAppCredentials_CL": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "AppId",
+          "type": "string"
+        },
+        {
+          "name": "AppName",
+          "type": "string"
+        },
+        {
+          "name": "CredentialType",
+          "type": "string"
+        },
+        {
+          "name": "CredentialName",
+          "type": "string"
+        },
+        {
+          "name": "KeyId",
+          "type": "string"
+        },
+        {
+          "name": "StartDate",
+          "type": "datetime"
+        },
+        {
+          "name": "EndDate",
+          "type": "datetime"
+        }
+      ],
+      "EntraUsers_CL": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "UserId",
+          "type": "string"
+        },
+        {
+          "name": "UserPrincipalName",
+          "type": "string"
+        },
+        {
+          "name": "DisplayName",
+          "type": "string"
+        },
+        {
+          "name": "UserType",
+          "type": "string"
+        },
+        {
+          "name": "Enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "Licensed",
+          "type": "boolean"
+        },
+        {
+          "name": "Created",
+          "type": "datetime"
+        },
+        {
+          "name": "LastSuccessfulSignIn",
+          "type": "datetime"
+        },
+        {
+          "name": "LastSignInAttempt",
+          "type": "datetime"
+        },
+        {
+          "name": "IsAdmin",
+          "type": "boolean"
+        },
+        {
+          "name": "IsMfaRegistered",
+          "type": "boolean"
+        },
+        {
+          "name": "MfaMethods",
+          "type": "string"
+        }
+      ],
+      "EntraMfaMethods_CL": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "UserId",
+          "type": "string"
+        },
+        {
+          "name": "UserPrincipalName",
+          "type": "string"
+        },
+        {
+          "name": "Method",
+          "type": "string"
+        },
+        {
+          "name": "MethodId",
+          "type": "string"
+        },
+        {
+          "name": "DeviceName",
+          "type": "string"
+        },
+        {
+          "name": "Created",
+          "type": "datetime"
+        },
+        {
+          "name": "LastUsed",
+          "type": "datetime"
+        }
+      ],
+      "M365Audit_CL": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "EventTime",
+          "type": "datetime"
+        },
+        {
+          "name": "Workload",
+          "type": "string"
+        },
+        {
+          "name": "Operation",
+          "type": "string"
+        },
+        {
+          "name": "UserId",
+          "type": "string"
+        },
+        {
+          "name": "ClientIP",
+          "type": "string"
+        },
+        {
+          "name": "ObjectId",
+          "type": "string"
+        },
+        {
+          "name": "SiteUrl",
+          "type": "string"
+        },
+        {
+          "name": "FileName",
+          "type": "string"
+        },
+        {
+          "name": "UserAgent",
+          "type": "string"
+        },
+        {
+          "name": "ResultStatus",
+          "type": "string"
+        },
+        {
+          "name": "Details",
+          "type": "dynamic"
+        },
+        {
+          "name": "RecordId",
+          "type": "string"
+        }
+      ],
+      "MessageTrace_CL": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "EventTime",
+          "type": "datetime"
+        },
+        {
+          "name": "Sender",
+          "type": "string"
+        },
+        {
+          "name": "Recipient",
+          "type": "string"
+        },
+        {
+          "name": "Status",
+          "type": "string"
+        },
+        {
+          "name": "SizeBytes",
+          "type": "long"
+        },
+        {
+          "name": "FromIP",
+          "type": "string"
+        },
+        {
+          "name": "ToIP",
+          "type": "string"
+        },
+        {
+          "name": "MessageId",
+          "type": "string"
+        },
+        {
+          "name": "TraceId",
+          "type": "string"
+        }
+      ]
+    },
+    "dailySources": "[join(concat(createArray('AppCredentials'), if(parameters('collectUsers'), createArray('Users'), createArray()), if(parameters('collectMfaMethods'), createArray('MfaMethods'), createArray())), ',')]",
+    "hourlySources": "[join(concat(if(parameters('collectM365Audit'), createArray('M365Audit'), createArray()), if(parameters('collectMessageTrace'), createArray('MessageTrace'), createArray())), ',')]"
+  },
+  "resources": [
+    {
+      "copy": {
+        "name": "customTables",
+        "count": "[length(items(variables('tables')))]"
+      },
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2022-10-01",
+      "name": "[format('{0}/{1}', parameters('workspaceName'), items(variables('tables'))[copyIndex()].key)]",
+      "properties": {
+        "schema": {
+          "name": "[items(variables('tables'))[copyIndex()].key]",
+          "columns": "[items(variables('tables'))[copyIndex()].value]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules",
+      "apiVersion": "2023-03-11",
+      "name": "[format('{0}-dcr', parameters('automationAccountName'))]",
+      "location": "[parameters('location')]",
+      "kind": "Direct",
+      "properties": {
+        "copy": [
+          {
+            "name": "dataFlows",
+            "count": "[length(items(variables('tables')))]",
+            "input": {
+              "streams": [
+                "[format('Custom-{0}', items(variables('tables'))[copyIndex('dataFlows')].key)]"
+              ],
+              "destinations": [
+                "workspace"
+              ],
+              "outputStream": "[format('Custom-{0}', items(variables('tables'))[copyIndex('dataFlows')].key)]",
+              "transformKql": "source"
+            }
+          }
+        ],
+        "streamDeclarations": "[toObject(items(variables('tables')), lambda('t', format('Custom-{0}', lambdaVariables('t').key)), lambda('t', createObject('columns', lambdaVariables('t').value)))]",
+        "destinations": {
+          "logAnalytics": [
+            {
+              "name": "workspace",
+              "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]"
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "customTables"
+      ]
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts",
+      "apiVersion": "2024-10-23",
+      "name": "[parameters('automationAccountName')]",
+      "location": "[parameters('location')]",
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "properties": {
+        "sku": {
+          "name": "Basic"
+        },
+        "disableLocalAuth": true
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName')))]",
+      "name": "[guid(resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName'))), resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), 'Monitoring Metrics Publisher')]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'full').identity.principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+        "[resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/variables",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), 'DcrEndpoint')]",
+      "properties": {
+        "value": "[format('\"{0}\"', reference(resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName'))), '2023-03-11').endpoints.logsIngestion)]",
+        "isEncrypted": false
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+        "[resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/variables",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), 'DcrImmutableId')]",
+      "properties": {
+        "value": "[format('\"{0}\"', reference(resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName'))), '2023-03-11').immutableId)]",
+        "isEncrypted": false
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+        "[resourceId('Microsoft.Insights/dataCollectionRules', format('{0}-dcr', parameters('automationAccountName')))]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "progress",
+        "count": "[length(createArray('LastAuditSharePoint', 'LastAuditExchange', 'LastAuditGeneral', 'LastMessageTrace'))]"
+      },
+      "condition": "[parameters('firstDeployment')]",
+      "type": "Microsoft.Automation/automationAccounts/variables",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), createArray('LastAuditSharePoint', 'LastAuditExchange', 'LastAuditGeneral', 'LastMessageTrace')[copyIndex()])]",
+      "properties": {
+        "value": "\"\"",
+        "isEncrypted": false
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/runtimeEnvironments",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), 'PowerShell-74')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "runtime": {
+          "language": "PowerShell",
+          "version": "7.4"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Automation/automationAccounts/runbooks",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), 'Collect-Logs')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "runbookType": "PowerShell",
+        "runtimeEnvironment": "PowerShell-74",
+        "publishContentLink": {
+          "uri": "[parameters('runbookUri')]",
+          "version": "[variables('runbookVersion')]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+        "[resourceId('Microsoft.Automation/automationAccounts/runtimeEnvironments', parameters('automationAccountName'), 'PowerShell-74')]"
+      ]
+    },
+    {
+      "condition": "[parameters('firstDeployment')]",
+      "type": "Microsoft.Automation/automationAccounts/schedules",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), 'Daily')]",
+      "properties": {
+        "frequency": "Day",
+        "interval": 1,
+        "startTime": "[dateTimeAdd(parameters('deploymentTime'), 'PT1H')]",
+        "timeZone": "Etc/UTC"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+      ]
+    },
+    {
+      "condition": "[and(parameters('firstDeployment'), not(empty(variables('hourlySources'))))]",
+      "type": "Microsoft.Automation/automationAccounts/schedules",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), 'Hourly')]",
+      "properties": {
+        "frequency": "Hour",
+        "interval": 1,
+        "startTime": "[dateTimeAdd(parameters('deploymentTime'), 'PT1H')]",
+        "timeZone": "Etc/UTC"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+      ]
+    },
+    {
+      "condition": "[parameters('firstDeployment')]",
+      "type": "Microsoft.Automation/automationAccounts/jobSchedules",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), guid(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), 'Daily'))]",
+      "properties": {
+        "runbook": {
+          "name": "Collect-Logs"
+        },
+        "schedule": {
+          "name": "Daily"
+        },
+        "parameters": {
+          "Sources": "[variables('dailySources')]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+        "[resourceId('Microsoft.Automation/automationAccounts/schedules', parameters('automationAccountName'), 'Daily')]",
+        "[resourceId('Microsoft.Automation/automationAccounts/runbooks', parameters('automationAccountName'), 'Collect-Logs')]"
+      ]
+    },
+    {
+      "condition": "[and(parameters('firstDeployment'), not(empty(variables('hourlySources'))))]",
+      "type": "Microsoft.Automation/automationAccounts/jobSchedules",
+      "apiVersion": "2024-10-23",
+      "name": "[format('{0}/{1}', parameters('automationAccountName'), guid(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), 'Hourly'))]",
+      "properties": {
+        "runbook": {
+          "name": "Collect-Logs"
+        },
+        "schedule": {
+          "name": "Hourly"
+        },
+        "parameters": {
+          "Sources": "[variables('hourlySources')]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+        "[resourceId('Microsoft.Automation/automationAccounts/schedules', parameters('automationAccountName'), 'Hourly')]",
+        "[resourceId('Microsoft.Automation/automationAccounts/runbooks', parameters('automationAccountName'), 'Collect-Logs')]"
+      ]
+    }
+  ],
+  "outputs": {
+    "collectorPrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "Pass this to Grant-Permissions.ps1."
+      },
+      "value": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'full').identity.principalId]"
+    }
+  }
+}

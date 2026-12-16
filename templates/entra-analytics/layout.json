@@ -1,0 +1,2988 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "**Entra Analytics** __VERSION__. Each list filters the list below it. Select a row, then use the button to open it on another tab."
+      },
+      "name": "intro",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "2a62839f-b5d9-5a20-b154-4d4e23ba14ef",
+            "name": "Lookback",
+            "label": "Time range",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"1d\", \"label\": \"24 hours\"}, {\"value\": \"7d\", \"label\": \"7 days\"}, {\"value\": \"14d\", \"label\": \"14 days\"}, {\"value\": \"30d\", \"label\": \"30 days\"}]",
+            "value": "7d"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "5699ad1b-83ae-5bfd-8516-85916103edbc",
+            "name": "ShowAll",
+            "label": "Technical records",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"false\", \"label\": \"Hide\"}, {\"value\": \"true\", \"label\": \"Show\"}]",
+            "value": "false"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "08f3782f-0f45-52d3-9bdb-d939a09989a4",
+            "name": "Object",
+            "label": "Investigate",
+            "type": 1,
+            "description": "A user name, the name of an app, or group: and the name of a group, for example group:Finance",
+            "isRequired": false,
+            "isGlobal": true,
+            "isHiddenWhenLocked": false,
+            "value": "all",
+            "typeSettings": {
+              "isSearchBox": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "a3614367-2d13-590a-afc3-417e6d7a1c63",
+            "name": "selectedTab",
+            "label": "Tab",
+            "type": 1,
+            "description": "",
+            "isRequired": false,
+            "isGlobal": true,
+            "isHiddenWhenLocked": true,
+            "value": "identity",
+            "typeSettings": {},
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "c542f232-5af2-5b8b-a912-9b552c01ad1d",
+            "name": "PlaceKey",
+            "label": "Place",
+            "type": 1,
+            "description": "",
+            "isRequired": false,
+            "isGlobal": true,
+            "isHiddenWhenLocked": true,
+            "value": "all",
+            "typeSettings": {},
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "parameters",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "60e66916-ea17-509f-ad94-481dcdce31d3",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Identity",
+            "subTarget": "identity",
+            "style": "link"
+          },
+          {
+            "id": "9c66056b-2580-517f-be9a-ea6913271030",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Audit",
+            "subTarget": "audit",
+            "style": "link"
+          },
+          {
+            "id": "96dcfa42-d14f-5821-b1a9-45347a0ed579",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Locations",
+            "subTarget": "locations",
+            "style": "link"
+          },
+          {
+            "id": "caa14811-5d03-5c18-b43e-e6fbb4af9e1a",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Insights",
+            "subTarget": "insights",
+            "style": "link"
+          }
+        ],
+        "tabStyle": "smaller"
+      },
+      "name": "tabs"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Number**: people, apps or events in the time range. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. ⚠️ rows are worth checking first."
+      },
+      "name": "identity-legend",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-01 area=identity}}",
+        "size": 3,
+        "title": "1. What happened with accounts",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Topic$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "38ch"
+              }
+            },
+            {
+              "columnMatch": "^Number$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Unit$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "8ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Change$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "15ch"
+              }
+            },
+            {
+              "columnMatch": "^Last$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "75ch"
+              }
+            },
+            {
+              "columnMatch": "^View$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "View",
+            "parameterName": "IdentityView",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ]
+      },
+      "name": "identity-topics",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-02 area=identity view={IdentityView}}}",
+        "size": 0,
+        "title": "2. Accounts in the selected topic, latest first",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Events$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^NeedsStep$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "yellow",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Changes$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^IPAddresses$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "6ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Account",
+            "parameterName": "IdentityAccount",
+            "parameterType": 1,
+            "defaultValue": "all"
+          },
+          {
+            "fieldName": "Account",
+            "parameterName": "Object",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "identity-accounts",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "eb3fb3d9-fd16-538c-8a8e-756d0b65d030",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Open the selected account in Insights",
+            "subTarget": "insights",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "identity-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-03 area=identity view={IdentityView} account=\"{IdentityAccount:escapejson}\"}}",
+        "size": 0,
+        "title": "3. Records of the selected topic and account, newest first. \"Whole record\" opens everything the log has.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^TimeGenerated$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^More$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Whole record",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true
+      },
+      "name": "identity-records",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Number**: successful changes in the time range, except in failed or denied changes. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. ⚠️ rows are worth checking first."
+      },
+      "name": "audit-legend",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "audit"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-01 area=audit}}",
+        "size": 3,
+        "title": "1. What changed in the organization",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Topic$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "38ch"
+              }
+            },
+            {
+              "columnMatch": "^Number$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Unit$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "8ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Change$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "15ch"
+              }
+            },
+            {
+              "columnMatch": "^Last$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "75ch"
+              }
+            },
+            {
+              "columnMatch": "^View$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "View",
+            "parameterName": "AuditView",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ]
+      },
+      "name": "audit-topics",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "audit"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-07 area=audit view={AuditView}}}",
+        "size": 0,
+        "title": "2. Events in the selected topic, latest first",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Accounts$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "10ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^EventKey$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "EventKey",
+            "parameterName": "AuditEvent",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ]
+      },
+      "name": "audit-events",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "audit"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-03 area=audit view={AuditView} event={AuditEvent}}}",
+        "size": 0,
+        "title": "3. Records of the selected topic and event, newest first. Select one to choose its account.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^TimeGenerated$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^More$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Whole record",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Account",
+            "parameterName": "Object",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "audit-records",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "audit"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "e23192d2-575c-5098-b8f7-2a3d27eb847d",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Open the selected account in Insights",
+            "subTarget": "insights",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "audit-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "audit"
+      }
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "f7995637-7401-5d2f-8cb9-7c022700bc2e",
+            "name": "Source",
+            "label": "Show",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"all\", \"label\": \"All events\"}, {\"value\": \"Sign-ins\", \"label\": \"Sign-ins\"}, {\"value\": \"App sign-ins\", \"label\": \"App sign-ins\"}, {\"value\": \"MFA and passwords\", \"label\": \"MFA and passwords\"}, {\"value\": \"Audit changes\", \"label\": \"Audit changes\"}, {\"value\": \"Files, email and Teams\", \"label\": \"Files, email and Teams\"}]",
+            "value": "all"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "source-parameter",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Places are approximate, and a VPN changes them. Only sign-ins log a place. MFA and audit records get the place of a sign-in from the same IP address, or of the last sign-in of that person up to one hour earlier. **Place found from** shows which one was used."
+      },
+      "name": "locations-legend",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-04 source=\"{Source}\"}}",
+        "size": 0,
+        "title": "1. Places, latest first",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^MfaPasswords$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "orange",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^AuditChanges$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^PlaceKey$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "PlaceKey",
+            "parameterName": "PlaceKey",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "places",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "a26bb4ca-0064-5685-90c7-40d8ad4efc56",
+            "cellValue": "PlaceKey",
+            "linkTarget": "parameter",
+            "linkLabel": "Show all places",
+            "subTarget": "all",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "locations-all",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-08 source=\"{Source}\" place={PlaceKey}}}",
+        "size": 0,
+        "title": "2. Records of the selected place, newest first. Select one to choose its account.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^TimeGenerated$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^More$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Whole record",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Account",
+            "parameterName": "Object",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "place-records",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "1b2abd36-abc1-5278-a73b-218956a8fdc2",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Open the selected account in Insights",
+            "subTarget": "insights",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "locations-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "loadType": "explicit",
+        "loadButtonText": "Show the map",
+        "items": [
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "{{INSIGHTS-05 source=\"{Source}\"}}",
+              "size": 1,
+              "title": "",
+              "noDataMessage": "No records in the selected time range.",
+              "timeContext": {
+                "durationMs": 2592000000
+              },
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "map",
+              "mapSettings": {
+                "locInfo": "LatLong",
+                "latitude": "Latitude",
+                "longitude": "Longitude",
+                "sizeSettings": "Events",
+                "sizeAggregation": "Sum",
+                "labelSettings": "Place",
+                "legendMetric": "Events",
+                "legendAggregation": "Sum",
+                "itemColorSettings": {
+                  "type": "heatmap",
+                  "colorAggregation": "Sum",
+                  "nodeColorField": "Events",
+                  "heatmapPalette": "blue"
+                }
+              }
+            },
+            "name": "map"
+          }
+        ]
+      },
+      "name": "map-group",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-12}}",
+        "size": 0,
+        "title": "1. Users, groups and service principals in the logs, latest first. Use the filter to search.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Type$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "17ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Events$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Object$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Object",
+            "parameterName": "ObjectPick",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "objects",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "9bcfd38d-07ac-5d8a-aa4f-6ff73915230e",
+            "cellValue": "Object",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Investigate the selected row",
+            "subTarget": "{ObjectPick}",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "objects-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "### Investigating: {Object}\nThe lists show what happened in the time range. They are not the full current state, for example not all members of a group."
+      },
+      "name": "insights-title",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-06 object=\"{Object:escapejson}\"}}",
+        "size": 3,
+        "title": "2. Summary",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Item$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "36ch"
+              }
+            },
+            {
+              "columnMatch": "^Number$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Note$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "34ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "90ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true
+      },
+      "name": "object-numbers",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-09 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
+        "size": 0,
+        "title": "3. What happened, latest first",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^IPAddresses$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "6ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true
+      },
+      "name": "object-activity",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-10 object=\"{Object:escapejson}\"}}",
+        "size": 0,
+        "title": "4. Connected users, groups, roles, permissions, apps and MFA methods. The button opens the user, group or app, or the person who made the change.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Object$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Object",
+            "parameterName": "RelatedPick",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "object-related",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "e44ff965-f02e-5543-abb1-f3f52ebf46c3",
+            "cellValue": "Object",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Investigate the selected row",
+            "subTarget": "{RelatedPick}",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "related-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-04 account=\"{Object:escapejson}\"}}",
+        "size": 1,
+        "title": "5. Places, latest first. A group has no places.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^MfaPasswords$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "orange",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^AuditChanges$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^PlaceKey$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "PlaceKey",
+            "parameterName": "PlaceKey",
+            "parameterType": 1
+          }
+        ]
+      },
+      "name": "object-places",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "779a6569-17a4-552a-82a0-37e326d1b4c2",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🌍 Open the selected place in Locations",
+            "subTarget": "locations",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "places-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{INSIGHTS-11 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
+        "size": 0,
+        "title": "6. Every record, newest first. \"Whole record\" opens everything the log has.",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^TimeGenerated$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^More$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Whole record",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            }
+          ]
+        },
+        "showExportToExcel": true
+      },
+      "name": "object-timeline",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      },
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      }
+    }
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

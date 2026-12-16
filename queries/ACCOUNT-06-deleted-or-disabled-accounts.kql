@@ -1,0 +1,9 @@
+// ACCOUNT-06: Deleted, disabled, enabled and restored accounts, newest first
+// Tables: AuditLogs
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName in ("Delete user", "Hard Delete user", "Restore user", "Disable account", "Enable account", "Delete group")
+| project TimeGenerated, OperationName, Target=iff(isnotempty(TargetResources[0].userPrincipalName), tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName)),
+    ChangedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Result
+| order by TimeGenerated desc

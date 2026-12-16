@@ -1,0 +1,20 @@
+// ADMIN-08: Permissions granted to apps, by users and admins, newest first
+// Tables: AuditLogs
+// HighImpact marks permissions that can read or change mail, files, users or roles across the tenant.
+let lookback = 7d;
+let highImpact = dynamic(["Mail.Read", "Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite", "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All", "Sites.FullControl.All", "User.ReadWrite.All", "Directory.ReadWrite.All", "Group.ReadWrite.All", "Application.ReadWrite.All", "AppRoleAssignment.ReadWrite.All", "RoleManagement.ReadWrite.Directory", "full_access_as_app"]);
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName in ("Consent to application", "Add app role assignment to service principal", "Add delegated permission grant")
+| mv-apply target = TargetResources on (
+    mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+        summarize
+            Permissions = make_set_if(trim('"', tostring(property.newValue)), tostring(property.displayName) in ("ConsentAction.Permissions", "AppRole.Value", "DelegatedPermissionGrant.Scope")),
+            GrantedTo = take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) == "ServicePrincipal.DisplayName")
+      )
+    | summarize Permissions = strcat_array(make_set(Permissions), " "), GrantedTo = take_anyif(GrantedTo, isnotempty(GrantedTo)), FirstTarget = take_anyif(tostring(target.displayName), isnotempty(target.displayName))
+  )
+| extend HighImpact = iff(Permissions has_any (highImpact), "Yes", "No")
+| project TimeGenerated, HighImpact, App=iff(isnotempty(GrantedTo), GrantedTo, FirstTarget), Permissions, OperationName,
+    GrantedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Result
+| order by TimeGenerated desc

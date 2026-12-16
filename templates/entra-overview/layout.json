@@ -1,0 +1,1268 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Entra ID and Microsoft 365 overview\nVersion __VERSION__. Start with the **Overview** tab. The newest records are at the top of each table. [How to use this workbook](https://github.com/kasaj/Entra-analytics/blob/main/docs/monitoring-checklist.md)"
+      },
+      "name": "intro"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "d48e92c8-964a-55a6-a1f9-8ae6626f8be1",
+            "version": "KqlParameterItem/1.0",
+            "name": "Lookback",
+            "label": "Time range",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"1d\", \"label\": \"24 hours\"}, {\"value\": \"7d\", \"label\": \"7 days\"}, {\"value\": \"14d\", \"label\": \"14 days\"}, {\"value\": \"30d\", \"label\": \"30 days\"}]",
+            "value": "7d"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "05f30ce2-f20b-55f1-a196-6e18c9b1fb79",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Overview",
+            "subTarget": "overview",
+            "style": "link"
+          },
+          {
+            "id": "a579d7e7-a7bb-5d76-a494-fdc22c2230a4",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Identity changes",
+            "subTarget": "identity",
+            "style": "link"
+          },
+          {
+            "id": "3b3da08b-8b07-56a6-9e93-725bd1244c44",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Sign-ins",
+            "subTarget": "signins",
+            "style": "link"
+          },
+          {
+            "id": "233109c4-610d-5ddf-a9b1-ac47a6049105",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Files and Teams",
+            "subTarget": "files",
+            "style": "link"
+          },
+          {
+            "id": "29765692-4940-51ed-a007-824f395587ff",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Email",
+            "subTarget": "email",
+            "style": "link"
+          },
+          {
+            "id": "cb34c829-c8f4-5e44-97a7-2ee014af5680",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Posture",
+            "subTarget": "posture",
+            "style": "link"
+          },
+          {
+            "id": "24f0e279-e0f7-5a61-bec5-44c52fe96712",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Investigate an account",
+            "subTarget": "investigate",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "tabs"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/OVERVIEW-01-*.kql)",
+        "size": 0,
+        "title": "OVERVIEW-01: Control summary: this period compared with the previous one",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true,
+          "formatters": [
+            {
+              "columnMatch": "Attention",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "OK",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Review",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Increase",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "No data",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "name": "OVERVIEW-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/OVERVIEW-03-*.kql)",
+        "size": 0,
+        "title": "OVERVIEW-03: Sign-ins over time",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "OVERVIEW-03",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/OVERVIEW-02-*.kql)",
+        "size": 0,
+        "title": "OVERVIEW-02: Is the data still arriving?",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true,
+          "formatters": [
+            {
+              "columnMatch": "Status",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "OK",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Silent",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "No data",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "name": "OVERVIEW-02",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ALERT-01-*.kql)",
+        "size": 0,
+        "title": "ALERT-01: Microsoft 365 alerts",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ALERT-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ADMIN-01-*.kql)",
+        "size": 0,
+        "title": "ADMIN-01: Role assignments",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ADMIN-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ADMIN-05-*.kql)",
+        "size": 0,
+        "title": "ADMIN-05: Conditional Access policies and named locations",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ADMIN-05",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ADMIN-06-*.kql)",
+        "size": 0,
+        "title": "ADMIN-06: Tenant setting changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ADMIN-06",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ADMIN-08-*.kql)",
+        "size": 0,
+        "title": "ADMIN-08: App permissions granted",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ADMIN-08",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/APP-06-*.kql)",
+        "size": 0,
+        "title": "APP-06: New app registrations and enterprise apps",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "APP-06",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ACCOUNT-08-*.kql)",
+        "size": 0,
+        "title": "ACCOUNT-08: New users and groups",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ACCOUNT-08",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ACCOUNT-06-*.kql)",
+        "size": 0,
+        "title": "ACCOUNT-06: Deleted, disabled and restored accounts",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ACCOUNT-06",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/GUEST-01-*.kql)",
+        "size": 0,
+        "title": "GUEST-01: Invited guests",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "GUEST-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/GROUP-01-*.kql)",
+        "size": 0,
+        "title": "GROUP-01: Group membership changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "GROUP-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/LICENSE-01-*.kql)",
+        "size": 0,
+        "title": "LICENSE-01: License changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "LICENSE-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/OBJECT-01-*.kql)",
+        "size": 0,
+        "title": "OBJECT-01: All object changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "OBJECT-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/DEVICE-01-*.kql)",
+        "size": 0,
+        "title": "DEVICE-01: Device changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "DEVICE-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "identity"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/AUTH-09-*.kql)",
+        "size": 0,
+        "title": "AUTH-09: Users with failed sign-ins",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "AUTH-09",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/AUTH-02-*.kql)",
+        "size": 0,
+        "title": "AUTH-02: Failed passwords and password spray",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "AUTH-02",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/SIGNIN-01-*.kql)",
+        "size": 0,
+        "title": "SIGNIN-01: Users signing in from multiple IPs or countries in one day",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "SIGNIN-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/AUTH-08-*.kql)",
+        "size": 0,
+        "title": "AUTH-08: Sign-ins without MFA",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "AUTH-08",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/CA-02-*.kql)",
+        "size": 0,
+        "title": "CA-02: Sign-ins blocked by policy",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "CA-02",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ACCOUNT-04-*.kql)",
+        "size": 0,
+        "title": "ACCOUNT-04: MFA registrations and changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ACCOUNT-04",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/ACCOUNT-09-*.kql)",
+        "size": 0,
+        "title": "ACCOUNT-09: Password changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "ACCOUNT-09",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/AUTH-10-*.kql)",
+        "size": 0,
+        "title": "AUTH-10: Sign-in methods used",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "AUTH-10",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "signins"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Empty tables?** Entra ID logs do not contain file and Teams activity. Turn on [auditing in Microsoft 365](https://learn.microsoft.com/en-us/purview/audit-log-enable-disable), then deploy the [log collector](https://github.com/kasaj/Entra-analytics/tree/main/collector). The first data can take up to 12 hours."
+      },
+      "name": "files-note",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "files"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/DATA-01-*.kql)",
+        "size": 0,
+        "title": "DATA-01: File downloads",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "DATA-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "files"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/DATA-02-*.kql)",
+        "size": 0,
+        "title": "DATA-02: File deletions",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "DATA-02",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "files"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/SHARE-01-*.kql)",
+        "size": 0,
+        "title": "SHARE-01: External sharing",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "SHARE-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "files"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/TEAMS-01-*.kql)",
+        "size": 0,
+        "title": "TEAMS-01: Teams changes",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "TEAMS-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "files"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Empty tables?** Entra ID logs do not contain email activity. Turn on [auditing in Microsoft 365](https://learn.microsoft.com/en-us/purview/audit-log-enable-disable), then deploy the [log collector](https://github.com/kasaj/Entra-analytics/tree/main/collector). The first data can take up to 12 hours. Message trace also needs `collectMessageTrace=true`."
+      },
+      "name": "email-note",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "email"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/MAIL-02-*.kql)",
+        "size": 0,
+        "title": "MAIL-02: Inbox rules and forwarding",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "MAIL-02",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "email"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/MAIL-03-*.kql)",
+        "size": 0,
+        "title": "MAIL-03: Mailbox access and mail flow rules",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "MAIL-03",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "email"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/MAIL-01-*.kql)",
+        "size": 0,
+        "title": "MAIL-01: Message trace (optional source)",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "MAIL-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "email"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "These tables show the latest daily snapshot. **Empty tables?** Deploy the [log collector](https://github.com/kasaj/Entra-analytics/tree/main/collector). Registered MFA methods also need `collectMfaMethods=true`."
+      },
+      "name": "posture-note",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "posture"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/POSTURE-01-*.kql)",
+        "size": 0,
+        "title": "POSTURE-01: Users without MFA",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "POSTURE-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "posture"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/POSTURE-03-*.kql)",
+        "size": 0,
+        "title": "POSTURE-03: Registered MFA methods (optional source)",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "POSTURE-03",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "posture"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/POSTURE-02-*.kql)",
+        "size": 0,
+        "title": "POSTURE-02: Inactive accounts",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "POSTURE-02",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "posture"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/APP-07-*.kql)",
+        "size": 0,
+        "title": "APP-07: Expired and expiring app credentials",
+        "noDataMessage": "No records in the selected time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "name": "APP-07",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "posture"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Choose a user or an app to see everything the account did in the selected time range. Identical records within one hour are one row, and technical records are hidden. For a summary with numbers and trends, use the Entra Analytics workbook."
+      },
+      "name": "investigate-note",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "investigate"
+      }
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "6aed6d69-5603-5b35-9433-93ddfd49c3a7",
+            "name": "User",
+            "label": "User or app",
+            "type": 2,
+            "isRequired": false,
+            "query": "union isfuzzy=true\n    (SigninLogs | where TimeGenerated > ago({Lookback}) | project Name=tolower(UserPrincipalName), Kind=\"Users\"),\n    (AuditLogs | where TimeGenerated > ago({Lookback}) | mv-expand Name=pack_array(tostring(InitiatedBy.user.userPrincipalName), tostring(TargetResources[0].userPrincipalName)) to typeof(string) | project Name=tolower(Name), Kind=\"Users\"),\n    (AADServicePrincipalSignInLogs | where TimeGenerated > ago({Lookback}) | project Name=ServicePrincipalName, Kind=\"Apps\")\n| where isnotempty(Name)\n| distinct Name, Kind\n| order by Kind desc, Name asc\n| project value=Name, label=Name, selected=false, group=Kind",
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "timeContext": {
+              "durationMs": 2592000000
+            },
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "value": null
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "user-parameter",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "investigate"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "(filled in from queries/USER-01-*.kql)",
+        "size": 0,
+        "title": "USER-01: Account timeline, newest first",
+        "noDataMessage": "Choose an account above. If one is selected, it has no records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "showExportToExcel": true,
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            }
+          ]
+        }
+      },
+      "name": "USER-01",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "investigate"
+      }
+    }
+  ],
+  "isLocked": false
+}

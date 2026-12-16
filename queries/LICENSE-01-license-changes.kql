@@ -1,0 +1,31 @@
+// LICENSE-01: Licenses assigned to or removed from groups and users, newest first
+// Tables: AuditLogs
+// When a group gets a license, Entra ID then changes each member. Those records have ViaGroup = Yes.
+// ChangedBy can be a Microsoft service, such as CloudLicensingSystem, when the change was made in the Microsoft 365 admin center.
+// Added and Removed use Microsoft SKU names, for example SPE_F1 is Microsoft 365 F3.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName in ("Set group license", "Change user license", "Finish applying group based license to users")
+| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (
+    summarize
+        Old = take_anyif(tostring(property.oldValue), tostring(property.displayName) in ("AssignedLicense", "GroupLicenseAssignment")),
+        New = take_anyif(tostring(property.newValue), tostring(property.displayName) in ("AssignedLicense", "GroupLicenseAssignment")),
+        Summary = take_anyif(extract(@"\[(Users[^\]]+)\]", 1, tostring(property.newValue)), tostring(property.displayName) == "Result"),
+        ViaGroup = countif(tostring(property.newValue) has "PropagationService") > 0
+  )
+| mv-apply detail = iff(array_length(AdditionalDetails) > 0, AdditionalDetails, dynamic([{}])) on (
+    summarize Error = take_anyif(tostring(detail.value), tostring(detail.key) == "Licensing Error Message")
+  )
+| extend IsSummary = OperationName startswith "Finish"
+| where IsSummary or Result != "success" or Old != New    // skip records that did not change any license
+| extend OldSkus = coalesce(extract_all(@"SkuName=([^,\]]+)", Old), dynamic([])), NewSkus = coalesce(extract_all(@"SkuName=([^,\]]+)", New), dynamic([]))
+| project TimeGenerated,
+    Type = case(IsSummary, "Group result", OperationName == "Set group license", "Group", "User"),
+    Target = iff(isnotempty(TargetResources[0].userPrincipalName), tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName)),
+    Added = iff(IsSummary, "", strcat_array(set_difference(NewSkus, OldSkus), ", ")),
+    Removed = iff(IsSummary, "", strcat_array(set_difference(OldSkus, NewSkus), ", ")),
+    PlansOnly = iff(not(IsSummary) and Result == "success" and array_length(set_difference(NewSkus, OldSkus)) == 0 and array_length(set_difference(OldSkus, NewSkus)) == 0, "Yes", "No"),    // same license, different service plans
+    ViaGroup = iff(ViaGroup, "Yes", "No"), Result, Problem = iff(IsSummary or Result != "success", coalesce(Error, ""), ""), Summary,
+    ChangedBy = iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+| order by TimeGenerated desc
