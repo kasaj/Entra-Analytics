@@ -150,14 +150,14 @@ function New-EntraViews {
     $name = @{ risk = 'risk detected'; 'mfa-denied' = 'failed MFA'; locked = 'locked or disabled'; 'ca-blocked' = 'blocked by a policy'; failed = 'failed sign-in'; nomfa = 'signed in without MFA'; 'password-admin' = 'password reset by an admin', 'reset a password'; 'password-sspr' = 'reset own password'; 'password-user' = 'changed password'
         'mfa-added' = 'MFA added', 'added MFA for a user'; 'mfa-removed' = 'MFA removed', 'removed MFA of a user'; created = 'account created', 'created a user'; removed = 'account deleted, disabled or restored', 'deleted, disabled or restored a user'; guests = 'guest invitation', 'invited a guest'; roles = 'admin role changed', 'changed an admin role'; pim = 'role activated', ''
         credentials = 'app credential changed', 'changed an app credential'; 'app-owners' = 'app owner changed', 'changed an app owner'; permissions = 'app permission granted', 'granted an app permission'; ca = 'changed a policy or location', 'changed a policy or location'; settings = 'changed organization settings', 'changed organization settings'; domains = 'changed a domain', 'changed a domain'; crosstenant = 'changed access between organizations', 'changed access between organizations'; 'changes-failed' = 'failed change' }
-    $onApps = 'credentials', 'app-owners', 'permissions'; $acts = @{}; $add = { param($who, $e, $text, $mark, $shown) if ("$who") { $key = "$who".ToLower(); if (-not $acts[$key]) { $acts[$key] = [Collections.Generic.List[object]]::new() }; $acts[$key].Add([pscustomobject]@{ T = $e.T; Slot = $e.Slot; Text = $text; Mark = $mark; Name = $shown }) } }
+    $onApps = 'credentials', 'app-owners', 'permissions'; $acts = @{}; $add = { param($who, $e, $text, $shown) if ("$who") { $key = "$who".ToLower(); if (-not $acts[$key]) { $acts[$key] = [Collections.Generic.List[object]]::new() }; $acts[$key].Add([pscustomobject]@{ T = $e.T; Text = $text; Name = $shown }) } }
     $country = @{}
     foreach ($e in $events) {
         $view = foreach ($v in 'mfa-denied', 'locked', 'ca-blocked', 'nomfa') { if ($v -in $e.Views) { $v; break } }; if (-not $view) { $view = $e.Views[0] }
-        $texts = @($name[$view]); $mark = if ($view -in 'failed', 'mfa-denied', 'locked', 'ca-blocked', 'risk', 'sp-failed') { 3 } elseif ($view -in 'signedin', 'nomfa', 'sp') { 1 } elseif ($texts[0] -and $view -ne 'changes-failed') { 2 } else { 0 }
-        if ($e.Source -eq 'Sign-in' -and $e.Status -eq 'Success' -and $e.Country -and $country[$e.Account] -ne $e.Country) { $country[$e.Account] = $e.Country; & $add $e.Account $e "signed in from $(Get-Flag $e.Country)" 1 $e.Account }
-        if ($view -in $onApps) { & $add $e.Account $e $texts[-1] $mark $e.Account; $app = $e.Detail.Split(': ')[0]; & $add $app $e $texts[0] $mark $app }
-        else { & $add $e.Account $e $texts[0] $mark $e.Account; if ($e.By -like '*@*' -and $e.By -ne $e.Account) { & $add $e.By $e ($texts.Count -gt 1 ? $texts[1] : '') ($texts.Count -gt 1 -and $texts[1] ? 2 : 0) $e.By } }
+        $texts = @($name[$view])
+        if ($e.Source -eq 'Sign-in' -and $e.Status -eq 'Success' -and $e.Country -and $country[$e.Account] -ne $e.Country) { $country[$e.Account] = $e.Country; & $add $e.Account $e "signed in from $(Get-Flag $e.Country)" $e.Account }
+        if ($view -in $onApps) { & $add $e.Account $e $texts[-1] $e.Account; $app = $e.Detail.Split(': ')[0]; & $add $app $e $texts[0] $app }
+        else { & $add $e.Account $e $texts[0] $e.Account; if ($e.By -like '*@*' -and $e.By -ne $e.Account) { & $add $e.By $e ($texts.Count -gt 1 ? $texts[1] : '') $e.By } }
     }
     $foundBy = @{}; foreach ($f in $findings) { if ($f.account) { $k = $f.account.ToLower(); if (-not $foundBy[$k]) { $foundBy[$k] = @() }; $foundBy[$k] += $f } }
     $title = @{}; foreach ($r in $RuleResult) { $title[$r.Id] = $r.Title }
@@ -165,8 +165,7 @@ function New-EntraViews {
         $all = @($acts[$key] | Where-Object { $_ } | Sort-Object T); $told = @($all | Where-Object Text); $kinds = @($told.Text | Where-Object { $_ -notlike 'signed in from*' } | Select-Object -Unique).Count; $mine = @($foundBy[$key] | Where-Object { $_ })
         if (-not $mine -and $kinds -lt 3) { continue }
         $runs = [Collections.Generic.List[object]]::new(); foreach ($x in $told) { if ($runs.Count -and $runs[-1].x -eq $x.Text) { $runs[-1].n++; $runs[-1].e = $x.T.ToString('o') } else { $runs.Add([ordered]@{ t = $x.T.ToString('o'); e = $x.T.ToString('o'); x = $x.Text; n = 1 }) } }
-        $marks = [int[]]::new(24); foreach ($x in $all) { $i = $x.Slot; $marks[$i] = [Math]::Max($marks[$i], $x.Mark) }; foreach ($f in $mine) { $marks[(Get-Slot ([datetime]::Parse($f.last).ToUniversalTime()) $from $until)] = 4 }
-        [ordered]@{ account = $mine ? $mine[0].account : $all[-1].Name; level = $mine ? ($mine.level | Measure-Object -Minimum).Minimum : 9; kinds = $kinds; rules = @($mine | ForEach-Object { $title[$_.rule] } | Select-Object -Unique); marks = $marks; skipped = [Math]::Max(0, $runs.Count - 12); steps = @($runs | Select-Object -Last 12); last = $all ? $all[-1].T.ToString('yyyy-MM-ddTHH:mm:ssZ') : $mine[0].last }
+        [ordered]@{ account = $mine ? $mine[0].account : $all[-1].Name; level = $mine ? ($mine.level | Measure-Object -Minimum).Minimum : 9; kinds = $kinds; rules = @($mine | ForEach-Object { $title[$_.rule] } | Select-Object -Unique); skipped = [Math]::Max(0, $runs.Count - 12); steps = @($runs | Select-Object -Last 12); last = $all ? $all[-1].T.ToString('yyyy-MM-ddTHH:mm:ssZ') : $mine[0].last }
     }
     $stories = @($stories | Sort-Object { $_.level }, { -$_.kinds } | Select-Object -First 100)
 
@@ -207,10 +206,13 @@ function New-EntraViews {
         if (& $has 'applications') { & $tile 'now' 'App secrets to renew' $bad.Count "$(@($bad | Where-Object Check -eq 'Expired').Count) expired, the rest within 30 days" 'INV-31' }
         if ((& $has 'policies') -and (& $has 'defaults')) { $sd = [bool]$m.defaults[0].isEnabled; & $tile 'now' 'Protection of sign-ins' ($sd ? 'Security defaults' : "$on policies on") ($sd -or $on ? 'check who is excluded' : 'nothing is enforced') 'INV-42*' -warn:(-not $sd -and -not $on) })
 
+    $incidents = @(New-EntraIncidents -Model $m -RuleResult $RuleResult -Admins $admins -Secrets $secrets -Rights $rights |
+            Sort-Object { $_.kind -eq 'takeover' ? 0 : 1 }, { $_.level }, { -$_.stages.Count }, { -$_.findings.Count })
+
     $max = 20000
     [ordered]@{
         meta = [ordered]@{ name = $m.Run.name; tenant = $m.Run.tenantName; tenantId = $m.Run.tenantId; account = $m.Run.account; from = $m.From.ToString('o'); until = $m.Until.ToString('o'); hours = $m.Run.hours; historyDays = $m.Run.historyDays; records = $events.Count; shown = [Math]::Min($max, $events.Count) }
-        sources = @($m.Run.sources); tiles = $tiles; findings = @($findings); stories = $stories; pulse = @($pulse); protection = $protection; cases = $cases
+        sources = @($m.Run.sources); tiles = $tiles; findings = @($findings); incidents = $incidents; stories = $stories; pulse = @($pulse); protection = $protection; cases = $cases
         rules = @($RuleResult | ForEach-Object { [ordered]@{ id = $_.Id; severity = $_.Severity; section = $_.Section; title = $_.Title; meaning = $_.Meaning; action = $_.Action; status = $_.Status; note = $_.Note; count = $_.Findings.Count } })
         records = @($events | Select-Object -Last $max | ForEach-Object { , @($_.T.ToString('yyyy-MM-ddTHH:mm:ssZ'), $_.Source, $_.Status, $_.Account, $_.Event, $_.Result, (Get-Flag $_.Country), $_.IP, $_.By, $_.Detail, $_.Id) })
     }

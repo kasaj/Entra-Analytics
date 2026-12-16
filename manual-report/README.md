@@ -76,7 +76,7 @@ reports/<name>/<date>/
 
 | Tab | What it shows |
 | --- | --- |
-| **Overview** | Main numbers, all rules at a glance, accounts to look at, when things happened, how well sign-ins are protected |
+| **Overview** | Main numbers, what needs attention and what to do, what was checked, when things happened, how well sign-ins are protected |
 | **Threats** | [Detection rules](../docs/rules.md): what was found, what it means and what to do |
 | **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
 | **Locations** | Countries, IP addresses, devices and protocols |
@@ -85,6 +85,18 @@ reports/<name>/<date>/
 | **Right now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
 | **Investigate** | All events in one list. Select an account anywhere to open it here. |
 | **Logs** | What was read and what is missing |
+
+### How findings are connected
+
+The Overview shows findings that belong together as one case: where it started, who it went through, what it touched and what is still open. Two findings are connected when they are at most 48 hours apart and one of these is true:
+
+- They are about the same account or app.
+- An account with a finding made the change that the other finding is about.
+- They share an IP address, at least one of them is an unusual sign-in, and at most three accounts signed in from the address. An office or VPN address that many people share does not connect anything.
+
+"Possible takeover" means that a suspicious sign-in came first and a sensitive change followed. It is a reason to ask, not proof.
+
+The marks compare the case with the settings when the report was made: **!** is still open, **✓** is already fixed. No mark means that the report could not check it.
 
 IDs such as `USR-23` match the files in [queries](../queries).
 
@@ -118,6 +130,7 @@ IDs such as `USR-23` match the files in [queries](../queries).
 | [Collect.ps1](src/Collect.ps1) | Signs in and saves the records. Every request only reads. |
 | [Model.ps1](src/Model.ps1) | Turns the records into simple rows |
 | [Rules.ps1](src/Rules.ps1) | The detection rules, the same as in [queries/threats](../queries/threats) |
+| [Incidents.ps1](src/Incidents.ps1) | Connects findings into cases and compares them with the settings right now |
 | [Views.ps1](src/Views.ps1) | The overview and the use cases |
 | [Html.ps1](src/Html.ps1), [report.html](src/report.html) | Write the report and the CSV files |
 | [Demo.ps1](src/Demo.ps1) | Made-up data |

@@ -4,11 +4,12 @@
 $script:PowerfulRoles = 'Global Administrator', 'Privileged Role Administrator', 'Privileged Authentication Administrator', 'Security Administrator', 'Conditional Access Administrator', 'Application Administrator', 'Cloud Application Administrator', 'Authentication Administrator', 'User Administrator', 'Exchange Administrator', 'SharePoint Administrator', 'Intune Administrator', 'Hybrid Identity Administrator', 'Domain Name Administrator'
 $script:PowerfulPermissions = 'Mail.Read', 'Mail.ReadWrite', 'Mail.Send', 'MailboxSettings.ReadWrite', 'Files.Read.All', 'Files.ReadWrite.All', 'Sites.Read.All', 'Sites.ReadWrite.All', 'Sites.FullControl.All', 'User.ReadWrite.All', 'Directory.ReadWrite.All', 'Directory.AccessAsUser.All', 'Group.ReadWrite.All', 'Application.ReadWrite.All', 'AppRoleAssignment.ReadWrite.All', 'RoleManagement.ReadWrite.Directory', 'Policy.ReadWrite.ConditionalAccess', 'UserAuthenticationMethod.ReadWrite.All', 'full_access_as_app', 'Exchange.ManageAsApp'
 
-function New-Finding($Rows, $Account, $Finding, $Detail, $Last = $null, $Count = 0, $First = $null) {
+function New-Finding($Rows, $Account, $Finding, $Detail, $Last = $null, $Count = 0, $First = $null, $By = $null) {
     # Rows are the records behind the finding, oldest first
     $Rows = @($Rows); $end = $Last ? $Last : $Rows[-1]
     [pscustomobject]@{ Account = "$Account"; Finding = "$Finding"; Detail = "$Detail"; IP = "$($end.IP)"; Country = "$($end.Country)"; Count = $Count ? $Count : $Rows.Count
-        First = $First ? $First : $Rows[0].T; Last = $end.T; Ids = @($Rows.Id | Select-Object -Last 10) }
+        First = $First ? $First : $Rows[0].T; Last = $end.T; Ids = @($Rows.Id | Select-Object -Last 10)
+        By = @(Select-Distinct ($By ? $By : $Rows.By) | Where-Object { $_ -ne $Account }); IPs = @(Select-Distinct (@($end.IP) + @($Rows.IP)) 20) }   # who did it and from where, used to connect findings
 }
 function Test-Permission([string]$Text) { @($script:PowerfulPermissions | Where-Object { $Text -match "(?<![A-Za-z0-9])$([regex]::Escape($_))(?![A-Za-z0-9])" }) }
 function Get-Km($a, $b) {
@@ -76,7 +77,7 @@ function Invoke-EntraRules($Model) {
         'THR-23' = {
             foreach ($g in Group-Rows $registered { $_.TargetUpn }) {
                 $pairs = @(foreach ($a in $g.Rows) { foreach ($r in $reset) { if ($r.TargetUpn -eq $g.Key -and $a.T -ge $r.T -and $a.T -le $r.T + $day) { [pscustomobject]@{ A = $a; R = $r } } } }); if (-not $pairs) { continue }
-                $x = $pairs[-1]; New-Finding (Select-Distinct $pairs.A) $g.Key "MFA added $(($x.A.T - $x.R.T).ToString('hh\:mm')) h after a reset by $($x.R.By)" (& $method $x.A) $x.A (Select-Distinct ($pairs.A | ForEach-Object { & $method $_ })).Count $pairs[0].R.T
+                $x = $pairs[-1]; New-Finding (Select-Distinct $pairs.A) $g.Key "MFA added $(($x.A.T - $x.R.T).ToString('hh\:mm')) h after a reset by $($x.R.By)" (& $method $x.A) $x.A (Select-Distinct ($pairs.A | ForEach-Object { & $method $_ })).Count $pairs[0].R.T $x.R.By
             } }
         'THR-24' = {
             foreach ($g in Group-Rows ($users | Where-Object { $_.Code -in $script:PasswordOk -and $_.Country -and $knownCountries[$_.Account] -and $_.Country -notin $knownCountries[$_.Account] }) { $_.Account }) {
@@ -156,7 +157,7 @@ function Invoke-EntraRules($Model) {
             $all = @($appBefore + $appGood)
             $hits = @(foreach ($c in $newKeys) { $own = @($all | Where-Object Account -eq $c.TargetName); $known = Select-Distinct ($own | Where-Object T -lt $c.T).IP; if (-not $known) { continue }
                 foreach ($s in $own) { if ($s.T -ge $c.T -and $s.T -le $c.T.AddDays(7) -and $s.IP -notin $known) { [pscustomobject]@{ C = $c; S = $s } } } })
-            foreach ($g in Group-Rows $hits { $_.C.TargetName }) { $x = $g.Rows[-1]; New-Finding (Select-Distinct $g.Rows.S) $g.Key "$(& $kind $x.C) added, then a sign-in from a new address" "Added by $($x.C.By)" $x.S 0 $g.Rows[0].C.T } }
+            foreach ($g in Group-Rows $hits { $_.C.TargetName }) { $x = $g.Rows[-1]; New-Finding (Select-Distinct $g.Rows.S) $g.Key "$(& $kind $x.C) added, then a sign-in from a new address" "Added by $($x.C.By)" $x.S 0 $g.Rows[0].C.T $x.C.By } }
         'THR-54' = { foreach ($g in Group-Rows ($done | Where-Object { $_.Op -in 'Add owner to application', 'Add owner to service principal' }) { $n = $_.New['Application.DisplayName'] ? $_.New['Application.DisplayName'] : $_.New['ServicePrincipal.DisplayName'] ? $_.New['ServicePrincipal.DisplayName'] : $_.Second; "$n|$($_.Target)|$($_.By)" }) { $x = $g.Rows[-1]; New-Finding $g.Rows $g.Key.Split('|')[0] "New owner $($x.Target)" "Added by $($x.By)" } }
         'THR-55' = {
             $bad = foreach ($c in $done | Where-Object { $_.Op -in 'Update application', 'Add application', 'Update service principal' -and $_.New['AppAddress'] }) {

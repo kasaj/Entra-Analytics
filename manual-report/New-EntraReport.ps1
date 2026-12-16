@@ -57,7 +57,7 @@ param(
 Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 [cultureinfo]::CurrentCulture = [cultureinfo]::InvariantCulture   # the same dates and numbers on every computer
-foreach ($file in 'Collect', 'Model', 'Rules', 'Views', 'Html') { . (Join-Path $PSScriptRoot "src/$file.ps1") }
+foreach ($file in 'Collect', 'Model', 'Rules', 'Incidents', 'Views', 'Html') { . (Join-Path $PSScriptRoot "src/$file.ps1") }
 
 if ($PSCmdlet.ParameterSetName -eq 'Folder') {
     $folder = (Resolve-Path $FromFolder).Path
