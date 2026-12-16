@@ -1,0 +1,25 @@
+// THR-24: New MFA method after a sign-in from a new country
+// Severity: High
+// Section: MFA and account takeover
+// Tables: AuditLogs, SigninLogs
+// Meaning: A sign-in with the correct password came from a country the user did not use before, and an MFA method was added within the next 24 hours.
+// What to do: Confirm with the user. If it was not them, remove the method, reset the password and revoke sessions.
+// Needs: 7 days of history
+let lookback = 7d;
+let historyDays = 7d;              // history needed before the time range
+let enoughHistory = toscalar(SigninLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;
+let known = SigninLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == "0" and isnotempty(Location) | summarize Countries=make_set(Location, 50) by Account=tolower(UserPrincipalName);
+let registered = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ "success" and (OperationName in ("User registered security info", "User registered all required security info") or OperationName startswith "Add Passkey" or OperationName startswith "Add Windows Hello")
+    | project Added=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Method=iff(isnotempty(ResultReason), ResultReason, OperationName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id;
+SigninLogs
+| where enoughHistory and TimeGenerated > ago(lookback) and ResultType in ("0", "50055", "50072", "50074", "50076", "50079", "50140") and isnotempty(Location)
+| project SignIn=TimeGenerated, Account=tolower(UserPrincipalName), CountryCode=Location, IPAddress, SignInId=Id
+| join kind=inner known on Account
+| where not(set_has_element(Countries, CountryCode))
+| join kind=inner registered on Account
+| where Added between (SignIn .. 1d)
+| summarize Count=dcount(Method), FirstSeen=min(SignIn), arg_max(Added, Method, CountryCode, IPAddress, Countries, SignInId, Id) by Account
+| extend LastSeen = Added, Finding = strcat("MFA added after a sign-in from ", CountryCode), Detail = strcat(Method, ". Countries before: ", strcat_array(Countries, ", "))
+| extend Evidence = bag_pack("SignInId", SignInId, "AuditId", Id)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

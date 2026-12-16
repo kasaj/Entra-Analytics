@@ -1,0 +1,16 @@
+// APP-51: Which apps call Microsoft Graph, what they change and what is refused
+// Tables: MicrosoftGraphActivityLogs, SigninLogs, AADNonInteractiveUserSignInLogs, AADServicePrincipalSignInLogs
+// The log has only the ID of the app. The name comes from sign-ins, so some apps stay without a name.
+let lookback = 7d;
+let names = union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=ServicePrincipalName)
+    | where isnotempty(AppId) and isnotempty(Name) | summarize Name=take_any(Name) by AppId;
+MicrosoftGraphActivityLogs
+| where TimeGenerated > ago(lookback)
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), Calls=count(), Reads=countif(RequestMethod == "GET"), Writes=countif(RequestMethod in ("POST", "PUT", "PATCH")), Deletes=countif(RequestMethod == "DELETE"),
+    Refused=countif(ResponseStatusCode in (401, 403)), Slowed=countif(ResponseStatusCode == 429), Users=dcountif(UserId, isnotempty(UserId)), IPAddresses=dcount(IPAddress) by AppId
+| lookup kind=leftouter names on AppId
+| project LastSeen, App=iff(isempty(Name), AppId, Name), Calls, Reads, Writes, Deletes, Refused, Slowed, Users, IPAddresses, FirstSeen, AppId
+| order by LastSeen desc

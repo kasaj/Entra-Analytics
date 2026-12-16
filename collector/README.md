@@ -64,7 +64,7 @@ M365Audit takes longer: the first run only turns on the feeds, and the first dat
 
 The permission UserAuthenticationMethod.Read.All also lets the collector read phone numbers. The script does not store phone numbers or email addresses, but decide whether you want to grant it. It also makes one request per user, so it can run long in a large tenant.
 
-Without it, [ACCOUNT-04](../queries/ACCOUNT-04-mfa-registrations.kql) still shows registrations from the audit log.
+Without it, [USR-21](../queries/users/USR-21-mfa-registrations.kql) still shows registrations from the audit log.
 
 ## Choose which events to collect
 

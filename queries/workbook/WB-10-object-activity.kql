@@ -1,0 +1,85 @@
+// WB-10: What happened to one user, group or service principal, each event with its trend, latest first
+// Tables: SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional)
+let lookback = 7d;
+let object = "";         // a user principal name, the name of an app, or group: and the name of a group, for example "group:Finance"
+let detailed = false;    // true also reads the whole log record
+let showAll = false;     // true also lists technical records that Entra ID writes for its own services
+// --- Object part: the same in WB-09 to 12. Edit it in WB-12, then run scripts/build.py. ---
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+let flag = (code:string) { iff(code matches regex "^[A-Z]{2}$", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), " ", code), code) };
+let isGroup = object startswith "group:";
+let name = iff(isGroup, substring(object, 6), object);
+let isApp = not(isGroup) and object !has "@";
+let appSignIns = materialize(union isfuzzy=true
+    (datatable(TimeGenerated:datetime, ServicePrincipalName:string, ServicePrincipalId:string, AppId:string, ResultType:string, ResourceDisplayName:string, IPAddress:string, Location:string, ClientCredentialType:string, More:dynamic)[]),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, ServicePrincipalName, ServicePrincipalId, AppId, ResultType, ResourceDisplayName, IPAddress, Location, ClientCredentialType, More=iff(detailed, bag_pack("Resource", ResourceDisplayName, "AppId", AppId, "ServicePrincipalId", ServicePrincipalId, "ErrorCode", ResultType, "ErrorText", ResultDescription, "Credential", ServicePrincipalCredentialKeyId, "Location", todynamic(LocationDetails), "SignInId", Id, "CorrelationId", CorrelationId), dynamic(null))),
+    (AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, ServicePrincipalName, ServicePrincipalId, AppId, ResultType, ResourceDisplayName, IPAddress, Location, ClientCredentialType="Managed identity", More=iff(detailed, bag_pack("Resource", ResourceDisplayName, "AppId", AppId, "ServicePrincipalId", ServicePrincipalId, "ErrorCode", ResultType, "ErrorText", ResultDescription, "Credential", ServicePrincipalCredentialKeyId, "Location", todynamic(LocationDetails), "SignInId", Id, "CorrelationId", CorrelationId), dynamic(null)))
+    | where isApp and isnotempty(object) and ServicePrincipalName =~ object);
+// The IDs of the object. Audit records about permissions and membership often have the ID only.
+let ids = toscalar(union
+    (AuditLogs | where TimeGenerated > ago(lookback) and isGroup | mv-expand target=TargetResources
+        | mv-apply property=iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+            extend Text = trim('"', strcat(tostring(property.newValue), tostring(property.oldValue))) | summarize GroupName=take_anyif(Text, tostring(property.displayName) == "Group.DisplayName"), GroupId=take_anyif(Text, tostring(property.displayName) == "Group.ObjectID"))
+        | project Id=case(isnotempty(GroupName) and GroupName =~ name, GroupId, tostring(target.type) == "Group" and tostring(target.displayName) =~ name, tostring(target.id), "")),
+    (appSignIns | mv-expand Id=pack_array(ServicePrincipalId, AppId) to typeof(string) | project Id),
+    (AuditLogs | where TimeGenerated > ago(lookback) and isApp and isnotempty(object) | mv-expand target=TargetResources | where tostring(target.displayName) =~ object and tostring(target.type) in ("ServicePrincipal", "Application") | project Id=tostring(target.id)),
+    // An app that only received a permission is named in the details of the record
+    (AuditLogs | where TimeGenerated > ago(lookback) and isApp and isnotempty(object) and OperationName has_any ("app role assignment", "delegated permission grant") | mv-expand target=TargetResources
+        | mv-apply property=iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+            extend Text = trim('"', strcat(tostring(property.newValue), tostring(property.oldValue))) | summarize Name=take_anyif(Text, tostring(property.displayName) == "ServicePrincipal.DisplayName"), Id=take_anyif(Text, tostring(property.displayName) == "ServicePrincipal.ObjectID"))
+        | where Name =~ object | project Id)
+    | where isnotempty(Id) | summarize make_set(Id, 20));
+// Records about a removed app permission have its ID only. The name comes from the record that added it.
+let permissionNames = AuditLogs | where TimeGenerated > ago(30d) and OperationName == "Add app role assignment to service principal"
+    | mv-expand property=TargetResources[0].modifiedProperties | where tostring(property.displayName) in ("AppRole.Id", "AppRole.Value")
+    | summarize RoleId=take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) == "AppRole.Id"), RoleName=take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) == "AppRole.Value") by Id
+    | where isnotempty(RoleId) and isnotempty(RoleName) | summarize RoleName=take_any(RoleName) by RoleId;
+// The "Microsoft password reset service" writes a second record for most password changes. It is technical only if the action itself is logged in the same minute.
+let namedMinutes = toscalar(AuditLogs | where TimeGenerated > ago(lookback) and isnotempty(object) and OperationName in ("Reset password (by admin)", "Reset password (self-service)", "Change password (self-service)") and tostring(TargetResources[0].userPrincipalName) =~ object
+    | mv-expand T=pack_array(bin(TimeGenerated - 10s, 1m), bin(TimeGenerated + 10s, 1m)) to typeof(datetime) | summarize make_set(tostring(T)));
+let records = materialize(union isfuzzy=true
+    (SigninLogs
+        | where TimeGenerated > ago(lookback) and isnotempty(object) and (UserPrincipalName =~ object or (isApp and AppDisplayName =~ object))
+        | project TimeGenerated, Source="Sign-in", Event=iff(isApp, strcat("Sign-in by ", tolower(UserPrincipalName)), strcat("Sign-in to ", AppDisplayName)), Status=case(ResultType == "0", "Success", ResultType in (interruptions), "Needs a step", "Failed"),
+            Result=case(ResultType == "0" and AuthenticationRequirement == "singleFactorAuthentication", "Signed in without MFA", ResultType == "0", "Signed in with MFA", ResultType in ("50072", "50079"), "Must register MFA", ResultType in ("50074", "50076"), "MFA required", ResultType == "50055", "Password expired", ResultType == "50133", "Session expired after a password change",
+                ResultType == "50140", "Asked to stay signed in", ResultType == "50126", "Wrong user name or password", ResultType == "50053", "Account locked or bad IP address", ResultType == "50057", "Account disabled", ResultType == "500121", "MFA failed",
+                ResultType == "530035", "Blocked by security defaults", ResultType in ("53000", "53001", "53002", "53003"), "Blocked by Conditional Access", strcat(ResultType, ": ", ResultDescription)),
+            CountryCode=Location, IPAddress, By=UserPrincipalName, Detail=strcat_array(set_difference(pack_array(tostring(DeviceDetail.operatingSystem), tostring(DeviceDetail.browser), ClientAppUsed), dynamic([""])), ", "), Relation=iff(isApp, "User", "App"), Related=iff(isApp, tolower(UserPrincipalName), AppDisplayName), Action="", More=iff(detailed, bag_pack("Resource", ResourceDisplayName, "AppId", AppId, "ErrorCode", ResultType, "ErrorText", ResultDescription, "Client", ClientAppUsed, "UserAgent", UserAgent, "Device", DeviceDetail, "Location", LocationDetails, "Network", NetworkLocationDetails, "ConditionalAccess", ConditionalAccessStatus, "Policies", ConditionalAccessPolicies, "Authentication", AuthenticationDetails, "Risk", RiskLevelDuringSignIn, "UserType", UserType, "SignInId", Id, "CorrelationId", CorrelationId), dynamic(null))),
+    (appSignIns
+        | project TimeGenerated, Source="App sign-in", Event=strcat("App sign-in to ", ResourceDisplayName), Status=iff(ResultType == "0", "Success", "Failed"), Result=iff(ResultType == "0", "Signed in", strcat("Error ", ResultType)),
+            CountryCode=Location, IPAddress, By=ServicePrincipalName, Detail=ClientCredentialType, Relation="Service", Related=ResourceDisplayName, Action="", More),
+    (AuditLogs
+        | where TimeGenerated > ago(lookback) and isnotempty(object)
+        | extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName))
+        | extend IsTarget = (Target =~ object and not(isGroup)) or tostring(TargetResources) has_any (ids)
+        | where IsTarget or By =~ object
+        | extend Technical = LoggedByService in ("Self-service Group Management", "AAD Management UX") or OperationName startswith "Get " or OperationName startswith "Validate " or OperationName in ("Update StsRefreshTokenValidFrom Timestamp", "Update PasswordProfile")
+            or (By !has "@" and OperationName == "Update user") or (By == "Microsoft password reset service" and set_has_element(namedMinutes, tostring(bin(TimeGenerated, 1m))))
+        | where showAll or not(Technical)
+        | mv-apply target = iff(array_length(TargetResources) > 0, TargetResources, dynamic([{}])) on (
+            mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+                summarize New = make_bag(bag_pack(coalesce(tostring(property.displayName), "-"), trim('"', tostring(property.newValue)))), Old = make_bag(bag_pack(coalesce(tostring(property.displayName), "-"), trim('"', tostring(property.oldValue)))))
+            | summarize New = make_bag(New), Old = make_bag(Old), RoleTarget = take_anyif(tostring(target.displayName), tostring(target.type) == "Role"))
+        | extend Group = iff(isnotempty(New["Group.DisplayName"]), tostring(New["Group.DisplayName"]), tostring(Old["Group.DisplayName"])), Role = coalesce(tostring(New["Role.DisplayName"]), tostring(Old["Role.DisplayName"]), RoleTarget)
+        | extend RoleId = strcat(tostring(New["AppRole.Id"]), tostring(Old["AppRole.Id"]))
+        | lookup kind=leftouter permissionNames on RoleId
+        | extend Permission = trim(" ", strcat(case(isnotempty(New["AppRole.Value"]), tostring(New["AppRole.Value"]), isnotempty(RoleName), RoleName, RoleId startswith "00000000-", "Default access", RoleId), " ", tostring(New["DelegatedPermissionGrant.Scope"])))
+        | extend Event = trim(" ", OperationName), Success = Result =~ "success"
+        | extend Action = case(not(Success), "Failed", Event startswith "Remove" or Event startswith "Delete" or Event has "deleted", "Removed", Event startswith "Add" or Event has "registered", "Added", "Changed")
+        | extend Relation = case(isGroup and (Event has "member" or Event has "owner"), iff(Event has "owner", "Owner", "Member"),
+            isGroup and Event has "license", "License", isApp and IsTarget and Event has "owner", "Owner", isApp and IsTarget and isnotempty(Permission), "Permission", isApp and IsTarget and Event has "Certificates and secrets", "Secret or certificate",
+            IsTarget and Event has "to group" or IsTarget and Event has "from group", "Group", IsTarget and Event has "role" and isnotempty(Role), "Admin role", IsTarget and Event has "license", "License", IsTarget and Event has_any ("security info", "Passkey") and Event !has "started" and ResultReason != Event, "MFA method", "")
+        | extend Related = case(Relation in ("Member", "Owner"), Target, Relation == "Permission", strcat(Permission, " (", Target, ")"), Relation == "Group", Group, Relation == "Admin role", Role, Relation == "Secret or certificate", "Credentials of the app", Relation == "License", "License assignment", Relation == "MFA method", iff(isempty(ResultReason), Event, ResultReason), "")
+        | project TimeGenerated, Source="Entra audit", Event, Status=iff(Success, "Success", "Failed"), Result=iff(Success, "Done", Result), CountryCode="", IPAddress=tostring(InitiatedBy.user.ipAddress), By,
+            Detail=strcat_array(set_difference(pack_array(iff(Target =~ name, "", Target), Group, Permission, iff(Event has "role" and isempty(Permission), Role, ""), iff(ResultReason in ("None", "OK"), "", ResultReason)), dynamic([""])), ", "), Relation, Related, Action, IsTarget, More=iff(detailed, bag_pack("Operation", OperationName, "Category", Category, "Service", LoggedByService, "Result", Result, "Reason", ResultReason, "InitiatedBy", InitiatedBy, "Targets", TargetResources, "Details", AdditionalDetails, "RecordId", Id, "CorrelationId", CorrelationId), dynamic(null))),
+    (M365Audit_CL
+        | where TimeGenerated > ago(lookback) and isnotempty(object) and UserId =~ object
+        | summarize arg_max(TimeGenerated, *) by RecordId
+        | project TimeGenerated=EventTime, Source=Workload, Event=Operation, Status="Info", Result=ResultStatus, CountryCode="", IPAddress=ClientIP, By=UserId, Detail=iff(isnotempty(ObjectId), ObjectId, tostring(Details)), Relation="", Related="", Action="", More=iff(detailed, todynamic(Details), dynamic(null))));
+// --- End of the object part ---
+let start = coalesce(toscalar(records | summarize min(TimeGenerated)), ago(lookback));
+records
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), Count=count(), IPAddresses=dcountif(IPAddress, isnotempty(IPAddress)), arg_max(TimeGenerated, Status, LatestDetail=Detail) by Event, Result
+| join kind=leftouter (records | make-series Trend=count() default=0 on TimeGenerated from start to now() step (now() - start) / 24 by Event, Result | project Event, Result, Trend) on Event, Result
+| project LastSeen, Status, Event, Result=iff(Result == "Done", "", Result), Trend, Count, IPAddresses, LatestDetail, FirstSeen
+| order by LastSeen desc

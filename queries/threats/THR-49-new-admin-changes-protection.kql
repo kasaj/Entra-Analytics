@@ -1,0 +1,20 @@
+// THR-49: New admin changed protection or created accounts
+// Severity: High
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: An account got an admin role and within 24 hours changed Conditional Access or security defaults, or created another user.
+// What to do: Confirm with the person and with whoever assigned the role.
+let lookback = 7d;
+let newAdmins = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ "success" and OperationName startswith "Add" and OperationName has "member to role" and not(OperationName has_any ("requested", "denied", "canceled", "expired"))
+    | mv-expand target=TargetResources | where isnotempty(target.userPrincipalName)
+    | project Assigned=TimeGenerated, Account=tolower(tostring(target.userPrincipalName)), AssignedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), RoleId=Id;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success" and (OperationName has_any ("conditional access policy", "security defaults", "named location") or OperationName == "Add user")
+| project TimeGenerated, Account=tolower(tostring(InitiatedBy.user.userPrincipalName)), OperationName, Target=tostring(TargetResources[0].displayName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id
+| join kind=inner newAdmins on Account
+| where TimeGenerated between (Assigned .. 1d)
+| summarize Count=dcount(Id), FirstSeen=min(Assigned), arg_max(TimeGenerated, AssignedBy, FromAddress), Things=make_set(OperationName, 10), Ids=make_set(Id, 10), RoleIds=make_set(RoleId, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat(Count, " sensitive changes after a new role"), Detail = strcat(strcat_array(Things, ", "), ". Role assigned by ", AssignedBy), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids, "RoleAuditIds", RoleIds)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

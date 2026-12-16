@@ -1,0 +1,13 @@
+// LOC-31: Devices, browsers and protocols used to sign in, latest first
+// Tables: SigninLogs
+// Device says whether your organization manages the device. Old protocols cannot ask for MFA.
+let lookback = 7d;
+SigninLogs
+| where TimeGenerated > ago(lookback)
+| extend System = tostring(DeviceDetail.operatingSystem), Browser = tostring(DeviceDetail.browser), Managed = tostring(DeviceDetail.isManaged) =~ "true", Compliant = tostring(DeviceDetail.isCompliant) =~ "true", Join = tostring(DeviceDetail.trustType)
+| extend Device = case(Compliant, "Compliant", Managed, "Managed", isnotempty(Join), Join, "Not managed"),
+    Protocol = case(AuthenticationProtocol =~ "deviceCode", "⚠️ Device code", AuthenticationProtocol =~ "ropc", "⚠️ Password sent by the app", ClientAppUsed !in ("Browser", "Mobile Apps and Desktop clients", "", "Unknown"), strcat("⚠️ Old protocol: ", ClientAppUsed), "Modern")
+| extend Interrupted = ResultType in ("50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000")
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), Users=dcount(UserPrincipalName), SignIns=countif(ResultType == "0"), Failed=countif(ResultType != "0" and not(Interrupted)), Names=make_set(tolower(UserPrincipalName), 5) by System, Browser, Client=ClientAppUsed, Protocol, Device
+| project LastSeen, System=iff(isempty(System), "Unknown", System), Browser, Client, Protocol, Device, Users, SignIns, Failed, Who=strcat(strcat_array(Names, ", "), iff(Users > 5, " and more", "")), FirstSeen
+| order by LastSeen desc

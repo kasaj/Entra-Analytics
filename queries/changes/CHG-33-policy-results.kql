@@ -1,0 +1,14 @@
+// CHG-33: What every Conditional Access policy did, and what report-only policies would do
+// Tables: SigninLogs
+// Report-only policies do not block anybody. WouldBlock shows what would happen after you turn them on.
+let lookback = 7d;
+SigninLogs
+| where TimeGenerated > ago(lookback)
+| mv-expand policy = todynamic(ConditionalAccessPolicies)
+| extend Policy = tostring(policy.displayName), PolicyResult = tostring(policy.result)
+| where isnotempty(Policy)
+| summarize LastSeen=max(TimeGenerated), Passed=countif(PolicyResult == "success"), NotMet=countif(PolicyResult == "failure"), WouldPass=countif(PolicyResult == "reportOnlySuccess"), WouldBlock=countif(PolicyResult == "reportOnlyFailure"), WouldAsk=countif(PolicyResult == "reportOnlyInterrupted"),
+    NotApplied=countif(PolicyResult in ("notApplied", "reportOnlyNotApplied", "notEnabled")), arg_max(TimeGenerated, Newest=PolicyResult), UsersNotMet=dcountif(UserPrincipalName, PolicyResult in ("failure", "reportOnlyFailure")) by Policy
+| extend Mode = iff(Newest startswith "reportOnly", "Report-only", "On")
+| project LastSeen, Policy, Mode, Passed, NotMet, UsersNotMet, WouldPass, WouldBlock, WouldAsk, NotApplied
+| order by NotMet desc, WouldBlock desc, Policy asc

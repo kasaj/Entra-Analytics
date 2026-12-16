@@ -1,0 +1,24 @@
+// THR-56: Admin consent for the whole organization
+// Severity: Medium
+// Section: Apps and permissions
+// Tables: AuditLogs
+// Meaning: An admin allowed an app for all users. Nobody will be asked again.
+// What to do: Confirm that the app is approved and check its permissions.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName == "Consent to application"
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply target = TargetResources on (
+    mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+        extend Name=tostring(property.displayName), Value=trim('"', tostring(property.newValue))
+        | summarize Granted=make_set_if(Value, Name in ("ConsentAction.Permissions", "AppRole.Value", "DelegatedPermissionGrant.Scope") and isnotempty(Value)), Receiver=take_anyif(Value, Name == "ServicePrincipal.DisplayName"), Admin=take_anyif(Value, Name == "ConsentContext.IsAdminConsent"))
+    | summarize Granted=make_set(Granted), Receiver=take_anyif(Receiver, isnotempty(Receiver)), Admin=take_anyif(Admin, isnotempty(Admin)))
+| extend App = iff(isnotempty(Receiver), Receiver, Target)
+| where Admin =~ "True"
+| extend Text = trim(" ", replace_regex(strcat_array(Granted, " "), @"\[\] => \[\]; ?", ""))
+| summarize Count=count(), Texts=make_set_if(Text, isnotempty(Text), 5), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=App, By
+| extend Finding = strcat("Consent by ", By), Detail = iff(array_length(Texts) == 0, "The record lists no new permissions", substring(strcat_array(Texts, " "), 0, 300)), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("Permissions", Texts, "AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

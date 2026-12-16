@@ -4,7 +4,7 @@
     {
       "type": 1,
       "content": {
-        "json": "**Entra Analytics** __VERSION__. Each list filters the list below it. Select a row, then use the button to open it on another tab."
+        "json": "**Entra Analytics** __VERSION__. Each list filters the list below it. Select a row, then use the button to open it on another tab. A gray mark means that the data is missing. It does not mean that everything is fine."
       },
       "name": "intro",
       "styleSettings": {
@@ -63,6 +63,42 @@
           },
           {
             "version": "KqlParameterItem/1.0",
+            "id": "7131208f-83ff-55b7-bb51-337926e13ede",
+            "name": "EmergencyAccounts",
+            "label": "Emergency accounts",
+            "type": 1,
+            "description": "User names with commas, for example emergency1@contoso.com. Any use of them is a critical finding. Save the workbook to keep the value.",
+            "isRequired": false,
+            "isGlobal": true,
+            "isHiddenWhenLocked": false,
+            "value": "",
+            "typeSettings": {
+              "isSearchBox": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "c2e53d2b-e542-556d-99d3-9f9154259273",
+            "name": "ExpectedCountries",
+            "label": "Expected countries",
+            "type": 1,
+            "description": "Two-letter codes with commas, for example CZ, SK, DE. Sign-ins from other countries become findings. Save the workbook to keep the value.",
+            "isRequired": false,
+            "isGlobal": true,
+            "isHiddenWhenLocked": false,
+            "value": "",
+            "typeSettings": {
+              "isSearchBox": false
+            },
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
             "id": "a3614367-2d13-590a-afc3-417e6d7a1c63",
             "name": "selectedTab",
             "label": "Tab",
@@ -71,7 +107,7 @@
             "isRequired": false,
             "isGlobal": true,
             "isHiddenWhenLocked": true,
-            "value": "identity",
+            "value": "overview",
             "typeSettings": {},
             "timeContext": {
               "durationMs": 86400000
@@ -82,6 +118,22 @@
             "id": "c542f232-5af2-5b8b-a912-9b552c01ad1d",
             "name": "PlaceKey",
             "label": "Place",
+            "type": 1,
+            "description": "",
+            "isRequired": false,
+            "isGlobal": true,
+            "isHiddenWhenLocked": true,
+            "value": "all",
+            "typeSettings": {},
+            "timeContext": {
+              "durationMs": 86400000
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "30d638d6-2ef2-558e-a5f9-a1aae2bfc3de",
+            "name": "RuleId",
+            "label": "Rule",
             "type": 1,
             "description": "",
             "isRequired": false,
@@ -111,19 +163,19 @@
         "style": "tabs",
         "links": [
           {
-            "id": "60e66916-ea17-509f-ad94-481dcdce31d3",
+            "id": "4a0cdcfc-53df-5ebb-b385-c525d14d0563",
             "cellValue": "selectedTab",
             "linkTarget": "parameter",
-            "linkLabel": "Identity",
-            "subTarget": "identity",
+            "linkLabel": "Overview",
+            "subTarget": "overview",
             "style": "link"
           },
           {
-            "id": "9c66056b-2580-517f-be9a-ea6913271030",
+            "id": "cc11cb41-909f-5321-a15e-9d6b7b7410ec",
             "cellValue": "selectedTab",
             "linkTarget": "parameter",
-            "linkLabel": "Audit",
-            "subTarget": "audit",
+            "linkLabel": "Users",
+            "subTarget": "users",
             "style": "link"
           },
           {
@@ -132,6 +184,30 @@
             "linkTarget": "parameter",
             "linkLabel": "Locations",
             "subTarget": "locations",
+            "style": "link"
+          },
+          {
+            "id": "78c5dabc-eee0-597d-893d-60760585b14d",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Apps",
+            "subTarget": "apps",
+            "style": "link"
+          },
+          {
+            "id": "51ea9ca7-d0ce-59c3-b46d-c138c078f1d0",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Changes",
+            "subTarget": "changes",
+            "style": "link"
+          },
+          {
+            "id": "d2fbb3d1-2ef6-59fd-8d90-a5934cac62c1",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Threats",
+            "subTarget": "threats",
             "style": "link"
           },
           {
@@ -150,9 +226,9 @@
     {
       "type": 1,
       "content": {
-        "json": "**Number**: people, apps or events in the time range. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. ⚠️ rows are worth checking first."
+        "json": "A finding is a reason to look, not a proof of an attack. The numbers show activity, without a judgement."
       },
-      "name": "identity-legend",
+      "name": "overview-legend",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -160,17 +236,17 @@
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
-        "value": "identity"
+        "value": "overview"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-01 area=identity}}",
-        "size": 3,
-        "title": "1. What happened with accounts",
-        "noDataMessage": "No records in the selected time range.",
+        "query": "{{THR-01 show=attention emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
+        "size": 0,
+        "title": "1. What the rules found, the most severe first. Below are the rules that could not run.",
+        "noDataMessage": "All rules ran and none of them found anything.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -180,10 +256,671 @@
         "gridSettings": {
           "formatters": [
             {
+              "columnMatch": "^Severity$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Critical",
+                    "representation": "Sev0",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "Sev1",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "Sev2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Low",
+                    "representation": "Sev3",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "13ch"
+              }
+            },
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Found",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Nothing found",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Log is empty",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs history",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Not set up",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "17ch"
+              }
+            },
+            {
+              "columnMatch": "^Rule$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "42ch"
+              }
+            },
+            {
+              "columnMatch": "^Section$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "26ch"
+              }
+            },
+            {
+              "columnMatch": "^Findings$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Accounts$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "10ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "70ch"
+              }
+            },
+            {
+              "columnMatch": "^WhatToDo$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "60ch"
+              }
+            },
+            {
+              "columnMatch": "^RuleId$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "RuleId",
+            "parameterName": "RuleId",
+            "parameterType": 1
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "overview-found",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "40188e3e-559b-5883-8486-8951c6a844c3",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "⚠️ Open the selected rule in Threats",
+            "subTarget": "threats",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "overview-rule",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{THR-03 emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
+        "size": 0,
+        "title": "2. Accounts and apps to review. Ordered by severity, then by the number of different rules.",
+        "noDataMessage": "No account to review.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Severity$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Critical",
+                    "representation": "Sev0",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "Sev1",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "Sev2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Low",
+                    "representation": "Sev3",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "13ch"
+              }
+            },
+            {
+              "columnMatch": "^Rules$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "15ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Account",
+            "parameterName": "Object",
+            "parameterType": 1
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "overview-accounts",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "5e6f84c8-0b77-52d6-9100-647ad6d0762f",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Open the selected account in Insights",
+            "subTarget": "insights",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "overview-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-01 area=overview}}",
+        "size": 0,
+        "title": "3. Main numbers",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Section$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
               "columnMatch": "^Topic$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "38ch"
+                "customColumnWidthSettings": "40ch"
               }
             },
             {
@@ -220,7 +957,7 @@
               "columnMatch": "^Change$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "15ch"
+                "customColumnWidthSettings": "20ch"
               }
             },
             {
@@ -315,6 +1052,607 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "overview-numbers",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{OVR-01}}",
+        "size": 0,
+        "title": "4. Do the logs arrive? Always the last 30 days.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "OK",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Few events",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Quiet",
+                    "representation": "warning",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "No data",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^LastRecord$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Records$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "10ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^HistoryDays$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "overview-logs",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Number**: people, apps or events in the time range. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. A dash means that there is no data, not zero."
+      },
+      "name": "users-legend",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "users"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-01 area=users}}",
+        "size": 0,
+        "title": "1. What happened with user accounts",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Section$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Topic$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "40ch"
+              }
+            },
+            {
+              "columnMatch": "^Number$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Unit$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "8ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Change$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Last$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "75ch"
+              }
+            },
+            {
+              "columnMatch": "^View$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -322,31 +1660,32 @@
         "exportedParameters": [
           {
             "fieldName": "View",
-            "parameterName": "IdentityView",
+            "parameterName": "UsersView",
             "parameterType": 1,
             "defaultValue": "all"
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
-      "name": "identity-topics",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "identity"
-      },
+      "name": "users-topics",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "users"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-02 area=identity view={IdentityView}}}",
+        "query": "{{WB-02 area=users view={UsersView}}}",
         "size": 0,
         "title": "2. Accounts in the selected topic, latest first",
-        "noDataMessage": "No records in the selected time range.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -516,6 +1855,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -523,7 +1938,7 @@
         "exportedParameters": [
           {
             "fieldName": "Account",
-            "parameterName": "IdentityAccount",
+            "parameterName": "UsersAccount",
             "parameterType": 1,
             "defaultValue": "all"
           },
@@ -532,17 +1947,18 @@
             "parameterName": "Object",
             "parameterType": 1
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
-      "name": "identity-accounts",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "identity"
-      },
+      "name": "users-accounts",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "users"
       }
     },
     {
@@ -552,7 +1968,7 @@
         "style": "nav",
         "links": [
           {
-            "id": "eb3fb3d9-fd16-538c-8a8e-756d0b65d030",
+            "id": "3ddb17d3-fdc0-58da-b416-7e38cde1d5b3",
             "cellValue": "selectedTab",
             "linkTarget": "parameter",
             "linkLabel": "🔎 Open the selected account in Insights",
@@ -562,7 +1978,7 @@
           }
         ]
       },
-      "name": "identity-open",
+      "name": "users-open",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -570,17 +1986,17 @@
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
-        "value": "identity"
+        "value": "users"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-03 area=identity view={IdentityView} account=\"{IdentityAccount:escapejson}\"}}",
+        "query": "{{WB-04 area=users view={UsersView} account=\"{UsersAccount:escapejson}\"}}",
         "size": 0,
         "title": "3. Records of the selected topic and account, newest first. \"Whole record\" opens everything the log has.",
-        "noDataMessage": "No records in the selected time range.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -740,28 +2156,135 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
-        "showExportToExcel": true
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
       },
-      "name": "identity-records",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "identity"
-      },
+      "name": "users-records",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "users"
+      }
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "f7995637-7401-5d2f-8cb9-7c022700bc2e",
+            "name": "Source",
+            "label": "Show",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"all\", \"label\": \"All events\"}, {\"value\": \"Sign-ins\", \"label\": \"Sign-ins\"}, {\"value\": \"App sign-ins\", \"label\": \"App sign-ins\"}, {\"value\": \"MFA and passwords\", \"label\": \"MFA and passwords\"}, {\"value\": \"Audit changes\", \"label\": \"Audit changes\"}, {\"value\": \"Files, email and Teams\", \"label\": \"Files, email and Teams\"}]",
+            "value": "all"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "source-parameter",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
       }
     },
     {
       "type": 1,
       "content": {
-        "json": "**Number**: successful changes in the time range, except in failed or denied changes. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. ⚠️ rows are worth checking first."
+        "json": "Places are approximate, and a VPN changes them. Only sign-ins log a place. MFA and audit records get the place of a sign-in from the same IP address, or of the last sign-in of that person up to one hour earlier. **Place found from** shows which one was used."
       },
-      "name": "audit-legend",
+      "name": "locations-legend",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -769,17 +2292,17 @@
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
-        "value": "audit"
+        "value": "locations"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-01 area=audit}}",
-        "size": 3,
-        "title": "1. What changed in the organization",
-        "noDataMessage": "No records in the selected time range.",
+        "query": "{{WB-05 source=\"{Source}\"}}",
+        "size": 0,
+        "title": "1. Places, latest first",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -789,10 +2312,1146 @@
         "gridSettings": {
           "formatters": [
             {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^MfaPasswords$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "orange",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^AuditChanges$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^PlaceKey$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "PlaceKey",
+            "parameterName": "PlaceKey",
+            "parameterType": 1
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "places",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "a26bb4ca-0064-5685-90c7-40d8ad4efc56",
+            "cellValue": "PlaceKey",
+            "linkTarget": "parameter",
+            "linkLabel": "Show all places",
+            "subTarget": "all",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "locations-all",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-06 source=\"{Source}\" place={PlaceKey}}}",
+        "size": 0,
+        "title": "2. Records of the selected place, newest first. Select one to choose its account.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^TimeGenerated$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^More$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Whole record",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Account",
+            "parameterName": "Object",
+            "parameterType": 1
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "place-records",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "1b2abd36-abc1-5278-a73b-218956a8fdc2",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Open the selected account in Insights",
+            "subTarget": "insights",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "locations-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{LOC-21}}",
+        "size": 0,
+        "title": "3. IP addresses of sign-ins, latest first. Network is the number of the internet provider. Background sign-ins happen without the user.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Users$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "7ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Apps$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "7ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^AppSignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Background$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "ip-addresses",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{LOC-31}}",
+        "size": 0,
+        "title": "4. Devices, browsers and protocols, latest first. ⚠️ marks protocols that cannot ask for MFA or are often misused.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Users$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "7ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "devices",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "loadType": "explicit",
+        "loadButtonText": "Show the map",
+        "items": [
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "{{WB-07 source=\"{Source}\"}}",
+              "size": 1,
+              "title": "",
+              "noDataMessage": "No records in the selected time range.",
+              "timeContext": {
+                "durationMs": 2592000000
+              },
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "map",
+              "mapSettings": {
+                "locInfo": "LatLong",
+                "latitude": "Latitude",
+                "longitude": "Longitude",
+                "sizeSettings": "Events",
+                "sizeAggregation": "Sum",
+                "labelSettings": "Place",
+                "legendMetric": "Events",
+                "legendAggregation": "Sum",
+                "itemColorSettings": {
+                  "type": "heatmap",
+                  "colorAggregation": "Sum",
+                  "nodeColorField": "Events",
+                  "heatmapPalette": "blue"
+                }
+              }
+            },
+            "name": "map"
+          }
+        ]
+      },
+      "name": "map-group",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "locations"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "**Number**: people, apps or events in the time range. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. A dash means that there is no data, not zero."
+      },
+      "name": "apps-legend",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "apps"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-01 area=apps}}",
+        "size": 0,
+        "title": "1. What happened with apps",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Section$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
               "columnMatch": "^Topic$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "38ch"
+                "customColumnWidthSettings": "40ch"
               }
             },
             {
@@ -829,7 +3488,7 @@
               "columnMatch": "^Change$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "15ch"
+                "customColumnWidthSettings": "20ch"
               }
             },
             {
@@ -924,6 +3583,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -931,31 +3666,32 @@
         "exportedParameters": [
           {
             "fieldName": "View",
-            "parameterName": "AuditView",
+            "parameterName": "AppsView",
             "parameterType": 1,
             "defaultValue": "all"
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
-      "name": "audit-topics",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "audit"
-      },
+      "name": "apps-topics",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "apps"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-07 area=audit view={AuditView}}}",
+        "query": "{{WB-03 area=apps view={AppsView}}}",
         "size": 0,
         "title": "2. Events in the selected topic, latest first",
-        "noDataMessage": "No records in the selected time range.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -1132,6 +3868,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -1139,31 +3951,32 @@
         "exportedParameters": [
           {
             "fieldName": "EventKey",
-            "parameterName": "AuditEvent",
+            "parameterName": "AppsEvent",
             "parameterType": 1,
             "defaultValue": "all"
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
-      "name": "audit-events",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "audit"
-      },
+      "name": "apps-events",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "apps"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-03 area=audit view={AuditView} event={AuditEvent}}}",
+        "query": "{{WB-04 area=apps view={AppsView} event={AppsEvent}}}",
         "size": 0,
         "title": "3. Records of the selected topic and event, newest first. Select one to choose its account.",
-        "noDataMessage": "No records in the selected time range.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -1323,6 +4136,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -1333,17 +4222,18 @@
             "parameterName": "Object",
             "parameterType": 1
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
-      "name": "audit-records",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "audit"
-      },
+      "name": "apps-records",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "apps"
       }
     },
     {
@@ -1353,7 +4243,7 @@
         "style": "nav",
         "links": [
           {
-            "id": "e23192d2-575c-5098-b8f7-2a3d27eb847d",
+            "id": "0176c6eb-2e2b-508a-bc1b-ad7754f7b74c",
             "cellValue": "selectedTab",
             "linkTarget": "parameter",
             "linkLabel": "🔎 Open the selected account in Insights",
@@ -1363,7 +4253,7 @@
           }
         ]
       },
-      "name": "audit-open",
+      "name": "apps-open",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -1371,63 +4261,17 @@
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
-        "value": "audit"
-      }
-    },
-    {
-      "type": 9,
-      "content": {
-        "version": "KqlParameterItem/1.0",
-        "parameters": [
-          {
-            "version": "KqlParameterItem/1.0",
-            "id": "f7995637-7401-5d2f-8cb9-7c022700bc2e",
-            "name": "Source",
-            "label": "Show",
-            "type": 2,
-            "isRequired": true,
-            "typeSettings": {
-              "additionalResourceOptions": []
-            },
-            "jsonData": "[{\"value\": \"all\", \"label\": \"All events\"}, {\"value\": \"Sign-ins\", \"label\": \"Sign-ins\"}, {\"value\": \"App sign-ins\", \"label\": \"App sign-ins\"}, {\"value\": \"MFA and passwords\", \"label\": \"MFA and passwords\"}, {\"value\": \"Audit changes\", \"label\": \"Audit changes\"}, {\"value\": \"Files, email and Teams\", \"label\": \"Files, email and Teams\"}]",
-            "value": "all"
-          }
-        ],
-        "style": "pills",
-        "queryType": 0,
-        "resourceType": "microsoft.operationalinsights/workspaces"
-      },
-      "name": "source-parameter",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "locations"
-      }
-    },
-    {
-      "type": 1,
-      "content": {
-        "json": "Places are approximate, and a VPN changes them. Only sign-ins log a place. MFA and audit records get the place of a sign-in from the same IP address, or of the last sign-in of that person up to one hour earlier. **Place found from** shows which one was used."
-      },
-      "name": "locations-legend",
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
-      },
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "locations"
+        "value": "apps"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-04 source=\"{Source}\"}}",
+        "query": "{{APP-51}}",
         "size": 0,
-        "title": "1. Places, latest first",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "4. Calls to Microsoft Graph by app, latest first",
+        "noDataMessage": "The log MicrosoftGraphActivityLogs is empty in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -1444,34 +4288,25 @@
               }
             },
             {
-              "columnMatch": "^Trend$",
-              "formatter": 9,
+              "columnMatch": "^Calls$",
+              "formatter": 4,
               "formatOptions": {
                 "min": 0,
                 "palette": "blue",
-                "customColumnWidthSettings": "20ch"
-              }
-            },
-            {
-              "columnMatch": "^SignIns$",
-              "formatter": 4,
-              "formatOptions": {
-                "min": 0,
-                "palette": "green",
                 "customColumnWidthSettings": "14ch"
               }
             },
             {
-              "columnMatch": "^Failed$",
+              "columnMatch": "^Reads$",
               "formatter": 4,
               "formatOptions": {
                 "min": 0,
-                "palette": "red",
+                "palette": "blue",
                 "customColumnWidthSettings": "14ch"
               }
             },
             {
-              "columnMatch": "^MfaPasswords$",
+              "columnMatch": "^Writes$",
               "formatter": 4,
               "formatOptions": {
                 "min": 0,
@@ -1480,16 +4315,46 @@
               }
             },
             {
-              "columnMatch": "^AuditChanges$",
+              "columnMatch": "^Deletes$",
               "formatter": 4,
               "formatOptions": {
                 "min": 0,
-                "palette": "blue",
+                "palette": "red",
                 "customColumnWidthSettings": "14ch"
               }
             },
             {
-              "columnMatch": "^PlaceKey$",
+              "columnMatch": "^Refused$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Slowed$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^AppId$",
               "formatter": 5
             }
           ],
@@ -1566,47 +4431,105 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
         "showExportToExcel": true,
-        "exportedParameters": [
-          {
-            "fieldName": "PlaceKey",
-            "parameterName": "PlaceKey",
-            "parameterType": 1
-          }
-        ]
+        "noDataMessageStyle": 1
       },
-      "name": "places",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "locations"
-      },
+      "name": "graph",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "apps"
       }
     },
     {
-      "type": 11,
+      "type": 1,
       "content": {
-        "version": "LinkItem/1.0",
-        "style": "nav",
-        "links": [
-          {
-            "id": "a26bb4ca-0064-5685-90c7-40d8ad4efc56",
-            "cellValue": "PlaceKey",
-            "linkTarget": "parameter",
-            "linkLabel": "Show all places",
-            "subTarget": "all",
-            "preText": "",
-            "style": "primary"
-          }
-        ]
+        "json": "**Number**: people, apps or events in the time range. **Trend**: when it happened, oldest on the left. **Change**: compared with the period before. A dash means that there is no data, not zero."
       },
-      "name": "locations-all",
+      "name": "changes-legend",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -1614,17 +4537,562 @@
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
-        "value": "locations"
+        "value": "changes"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-08 source=\"{Source}\" place={PlaceKey}}}",
+        "query": "{{WB-01 area=changes}}",
         "size": 0,
-        "title": "2. Records of the selected place, newest first. Select one to choose its account.",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "1. What changed in the organization",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Section$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Topic$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "40ch"
+              }
+            },
+            {
+              "columnMatch": "^Number$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Unit$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "8ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Change$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Last$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "75ch"
+              }
+            },
+            {
+              "columnMatch": "^View$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "View",
+            "parameterName": "ChangesView",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "changes-topics",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "changes"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-03 area=changes view={ChangesView}}}",
+        "size": 0,
+        "title": "2. Events in the selected topic, latest first",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Success",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Failed",
+                    "representation": "4",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs a step",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Check",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Info",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Accounts$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "10ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^EventKey$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "EventKey",
+            "parameterName": "ChangesEvent",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "changes-events",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "changes"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-04 area=changes view={ChangesView} event={ChangesEvent}}}",
+        "size": 0,
+        "title": "3. Records of the selected topic and event, newest first. Select one to choose its account.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -1784,6 +5252,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -1794,17 +5338,18 @@
             "parameterName": "Object",
             "parameterType": 1
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
-      "name": "place-records",
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "locations"
-      },
+      "name": "changes-records",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "changes"
       }
     },
     {
@@ -1814,7 +5359,7 @@
         "style": "nav",
         "links": [
           {
-            "id": "1b2abd36-abc1-5278-a73b-218956a8fdc2",
+            "id": "e5e0c35a-7661-58de-8f7e-2e4fa414f93c",
             "cellValue": "selectedTab",
             "linkTarget": "parameter",
             "linkLabel": "🔎 Open the selected account in Insights",
@@ -1824,7 +5369,7 @@
           }
         ]
       },
-      "name": "locations-open",
+      "name": "changes-open",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -1832,71 +5377,985 @@
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
-        "value": "locations"
-      }
-    },
-    {
-      "type": 12,
-      "content": {
-        "version": "NotebookGroup/1.0",
-        "groupType": "editable",
-        "loadType": "explicit",
-        "loadButtonText": "Show the map",
-        "items": [
-          {
-            "type": 3,
-            "content": {
-              "version": "KqlItem/1.0",
-              "query": "{{INSIGHTS-05 source=\"{Source}\"}}",
-              "size": 1,
-              "title": "",
-              "noDataMessage": "No records in the selected time range.",
-              "timeContext": {
-                "durationMs": 2592000000
-              },
-              "queryType": 0,
-              "resourceType": "microsoft.operationalinsights/workspaces",
-              "visualization": "map",
-              "mapSettings": {
-                "locInfo": "LatLong",
-                "latitude": "Latitude",
-                "longitude": "Longitude",
-                "sizeSettings": "Events",
-                "sizeAggregation": "Sum",
-                "labelSettings": "Place",
-                "legendMetric": "Events",
-                "legendAggregation": "Sum",
-                "itemColorSettings": {
-                  "type": "heatmap",
-                  "colorAggregation": "Sum",
-                  "nodeColorField": "Events",
-                  "heatmapPalette": "blue"
-                }
-              }
-            },
-            "name": "map"
-          }
-        ]
-      },
-      "name": "map-group",
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
-      },
-      "conditionalVisibility": {
-        "parameterName": "selectedTab",
-        "comparison": "isEqualTo",
-        "value": "locations"
+        "value": "changes"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-12}}",
+        "query": "{{CHG-33}}",
+        "size": 0,
+        "title": "4. Results of every Conditional Access policy. Not passed means that the policy stopped the sign-in, often only until the user did MFA.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Mode$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "12ch"
+              }
+            },
+            {
+              "columnMatch": "^Passed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^NotMet$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^UsersNotMet$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "12ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^WouldPass$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^WouldBlock$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "orange",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^WouldAsk$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^NotApplied$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "policies",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "changes"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "A finding is a reason to look, not a proof of an attack. **Nothing found**: the rule ran on real data. **Log is empty**, **Needs history** and **Not set up**: the rule cannot tell you anything. An IP address from an audit record can belong to a Microsoft service."
+      },
+      "name": "threats-legend",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "threats"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{THR-01 emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
+        "size": 0,
+        "title": "1. All rules. Select one to see what it found.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Severity$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Critical",
+                    "representation": "Sev0",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "Sev1",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "Sev2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Low",
+                    "representation": "Sev3",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "13ch"
+              }
+            },
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Found",
+                    "representation": "2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Nothing found",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Log is empty",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs history",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Not set up",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "17ch"
+              }
+            },
+            {
+              "columnMatch": "^Rule$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "42ch"
+              }
+            },
+            {
+              "columnMatch": "^Section$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "26ch"
+              }
+            },
+            {
+              "columnMatch": "^Findings$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "9ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Accounts$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "10ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "70ch"
+              }
+            },
+            {
+              "columnMatch": "^WhatToDo$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "60ch"
+              }
+            },
+            {
+              "columnMatch": "^RuleId$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "RuleId",
+            "parameterName": "RuleId",
+            "parameterType": 1
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "rules",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "threats"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "ce50c980-0b21-55e4-96ee-91c3644ac6fc",
+            "cellValue": "RuleId",
+            "linkTarget": "parameter",
+            "linkLabel": "Show findings of all rules",
+            "subTarget": "all",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "threats-all",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "threats"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{THR-02 rule={RuleId} emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
+        "size": 0,
+        "title": "2. Findings, the most severe first. Select one to choose its account.",
+        "noDataMessage": "This rule found nothing, or it could not run. See its status in list 1.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Severity$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Critical",
+                    "representation": "Sev0",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "Sev1",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "Sev2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Low",
+                    "representation": "Sev3",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "13ch"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Rule$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "38ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^WhatToDo$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "60ch"
+              }
+            },
+            {
+              "columnMatch": "^Evidence$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Record IDs",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^RuleId$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "exportedParameters": [
+          {
+            "fieldName": "Account",
+            "parameterName": "Object",
+            "parameterType": 1
+          }
+        ],
+        "noDataMessageStyle": 1
+      },
+      "name": "findings",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "threats"
+      }
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "nav",
+        "links": [
+          {
+            "id": "5ed732a4-a130-56a3-a75d-a31e38e67f88",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔎 Open the selected account in Insights",
+            "subTarget": "insights",
+            "preText": "",
+            "style": "primary"
+          }
+        ]
+      },
+      "name": "threats-open",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "threats"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-08}}",
         "size": 0,
         "title": "1. Users, groups and service principals in the logs, latest first. Use the filter to search.",
-        "noDataMessage": "No records in the selected time range.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -2031,6 +6490,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -2041,17 +6576,18 @@
             "parameterName": "ObjectPick",
             "parameterType": 1
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
       "name": "objects",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
         "value": "insights"
-      },
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
       }
     },
     {
@@ -2102,10 +6638,287 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-06 object=\"{Object:escapejson}\"}}",
+        "query": "{{THR-02 object=\"{Object:escapejson}\" emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
+        "size": 4,
+        "title": "2. What the rules found",
+        "noDataMessage": "No rule found anything about this object. Some rules may not have run, see Threats.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Severity$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Critical",
+                    "representation": "Sev0",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "High",
+                    "representation": "Sev1",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Medium",
+                    "representation": "Sev2",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Low",
+                    "representation": "Sev3",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "13ch"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Rule$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "38ch"
+              }
+            },
+            {
+              "columnMatch": "^Count$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^WhatToDo$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "60ch"
+              }
+            },
+            {
+              "columnMatch": "^Evidence$",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "CellDetails",
+                "linkLabel": "Record IDs",
+                "linkIsContextBlade": true,
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^RuleId$",
+              "formatter": 5
+            },
+            {
+              "columnMatch": "^Account$",
+              "formatter": 5
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "object-findings",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-09 object=\"{Object:escapejson}\"}}",
         "size": 3,
-        "title": "2. Summary",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "3. Summary",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -2223,30 +7036,107 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
-        "showExportToExcel": true
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
       },
       "name": "object-numbers",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
         "value": "insights"
-      },
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-09 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
+        "query": "{{WB-10 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
         "size": 0,
-        "title": "3. What happened, latest first",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "4. What happened, latest first",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -2419,30 +7309,107 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
-        "showExportToExcel": true
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
       },
       "name": "object-activity",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
         "value": "insights"
-      },
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
       }
     },
     {
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-10 object=\"{Object:escapejson}\"}}",
+        "query": "{{WB-11 object=\"{Object:escapejson}\"}}",
         "size": 0,
-        "title": "4. Connected users, groups, roles, permissions, apps and MFA methods. The button opens the user, group or app, or the person who made the change.",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "5. Connected users, groups, roles, permissions, apps and MFA methods. The button opens the user, group or app, or the person who made the change.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -2552,6 +7519,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -2562,17 +7605,18 @@
             "parameterName": "RelatedPick",
             "parameterType": 1
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
       "name": "object-related",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
         "value": "insights"
-      },
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
       }
     },
     {
@@ -2607,10 +7651,10 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-04 account=\"{Object:escapejson}\"}}",
+        "query": "{{WB-05 account=\"{Object:escapejson}\"}}",
         "size": 1,
-        "title": "5. Places, latest first. A group has no places.",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "6. Places, latest first. A group has no places.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -2749,6 +7793,82 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
@@ -2759,17 +7879,18 @@
             "parameterName": "PlaceKey",
             "parameterType": 1
           }
-        ]
+        ],
+        "noDataMessageStyle": 1
       },
       "name": "object-places",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
         "value": "insights"
-      },
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
       }
     },
     {
@@ -2804,10 +7925,10 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{INSIGHTS-11 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
+        "query": "{{WB-12 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
         "size": 0,
-        "title": "6. Every record, newest first. \"Whole record\" opens everything the log has.",
-        "noDataMessage": "No records in the selected time range.",
+        "title": "7. Every record, newest first. \"Whole record\" opens everything the log has.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -2967,20 +8088,97 @@
             {
               "columnId": "Accounts",
               "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
             }
           ]
         },
-        "showExportToExcel": true
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
       },
       "name": "object-timeline",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
       "conditionalVisibility": {
         "parameterName": "selectedTab",
         "comparison": "isEqualTo",
         "value": "insights"
-      },
-      "styleSettings": {
-        "margin": "0",
-        "padding": "0"
       }
     }
   ],

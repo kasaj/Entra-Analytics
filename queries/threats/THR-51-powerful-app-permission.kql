@@ -1,0 +1,26 @@
+// THR-51: Powerful app permission granted
+// Severity: High
+// Section: Apps and permissions
+// Tables: AuditLogs
+// Meaning: An app got a permission that can read or change mail, files, users or roles, for example Mail.ReadWrite or Directory.ReadWrite.All.
+// What to do: Confirm who needs the app. Remove the permission if nobody does.
+let lookback = 7d;
+let highImpact = dynamic(["Mail.Read", "Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite", "Files.Read.All", "Files.ReadWrite.All", "Sites.Read.All", "Sites.ReadWrite.All", "Sites.FullControl.All", "User.ReadWrite.All", "Directory.ReadWrite.All", "Directory.AccessAsUser.All", "Group.ReadWrite.All", "Application.ReadWrite.All", "AppRoleAssignment.ReadWrite.All", "RoleManagement.ReadWrite.Directory", "Policy.ReadWrite.ConditionalAccess", "UserAuthenticationMethod.ReadWrite.All", "full_access_as_app", "Exchange.ManageAsApp"]);
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in ("Consent to application", "Add app role assignment to service principal", "Add delegated permission grant")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply target = TargetResources on (
+    mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+        extend Name=tostring(property.displayName), Value=trim('"', tostring(property.newValue))
+        | summarize Granted=make_set_if(Value, Name in ("ConsentAction.Permissions", "AppRole.Value", "DelegatedPermissionGrant.Scope") and isnotempty(Value)), Receiver=take_anyif(Value, Name == "ServicePrincipal.DisplayName"), Admin=take_anyif(Value, Name == "ConsentContext.IsAdminConsent"))
+    | summarize Granted=make_set(Granted), Receiver=take_anyif(Receiver, isnotempty(Receiver)), Admin=take_anyif(Admin, isnotempty(Admin)))
+| extend App = iff(isnotempty(Receiver), Receiver, Target)
+| extend Text = strcat_array(Granted, " ")
+| where Text has_any (highImpact)
+| mv-apply Permission = highImpact to typeof(string) on (where Text has Permission | summarize Powerful=make_set(Permission))
+| summarize Count=count(), Permissions=make_set(Powerful, 30), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=App, By
+| extend Finding = strcat_array(Permissions, ", "), Detail = strcat("Granted by ", By), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

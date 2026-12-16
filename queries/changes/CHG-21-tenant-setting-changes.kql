@@ -1,0 +1,15 @@
+// CHG-21: Changes to domains, security defaults, authentication methods and other tenant settings, newest first
+// Tables: AuditLogs
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName has_any ("security defaults", "authentication methods policy", "authorization policy", "cross-tenant", "company settings", "group settings", "continuous access evaluation")
+    or OperationName in ("Set Company Information", "Update company", "Set password policy", "Set DirSyncEnabled flag", "Set DirSync feature", "Set directory feature on tenant", "Set domain authentication", "Set federation settings on domain",
+        "Add unverified domain", "Verify domain", "Update domain", "Remove unverified domain", "Remove verified domain", "Add partner to company", "Remove partner from company")
+| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (
+    where tostring(property.displayName) != "Included Updated Properties"
+    | summarize Settings = strcat_array(make_list_if(strcat(tostring(property.displayName), ": ", tostring(property.oldValue), " -> ", tostring(property.newValue)), isnotempty(property.displayName)), "; ")
+  )
+| project TimeGenerated, OperationName, Name=tostring(TargetResources[0].displayName), Settings,
+    ChangedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Result
+| order by TimeGenerated desc

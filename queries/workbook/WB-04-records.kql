@@ -1,0 +1,216 @@
+// WB-04: The records behind an area, a topic, an account or one event, newest first
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, AADUserRiskEvents, EntraUsers_CL and M365Audit_CL (optional)
+// Identical records within one hour are one row. Count says how many there were.
+let lookback = 7d;
+let detailed = true;       // true also reads the whole log record
+let period = lookback;
+let area = "users";   // users, apps or changes
+let view = "all";        // a View value from WB-01, for example "failed" or "roles"
+let account = "all";     // an account from WB-02
+let event = "all";       // an EventKey value from WB-03
+// --- Shared part: the same in WB-01 to 07. Edit it in WB-04, then run scripts/build.py. ---
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+let flag = (code:string) { iff(code matches regex "^[A-Z]{2}$", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), " ", code), code) };
+// A topic is a kind of event. The workbook shows each area on its own tab, divided into sections.
+let topics = datatable(Order:int, Area:string, Section:string, View:string, Topic:string, Counts:string, Meaning:string)[
+    11, "users", "Passwords", "password-user", "🔁 Password changed by the user", "events", "The user knew the old password and set a new one.",
+    12, "users", "Passwords", "password-sspr", "🆘 Password reset by the user", "events", "Self-service password reset, and accounts the user unlocked. Entra ID sometimes logs only the final write. Such a reset without an admin record is counted here.",
+    13, "users", "Passwords", "password-admin", "👮 Password reset by an admin", "events", "An admin set a new password for somebody else. Confirm that the user asked for it.",
+    14, "users", "Passwords", "password-failed", "🚧 Failed or blocked password changes", "events", "Password changes and resets that did not succeed, or were blocked after too many attempts.",
+    21, "users", "MFA and methods", "mfa-added", "🔑 MFA registered or changed", "events", "New or changed MFA methods. An attacker also adds one after a takeover, so check unexpected ones.",
+    22, "users", "MFA and methods", "mfa-removed", "🗑️ MFA removed", "events", "Deleted MFA methods. Check that the user or the help desk did it.",
+    23, "users", "MFA and methods", "mfa-denied", "🙅 Users who failed MFA", "accounts", "Different users who denied, missed or failed an MFA prompt.",
+    24, "users", "MFA and methods", "nomfa", "🔓 Users signed in without MFA", "accounts", "Different users who signed in with a password or another single factor only. Aim for 0.",
+    31, "users", "Sign-ins", "signedin", "✅ Users signed in", "accounts", "Different users with at least one successful interactive sign-in. Background sign-ins of apps are not counted.",
+    32, "users", "Sign-ins", "failed", "⛔ Users with failed sign-ins", "accounts", "Different users with at least one failed sign-in: wrong password, blocked by policy or disabled account.",
+    33, "users", "Sign-ins", "interrupted", "⏸️ Users asked for another step", "accounts", "Different users who had to do something more, for example MFA or a new password. Not an error by itself.",
+    34, "users", "Sign-ins", "locked", "🔒 Locked or disabled accounts", "accounts", "Different accounts refused because they were locked, disabled or the IP address has a bad reputation.",
+    35, "users", "Sign-ins", "risk", "🚩 Risks detected by Microsoft", "events", "Detections of Entra ID Protection, also the closed ones. Without Entra ID P2 the risk level is hidden.",
+    36, "users", "Sign-ins", "notsignedin", "💤 Users who did not sign in", "accounts", "Enabled accounts with no successful sign-in in this period. Consider disabling accounts that nobody uses.",
+    41, "users", "Accounts and guests", "created", "➕ New users", "events", "New user accounts, including guests.",
+    42, "users", "Accounts and guests", "removed", "➖ Deleted, disabled or restored users", "events", "Users that were deleted, disabled, enabled again or restored.",
+    43, "users", "Accounts and guests", "guests", "✉️ Guest invitations", "events", "Invitations sent to guests and invitations accepted.",
+    44, "users", "Accounts and guests", "licenses", "🎫 Licenses", "events", "License changes for users and groups. One change can write several records.",
+    111, "apps", "Applications", "app-used", "📦 Apps used by people", "kinds", "Different apps that somebody signed in to.",
+    112, "apps", "Applications", "app-failed", "⚠️ Apps with failed sign-ins", "kinds", "Different apps with at least one failed sign-in of a user.",
+    121, "apps", "Service principals", "sp", "🤖 Service principals signed in", "accounts", "Different apps and managed identities that signed in without a user.",
+    122, "apps", "Service principals", "sp-failed", "⛔ Service principals with failed sign-ins", "accounts", "Different apps that could not sign in, for example because of an expired secret.",
+    123, "apps", "Service principals", "app-changed", "🧩 Apps added, deleted or restored", "events", "App registrations and enterprise apps. Microsoft adds some enterprise apps by itself.",
+    124, "apps", "Service principals", "credentials", "🔐 Secrets and certificates", "events", "Credentials added to apps or removed from them. Anyone who has one can sign in as the app.",
+    125, "apps", "Service principals", "app-owners", "👤 Owners of apps", "events", "Owners added or removed. An owner can add a secret and take over the app.",
+    131, "apps", "Permissions", "permissions", "🤝 Permissions and consents granted", "events", "Permissions given to apps by users and admins.",
+    132, "apps", "Permissions", "permissions-removed", "🧹 Permissions removed", "events", "Permissions taken away from apps.",
+    141, "apps", "AI agents", "agent", "🧠 Activity of AI agents", "events", "Sign-ins and changes that Entra ID marks as made by, or made to, an AI agent.",
+    211, "changes", "Admins and roles", "roles", "👑 Admin roles", "events", "Admin roles given or removed, including eligible roles in PIM.",
+    212, "changes", "Admins and roles", "pim", "⏱️ Role activations", "events", "Admins who activated an eligible role for a limited time in PIM, and activations that ended.",
+    221, "changes", "Environment", "settings", "⚙️ Organization settings", "events", "Settings for the whole organization: security defaults, sign-in methods, company settings.",
+    222, "changes", "Environment", "domains", "🌐 Domains and federation", "events", "Domains added, verified or removed, and changes of how they sign in.",
+    223, "changes", "Environment", "crosstenant", "🏢 Access between organizations", "events", "Settings that decide which other organizations can work with yours.",
+    224, "changes", "Environment", "group-changed", "🗂️ Groups added, deleted or restored", "events", "Whole groups, not their members.",
+    225, "changes", "Environment", "groups", "👥 Group membership", "events", "Members and owners added to groups or removed from them.",
+    226, "changes", "Environment", "devices", "💻 Devices", "events", "Devices added or deleted, and recovery keys or local admin passwords that somebody read.",
+    231, "changes", "Conditional Access", "ca", "🚦 Policies and named locations", "events", "New, changed and deleted Conditional Access policies and named locations.",
+    232, "changes", "Conditional Access", "ca-blocked", "🛑 Users blocked by a policy", "accounts", "Different users blocked by Conditional Access or security defaults.",
+    241, "changes", "Other", "changes-failed", "❌ Failed or denied changes", "events", "Changes that did not succeed, often because of missing rights. Many from one account can mean somebody is trying.",
+    242, "changes", "Other", "other", "📄 Everything else", "events", "All other changes in the audit log. Many are technical side effects of the changes above.",
+    251, "changes", "Microsoft 365", "files", "📁 SharePoint and OneDrive", "events", "File and sharing activity in SharePoint and OneDrive.",
+    252, "changes", "Microsoft 365", "mail", "📧 Email", "events", "Mailbox and mail rule activity in Exchange.",
+    253, "changes", "Microsoft 365", "teams", "💬 Teams and other services", "events", "Activity in Teams and other Microsoft 365 services."];
+// Entra ID marks every identity as notAgentic or with a type of agent
+let isAgent = (text:string) { text has "agentType" and text matches regex @'agentType[\\"]+:[\\"]+(agentic|agentIdentity|agentID|AgentIdentity|AgentID)' };
+let signins = materialize(SigninLogs
+    | where TimeGenerated > ago(period)
+    | extend Status = case(ResultType == "0", "Success", ResultType in (interruptions), "Needs a step", "Failed")
+    | project TimeGenerated, Account=tolower(UserPrincipalName), Event=strcat("Sign-in to ", AppDisplayName), Status,
+        Result = case(ResultType == "0" and AuthenticationRequirement == "singleFactorAuthentication", "Signed in without MFA", ResultType == "0", "Signed in with MFA",
+            ResultType in ("50072", "50079"), "Must register MFA", ResultType in ("50074", "50076"), "MFA required", ResultType == "50055", "Password expired", ResultType == "50133", "Session expired after a password change",
+            ResultType == "50140", "Asked to stay signed in", ResultType == "50126", "Wrong user name or password", ResultType == "50053", "Account locked or bad IP address", ResultType == "50057", "Account disabled", ResultType == "500121", "MFA failed",
+            ResultType == "530035", "Blocked by security defaults", ResultType in ("53000", "53001", "53002", "53003"), "Blocked by Conditional Access", strcat(ResultType, ": ", ResultDescription)),
+        CountryCode=Location, IPAddress, ChangedBy="", Code=ResultType, IsAgent=isAgent(tostring(column_ifexists("Agent", ""))), Detail=strcat_array(set_difference(pack_array(tostring(DeviceDetail.operatingSystem), tostring(DeviceDetail.browser), ClientAppUsed), dynamic([""])), ", "),
+        More=iff(detailed, bag_pack("Resource", ResourceDisplayName, "AppId", AppId, "ErrorCode", ResultType, "ErrorText", ResultDescription, "Client", ClientAppUsed, "UserAgent", UserAgent, "Device", DeviceDetail, "Location", LocationDetails, "Network", NetworkLocationDetails, "ConditionalAccess", ConditionalAccessStatus, "Policies", ConditionalAccessPolicies, "Authentication", AuthenticationDetails, "Risk", RiskLevelDuringSignIn, "UserType", UserType, "SignInId", Id, "CorrelationId", CorrelationId), dynamic(null)));
+let changes = materialize(AuditLogs
+    | where TimeGenerated > ago(period)
+    | extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Success = Result =~ "success"
+    | extend View = case(
+        OperationName has "conditional access policy" or OperationName has "named location", "ca",
+        OperationName has "cross-tenant", "crosstenant",
+        OperationName in ("Set domain authentication", "Set federation settings on domain", "Add unverified domain", "Add verified domain", "Verify domain", "Update domain", "Remove unverified domain", "Remove verified domain", "Promote domain", "Force delete domain"), "domains",
+        OperationName has_any ("security defaults", "authentication methods policy", "authorization policy", "company settings", "group settings", "continuous access evaluation")
+            or OperationName in ("Set Company Information", "Update company", "Set password policy", "Set DirSyncEnabled flag", "Set DirSync feature", "Set directory feature on tenant", "Add partner to company", "Remove partner from company"), "settings",
+        OperationName has "PIM activation", "pim",
+        (OperationName has "member to role" or OperationName has "member from role" or OperationName has "eligible member") and OperationName !has "requested", "roles",
+        OperationName in ("Invite external user", "Redeem external user invite"), "guests",
+        OperationName == "Add user", "created",
+        OperationName in ("Delete user", "Hard Delete user", "Disable account", "Enable account", "Restore user"), "removed",
+        OperationName in ("Add group", "Delete group", "Hard Delete group", "Restore group"), "group-changed",
+        OperationName has "Certificates and secrets management" or OperationName has "service principal credentials", "credentials",
+        OperationName has_any ("owner to application", "owner from application", "owner to service principal", "owner from service principal"), "app-owners",
+        OperationName in ("Add application", "Delete application", "Hard Delete application", "Restore application", "Add service principal", "Remove service principal", "Hard delete service principal", "Restore service principal"), "app-changed",
+        OperationName in ("Consent to application", "Add app role assignment to service principal", "Add delegated permission grant", "Add app role assignment grant to user"), "permissions",
+        OperationName in ("Remove app role assignment from service principal", "Remove delegated permission grant", "Remove app role assignment from user", "Revoke consent"), "permissions-removed",
+        OperationName in ("Add member to group", "Remove member from group", "Add owner to group", "Remove owner from group"), "groups",
+        OperationName in ("Set group license", "Change user license"), "licenses",
+        OperationName in ("Add device", "Register device", "Delete device", "Read BitLocker key", "Recover device local administrator password"), "devices",
+        OperationName in ("Change user password", "Change password (self-service)", "Reset password (self-service)", "Reset password (by admin)", "Reset user password", "Unlock user account (self-service)", "Blocked from self-service password reset"), "password",
+        (OperationName has_any ("registered security info", "deleted security info", "strong authentication devices", "Strong Authentication", "Suspicious activity reported", "Fraud reported", "registered all required security info") or OperationName startswith "Add Passkey" or OperationName startswith "Delete Passkey"
+            or OperationName startswith "Add Windows Hello" or OperationName startswith "Delete Windows Hello"), "mfa",
+        OperationName matches regex "^(Add|Update|Delete|Remove|Set|Create|Restore|Enable|Disable|Hard|Force|Revoke|Assign|Import|Start|Finish) ", "other",
+        "")
+    | where isnotempty(View)
+    | mv-apply target = iff(array_length(TargetResources) > 0, TargetResources, dynamic([{}])) on (
+        mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+            summarize New = make_bag(bag_pack(coalesce(tostring(property.displayName), "-"), trim('"', tostring(property.newValue)))), Old = make_bag(bag_pack(coalesce(tostring(property.displayName), "-"), trim('"', tostring(property.oldValue)))))
+        | summarize New = make_bag(New), Old = make_bag(Old), RoleTarget = take_anyif(tostring(target.displayName), tostring(target.type) == "Role")
+      )
+    | mv-apply detail = iff(array_length(AdditionalDetails) > 0, AdditionalDetails, dynamic([{}])) on (
+        summarize Method = take_anyif(tostring(detail.value), tostring(detail.key) == "AuthenticationMethod"), Invited = take_anyif(tostring(detail.value), tostring(detail.key) =~ "invitedUserEmailAddress"))
+    | extend Target = iff(isnotempty(TargetResources[0].userPrincipalName), tostring(TargetResources[0].userPrincipalName), tostring(TargetResources[0].displayName))
+    | extend Method = case(Method has "Passkey" or ResultReason has "Fido2" or OperationName has "Passkey", "Passkey", OperationName has "Windows Hello", "Windows Hello for Business", Method)
+    | extend Policy = parse_json(tostring(coalesce(New.ConditionalAccessPolicy, Old.ConditionalAccessPolicy)))
+    | extend Permissions = trim(" ", strcat(tostring(coalesce(New["AppRole.Value"], Old["AppRole.Value"])), " ", tostring(New["ConsentAction.Permissions"]), " ", tostring(New["DelegatedPermissionGrant.Scope"])))
+    | extend Role = coalesce(tostring(New["Role.DisplayName"]), tostring(Old["Role.DisplayName"]), RoleTarget)
+    | extend IsAgent = isAgent(tostring(InitiatedBy)) or isAgent(tostring(TargetResources))
+    | project TimeGenerated, View, Success, IsAgent, Reason=ResultReason, Event=trim(" ", OperationName), ChangedBy=By,
+        Account=tolower(case(View in ("mfa", "password", "removed", "created", "roles", "pim", "groups", "licenses") and Target has "@", Target, By has "@", By, Target)),
+        Detail = case(
+            View == "mfa", coalesce(iff(isnotempty(Method), Method, ResultReason), ""),
+            View == "password", "",
+            View in ("roles", "pim"), strcat(Role, ": ", Target),
+            View == "guests", iff(isnotempty(Invited), Invited, Target),
+            View == "groups", strcat(Target, ": ", coalesce(tostring(New["Group.DisplayName"]), ""), iff(OperationName startswith "Remove", tostring(Old["Group.DisplayName"]), "")),
+            View in ("permissions", "permissions-removed"), strcat(iff(isnotempty(New["ServicePrincipal.DisplayName"]), tostring(New["ServicePrincipal.DisplayName"]), iff(isnotempty(Old["ServicePrincipal.DisplayName"]), tostring(Old["ServicePrincipal.DisplayName"]), Target)), iff(isnotempty(Permissions), strcat(": ", Permissions), "")),
+            View == "ca" and isnotempty(Policy.state), strcat(Target, ", state: ", tostring(Policy.state)),
+            Target),
+        IPAddress=tostring(InitiatedBy.user.ipAddress), More=iff(detailed, bag_pack("Operation", OperationName, "Category", Category, "Service", LoggedByService, "Result", Result, "Reason", ResultReason, "InitiatedBy", InitiatedBy, "Targets", TargetResources, "Details", AdditionalDetails, "RecordId", Id, "CorrelationId", CorrelationId), dynamic(null)));
+// Entra ID logs one password change under two names within a few seconds: the action, and the write by the "Microsoft password reset service". Keep the action.
+let passwords = changes | where View == "password" and Success and Event != "Blocked from self-service password reset"
+    | extend Kind = case(Event startswith "Unlock", "Unlock", Event startswith "Change", "Change", "Reset"), Rank = case(Event has_any ("(by admin)", "(self-service)"), 3, ChangedBy has "@", 2, 1)
+    | extend Key = strcat(Account, Kind)
+    | sort by Key asc, TimeGenerated asc
+    | extend Session = row_window_session(TimeGenerated, 1m, 10s, Key != prev(Key))
+    | summarize arg_max(Rank, *) by Key, Session
+    | extend Topic = case(Event has "by admin" or (Kind == "Reset" and ChangedBy has "@" and ChangedBy !~ Account), "password-admin", Kind == "Change", "password-user", "password-sspr")
+    | extend Detail = iff(Rank == 1 and Kind == "Reset", "No admin record, so most likely a self-service reset", "");
+// Entra ID can log one MFA registration several times. Keep the records that name the method, see USR-21.
+let mfa = materialize(changes | where View == "mfa" and Success
+    | extend Named = Detail !startswith "User registered" and Detail !startswith "Admin registered" and isnotempty(Detail)
+    | sort by Account asc, TimeGenerated asc
+    | extend Session = row_window_session(TimeGenerated, 5m, 1m, Account != prev(Account))
+    | summarize arg_max(TimeGenerated, *) by Account, Session, Event, Detail);
+let mfaNamed = mfa | where Named | distinct Account, Session;
+let mfaClean = union (mfa | where Named), (mfa | where not(Named) | join kind=leftanti mfaNamed on Account, Session);
+let apps = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, ServicePrincipalName:string, ResultType:string, ResourceDisplayName:string, IPAddress:string, Location:string, IsAgent:bool, More:dynamic)[]),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(period) | project TimeGenerated, ServicePrincipalName, ResultType, ResourceDisplayName, IPAddress, Location, IsAgent=isAgent(tostring(column_ifexists("Agent", ""))), More=iff(detailed, bag_pack("Resource", ResourceDisplayName, "AppId", AppId, "ServicePrincipalId", ServicePrincipalId, "ErrorCode", ResultType, "ErrorText", ResultDescription, "Credential", ServicePrincipalCredentialKeyId, "Location", todynamic(LocationDetails), "SignInId", Id, "CorrelationId", CorrelationId), dynamic(null))),
+    (AADManagedIdentitySignInLogs | where TimeGenerated > ago(period) | project TimeGenerated, ServicePrincipalName, ResultType, ResourceDisplayName, IPAddress, Location, IsAgent=isAgent(tostring(column_ifexists("Agent", ""))), More=iff(detailed, bag_pack("Resource", ResourceDisplayName, "AppId", AppId, "ServicePrincipalId", ServicePrincipalId, "ErrorCode", ResultType, "ErrorText", ResultDescription, "Credential", ServicePrincipalCredentialKeyId, "Location", todynamic(LocationDetails), "SignInId", Id, "CorrelationId", CorrelationId), dynamic(null)));
+let m365 = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, RecordId:string, Workload:string, Operation:string, UserId:string, ClientIP:string, ObjectId:string)[]),
+    (M365Audit_CL | where TimeGenerated > ago(period) | summarize arg_max(TimeGenerated, Workload, Operation, UserId, ClientIP, ObjectId) by RecordId);
+let directory = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, UserPrincipalName:string, Enabled:bool, LastSuccessfulSignIn:datetime)[]),
+    (EntraUsers_CL | where TimeGenerated > ago(period) | project TimeGenerated, UserPrincipalName, Enabled, LastSuccessfulSignIn);
+let risks = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, Id:string, UserPrincipalName:string, RiskEventType:string, RiskLevel:string, RiskState:string, IpAddress:string, Location:dynamic, AdditionalInfo:dynamic, ActivityDateTime:datetime)[]),
+    (AADUserRiskEvents | where TimeGenerated > ago(period) | project TimeGenerated, Id, UserPrincipalName, RiskEventType, RiskLevel, RiskState, IpAddress, Location, AdditionalInfo, ActivityDateTime);
+// Every event has one or more views. WB-01 counts a view, the other queries list it.
+let events = materialize(union
+    (signins | extend Views = set_union(
+        case(Status == "Success", dynamic(["signedin", "app-used"]), Status == "Failed", dynamic(["failed", "app-failed"]), dynamic(["interrupted"])),
+        iff(Status == "Success" and Result has "without", dynamic(["nomfa"]), dynamic([])),
+        iff(Code in ("50053", "50057"), dynamic(["locked"]), dynamic([])),
+        iff(Code == "500121", dynamic(["mfa-denied"]), dynamic([])),
+        iff(Code in ("53000", "53001", "53002", "53003", "530035"), dynamic(["ca-blocked"]), dynamic([])),
+        iff(IsAgent, dynamic(["agent"]), dynamic([])))),
+    (changes | where Success and View !in ("mfa", "password") | extend Views = iff(IsAgent, pack_array(View, "agent"), pack_array(View)), Status="Success", Result="Done", CountryCode=""),
+    (changes | where not(Success) or Event == "Blocked from self-service password reset" | extend Views = iff(View == "password", dynamic(["password-failed", "changes-failed"]), dynamic(["changes-failed"])), Status="Failed", Result=iff(isempty(Reason), "Failed or denied", substring(Reason, 0, 150)), CountryCode=""),
+    (passwords | extend Views = pack_array(Topic), Status="Success", Result="Done", CountryCode=""),
+    // One detection writes a record for every change of its state. Closed wins over open.
+    (risks | extend Open = RiskState in~ ("atRisk", "confirmedCompromised") | summarize arg_min(Open, *) by Id
+        | project TimeGenerated=ActivityDateTime, Account=tolower(UserPrincipalName), Event=strcat("Risk: ", RiskEventType), Status=iff(Open, "Check", "Info"), Result=iff(Open, "Still open", strcat("Closed: ", RiskState)), CountryCode=tostring(Location.countryOrRegion), IPAddress=IpAddress, ChangedBy="", Detail=iff(RiskLevel == "hidden", "Risk level hidden without Entra ID P2", strcat("Risk level ", RiskLevel)), More=iff(detailed, bag_pack("DetectionId", Id, "Type", RiskEventType, "State", RiskState, "Location", Location, "Info", AdditionalInfo), dynamic(null)), Views=dynamic(["risk"])),
+    (mfaClean | extend Views = iff(Event has "deleted" or Event startswith "Delete" or Event startswith "Disable", dynamic(["mfa-removed"]), dynamic(["mfa-added"])), Status="Success", Result="Done", CountryCode=""),
+    (apps | project TimeGenerated, Account=ServicePrincipalName, Event=strcat("App sign-in to ", ResourceDisplayName), Status=iff(ResultType == "0", "Success", "Failed"), Result=case(ResultType == "0", "Signed in", ResultType == "7000215", "Wrong secret", ResultType == "7000222", "Secret expired", strcat("Error ", ResultType)), CountryCode=Location, IPAddress, ChangedBy="", Detail="", More, Views=set_union(iff(ResultType == "0", dynamic(["sp"]), dynamic(["sp-failed"])), iff(IsAgent, dynamic(["agent"]), dynamic([])))),
+    (m365 | project TimeGenerated, Account=tolower(UserId), Event=Operation, Status="Info", Result=Workload, CountryCode="", IPAddress=ClientIP, ChangedBy="", Detail=ObjectId, Views=case(Workload in~ ("SharePoint", "OneDrive"), dynamic(["files"]), Workload =~ "Exchange", dynamic(["mail"]), dynamic(["teams"]))),
+    (directory | where TimeGenerated > ago(lookback) | summarize arg_max(TimeGenerated, *) by UserPrincipalName | where Enabled and not(coalesce(LastSuccessfulSignIn, datetime(1970-01-01)) > ago(lookback))
+        | project TimeGenerated, Account=tolower(UserPrincipalName), Event="No sign-in in this period", Status="Info", Result=iff(isnull(LastSuccessfulSignIn), "Never signed in", strcat("Last sign-in ", format_datetime(LastSuccessfulSignIn, "yyyy-MM-dd"))), CountryCode="", IPAddress="", ChangedBy="", Detail="", Views=dynamic(["notsignedin"]))
+    | project TimeGenerated, Views, Account, Event, Status, Result, CountryCode, IPAddress, ChangedBy, Detail, More, EventKey=tostring(hash(strcat(Event, "|", Result))));
+// Places. Only sign-ins log a location. Other events often log the IP address of a Microsoft service, so a place from an IP database would be wrong.
+// They get the place of a sign-in from the same IP address, or of the last sign-in of the person who acted, up to one hour earlier.
+let located = materialize(union isfuzzy=true
+    (datatable(TimeGenerated:datetime, Name:string, IPAddress:string, Location:string, LocationDetails:dynamic)[]),
+    (SigninLogs | where TimeGenerated > ago(period) | project TimeGenerated, Name=tolower(UserPrincipalName), IPAddress, Location, LocationDetails=todynamic(LocationDetails)),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(period) | project TimeGenerated, Name=tolower(UserPrincipalName), IPAddress, Location, LocationDetails=todynamic(LocationDetails)),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(period) | project TimeGenerated, Name=tolower(ServicePrincipalName), IPAddress, Location, LocationDetails=todynamic(LocationDetails))
+    | where isnotempty(Location)
+    | project TimeGenerated, Name, IPAddress, Code=Location, City=tostring(LocationDetails.city), Latitude=toreal(LocationDetails.geoCoordinates.latitude), Longitude=toreal(LocationDetails.geoCoordinates.longitude));
+let byAddress = located | where isnotempty(IPAddress) | summarize arg_max(TimeGenerated, Code, City, Latitude, Longitude) by IPAddress | project IPAddress, ACode=Code, ACity=City, ALatitude=Latitude, ALongitude=Longitude;
+let placed = materialize(events
+    | where TimeGenerated > ago(lookback) and not(set_has_element(Views, "notsignedin") or set_has_element(Views, "risk") or set_has_element(Views, "other"))
+    | extend Topic = case(set_has_element(Views, "signedin"), "signedin", set_has_element(Views, "failed"), "failed", set_has_element(Views, "interrupted"), "interrupted", set_has_element(Views, "sp"), "sp", set_has_element(Views, "sp-failed"), "sp-failed", tostring(Views[0]))
+    | extend Kind = case(Topic in ("signedin", "failed", "interrupted"), "Sign-ins", Topic in ("sp", "sp-failed"), "App sign-ins", Topic startswith "mfa" or Topic startswith "password", "MFA and passwords", Topic in ("files", "mail", "teams"), "Files, email and Teams", "Audit changes")
+    | extend Actor = tolower(iff(ChangedBy has "@", ChangedBy, Account))
+    | lookup kind=leftouter byAddress on IPAddress);
+let byPerson = placed | where isempty(CountryCode) and isempty(ACode) and isnotempty(IPAddress) | distinct Actor, TimeGenerated
+    | join kind=inner (located | project SignInTime=TimeGenerated, Actor=Name, PCode=Code, PCity=City, PLatitude=Latitude, PLongitude=Longitude) on Actor
+    | where SignInTime between ((TimeGenerated - 1h) .. TimeGenerated)
+    | summarize arg_max(SignInTime, PCode, PCity, PLatitude, PLongitude) by Actor, TimeGenerated;
+let places = materialize(placed
+    | join kind=leftouter byPerson on Actor, TimeGenerated
+    | extend PlaceSource = case(isnotempty(CountryCode), "Sign-in log", isnotempty(ACode), "Sign-in from the same IP address", isnotempty(PCode), "Last sign-in, up to 1 hour earlier", isempty(IPAddress), "Unknown, no IP address", "Unknown, IP address not seen in sign-ins")
+    | extend Code = case(isnotempty(CountryCode), CountryCode, isnotempty(ACode), ACode, PCode)
+    | extend Own = Code == ACode
+    | extend City = case(isempty(Code), "", Own, ACity, PCity), Latitude = iff(Own, ALatitude, PLatitude), Longitude = iff(Own, ALongitude, PLongitude)
+    | project TimeGenerated, Topic, Kind, Account, Event, Status, Result, IPAddress, ChangedBy, Detail, More, EventKey, CountryCode=Code, City, Latitude, Longitude, PlaceSource, PlaceKey=tostring(hash(strcat(Code, "|", City))));
+// --- End of the shared part ---
+// "all" leaves out Everything else, because most of its records are technical
+let inArea = topics | where Area == area;
+let useView = toscalar(inArea | where View == view | count) > 0;
+let selected = toscalar(inArea | where iff(useView, View == view, View != "other") | summarize make_list(View));
+let matching = materialize(events | where TimeGenerated > ago(lookback) and array_length(set_intersect(Views, selected)) > 0);
+// A selection that does not belong to the topic is ignored
+let useEvent = toscalar(matching | where EventKey == event | count) > 0;
+let useAccount = toscalar(matching | where Account =~ account | count) > 0;
+matching
+| where (not(useEvent) or EventKey == event) and (not(useAccount) or Account =~ account)
+| summarize arg_max(TimeGenerated, More), FirstSeen=min(TimeGenerated), Count=count() by Account, Event, Status, Result, CountryCode, IPAddress, ChangedBy, Detail, Hour=bin(TimeGenerated, 1h)
+| project TimeGenerated, Status, Account, Event, Result, Country=flag(CountryCode), IPAddress, Detail, ChangedBy, Count, FirstSeen, More
+| top 1000 by TimeGenerated desc

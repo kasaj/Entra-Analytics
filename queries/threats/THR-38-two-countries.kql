@@ -1,0 +1,18 @@
+// THR-38: Two countries within one hour
+// Severity: Low
+// Section: Unusual places and clients
+// Tables: SigninLogs
+// Meaning: A user passed the password check from two countries within one hour. Close to a border or with a VPN this is normal.
+// What to do: Ask the user about a VPN.
+let lookback = 7d;
+SigninLogs
+| where TimeGenerated > ago(lookback) and ResultType in ("0", "50055", "50072", "50074", "50076", "50079", "50140") and isnotempty(Location)
+| project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, Id
+| sort by Account asc, TimeGenerated asc
+| extend Same = Account == prev(Account) and TimeGenerated - prev(TimeGenerated) < 1h, Before = prev(CountryCode), BeforeAddress = prev(IPAddress)
+| where Same and Before != CountryCode
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, Before, BeforeAddress), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat(Before, " -> ", CountryCode), Detail = strcat("Changed ", Count, "x, previous address ", BeforeAddress)
+| extend Evidence = bag_pack("PreviousIPAddress", BeforeAddress, "SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

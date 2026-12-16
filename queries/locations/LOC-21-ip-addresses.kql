@@ -1,0 +1,15 @@
+// LOC-21: IP addresses that people and apps signed in from, latest first
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs, AADServicePrincipalSignInLogs
+// Network is the number of the internet provider (ASN). Background sign-ins are token refreshes without the user.
+let lookback = 7d;
+let flag = (code:string) { iff(code matches regex "^[A-Z]{2}$", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), " ", code), code) };
+union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, IPAddress, Location, City=tostring(LocationDetails.city), Network=tostring(AutonomousSystemNumber), Name=tolower(UserPrincipalName), Kind="User", ResultType),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, IPAddress, Location, City=tostring(parse_json(LocationDetails).city), Network=tostring(AutonomousSystemNumber), Name=tolower(UserPrincipalName), Kind="Background", ResultType),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, IPAddress, Location, City=tostring(parse_json(LocationDetails).city), Network=tostring(AutonomousSystemNumber), Name=ServicePrincipalName, Kind="App", ResultType)
+| where isnotempty(IPAddress)
+| extend Interrupted = ResultType in ("50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000")
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), Country=take_anyif(Location, isnotempty(Location)), City=take_anyif(City, isnotempty(City)), Network=take_anyif(Network, isnotempty(Network)), Users=dcountif(Name, Kind != "App"), Apps=dcountif(Name, Kind == "App"),
+    SignIns=countif(ResultType == "0" and Kind == "User"), AppSignIns=countif(ResultType == "0" and Kind == "App"), Background=countif(ResultType == "0" and Kind == "Background"), Failed=countif(ResultType != "0" and not(Interrupted)), Names=make_set(Name, 5) by IPAddress
+| project LastSeen, IPAddress, Country=iff(isempty(Country), "❔ Unknown", flag(Country)), City, Network, Users, Apps, SignIns, AppSignIns, Background, Failed, Who=strcat(strcat_array(Names, ", "), iff(Users + Apps > 5, " and more", "")), FirstSeen
+| order by LastSeen desc

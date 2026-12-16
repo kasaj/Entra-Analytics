@@ -1,0 +1,16 @@
+// THR-44: Domain or federation changed
+// Severity: High
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: A domain was added, verified or removed, or its sign-in method changed. Attackers use a federated domain to sign in as anyone.
+// What to do: Confirm the change with the person who made it. Check the sign-in method of every domain.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in ("Add unverified domain", "Verify domain", "Remove verified domain", "Set domain authentication", "Set federation settings on domain", "Add verified domain", "Promote domain", "Force delete domain")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding=OperationName, Target
+| extend Detail = Target, IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

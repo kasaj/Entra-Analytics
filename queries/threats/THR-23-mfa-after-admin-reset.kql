@@ -1,0 +1,19 @@
+// THR-23: New MFA method after an admin reset the password
+// Severity: High
+// Section: MFA and account takeover
+// Tables: AuditLogs
+// Meaning: The user registered an MFA method within 24 hours after an admin reset the password. An attacker who tricks the help desk does the same.
+// What to do: Confirm with the user, on a phone number you already know, that they asked for the reset.
+let lookback = 7d;
+let registered = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ "success" and (OperationName in ("User registered security info", "User registered all required security info") or OperationName startswith "Add Passkey" or OperationName startswith "Add Windows Hello")
+    | project Added=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Method=iff(isnotempty(ResultReason), ResultReason, OperationName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id;
+let resets = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ "success" and (OperationName == "Reset password (by admin)" or (OperationName == "Reset user password" and tostring(InitiatedBy.user.userPrincipalName) has "@"))
+    | project Reset=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Admin=tolower(tostring(InitiatedBy.user.userPrincipalName)), ResetId=Id;
+registered
+| join kind=inner resets on Account
+| where Added between (Reset .. 1d)
+| summarize Count=dcount(Method), FirstSeen=min(Reset), arg_max(Added, Method, Admin, Reset, FromAddress), Ids=make_set(Id, 10), ResetIds=make_set(ResetId, 10) by Account
+| extend LastSeen = Added, Finding = strcat("MFA added ", format_timespan(Added - Reset, "hh:mm"), " h after a reset by ", Admin), Detail = Method, IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("RegistrationAuditIds", Ids, "ResetAuditIds", ResetIds)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

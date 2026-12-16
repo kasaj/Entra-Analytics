@@ -1,0 +1,9 @@
+// APP-22: Apps and managed identities that signed in without a user, latest first
+// Tables: AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs
+let lookback = 7d;
+union
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, App=ServicePrincipalName, Service=ResourceDisplayName, IPAddress, Location, Credential=ClientCredentialType, ResultType, AppId),
+    (AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, App=ServicePrincipalName, Service=ResourceDisplayName, IPAddress, Location, Credential="managed identity", ResultType, AppId)
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), SignIns=countif(ResultType == "0"), Failed=countif(ResultType != "0"), Errors=make_set_if(ResultType, ResultType != "0", 5), IPAddresses=make_set_if(IPAddress, isnotempty(IPAddress), 10), Countries=make_set_if(Location, isnotempty(Location), 10) by App, Service, Credential, AppId
+| project LastSeen, App, Service, Credential, SignIns, Failed, Errors, IPAddresses, Countries, FirstSeen, AppId
+| order by LastSeen desc

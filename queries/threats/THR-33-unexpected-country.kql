@@ -1,0 +1,17 @@
+// THR-33: Sign-in from a country you do not expect
+// Severity: Medium
+// Section: Unusual places and clients
+// Tables: SigninLogs
+// Meaning: A successful sign-in from a country that is not in your list of expected countries.
+// What to do: Ask the user. Consider a Conditional Access policy that blocks the country.
+// Needs: expected countries
+let lookback = 7d;
+let expectedCountries = "";    // two-letter codes with commas, for example "CZ, SK, DE". Empty turns the rule off.
+let expected = split(replace_string(toupper(expectedCountries), " ", ""), ",");
+SigninLogs
+| where isnotempty(expectedCountries) and TimeGenerated > ago(lookback) and ResultType == "0" and isnotempty(Location) and toupper(Location) !in (expected)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, AppDisplayName), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName), CountryCode=Location
+| extend LastSeen = TimeGenerated, Finding = strcat("Signed in from ", CountryCode), Detail = strcat("Last app ", AppDisplayName)
+| extend Evidence = bag_pack("SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

@@ -1,0 +1,43 @@
+// OVR-01: Do the logs arrive? Check this before you trust an empty list.
+// Tables: all tables used by this project
+// OK = new records arrive. Quiet = no new records for longer than usual, which can be normal at night or in a small organization.
+// Few events = this log can be quiet for days. No data = nothing in the last 30 days: either nothing happened, or the log is not collected.
+let expected = datatable(Order:int, LogTable:string, Contains:string, MaxHours:int, Source:string)[
+    1, "SigninLogs", "Sign-ins of users", 24, "Entra diagnostic settings",
+    2, "AADNonInteractiveUserSignInLogs", "Background sign-ins", 24, "Entra diagnostic settings",
+    3, "AuditLogs", "Changes in Entra ID", 24, "Entra diagnostic settings",
+    4, "AADServicePrincipalSignInLogs", "Sign-ins of apps", 0, "Entra diagnostic settings",
+    5, "AADManagedIdentitySignInLogs", "Sign-ins of managed identities", 0, "Entra diagnostic settings",
+    6, "AADUserRiskEvents", "Risks of users", 0, "Entra diagnostic settings",
+    7, "AADRiskyUsers", "Risky users", 0, "Entra diagnostic settings",
+    8, "AADRiskyServicePrincipals", "Risky apps", 0, "Entra diagnostic settings, Workload ID Premium",
+    9, "AADRiskyAgents", "Risky AI agents", 0, "Entra diagnostic settings",
+    10, "MicrosoftGraphActivityLogs", "Calls to Microsoft Graph", 0, "Entra diagnostic settings",
+    11, "EntraUsers_CL", "Users, MFA and last sign-in", 30, "Log collector: Users",
+    12, "EntraAppCredentials_CL", "Expiry of app secrets", 30, "Log collector: AppCredentials",
+    13, "M365Audit_CL", "Files, Teams and email", 24, "Log collector: M365Audit",
+    14, "EntraMfaMethods_CL", "MFA methods of users", 30, "Log collector: MfaMethods (optional)",
+    15, "MessageTrace_CL", "Email delivery", 24, "Log collector: MessageTrace (optional)"];
+let logs = union isfuzzy=true
+    (datatable(LogTable:string, Records:long, OldestRecord:datetime, LastRecord:datetime)[]),
+    (SigninLogs | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="SigninLogs"),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADNonInteractiveUserSignInLogs"),
+    (AuditLogs | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AuditLogs"),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADServicePrincipalSignInLogs"),
+    (AADManagedIdentitySignInLogs | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADManagedIdentitySignInLogs"),
+    (AADUserRiskEvents | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADUserRiskEvents"),
+    (AADRiskyUsers | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADRiskyUsers"),
+    (AADRiskyServicePrincipals | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADRiskyServicePrincipals"),
+    (AADRiskyAgents | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="AADRiskyAgents"),
+    (MicrosoftGraphActivityLogs | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="MicrosoftGraphActivityLogs"),
+    (EntraUsers_CL | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="EntraUsers_CL"),
+    (EntraAppCredentials_CL | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="EntraAppCredentials_CL"),
+    (M365Audit_CL | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="M365Audit_CL"),
+    (EntraMfaMethods_CL | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="EntraMfaMethods_CL"),
+    (MessageTrace_CL | where TimeGenerated > ago(30d) | summarize Records=count(), OldestRecord=min(TimeGenerated), LastRecord=max(TimeGenerated) | extend LogTable="MessageTrace_CL");
+expected
+| join kind=leftouter logs on LogTable
+| extend Hours = (now() - LastRecord) / 1h
+| extend Status = case(isnull(LastRecord), "No data", MaxHours == 0, "Few events", Hours > MaxHours, "Quiet", "OK")
+| order by Order asc
+| project Status, Contains, LastRecord, Records=coalesce(Records, 0), HistoryDays=round((now() - OldestRecord) / 1d, 1), LogTable, Source

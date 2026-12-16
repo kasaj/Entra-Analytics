@@ -1,0 +1,20 @@
+// THR-57: App signed in from a new IP address
+// Severity: Medium
+// Section: Apps and permissions
+// Tables: AADServicePrincipalSignInLogs
+// Meaning: An app signed in from an IP address it did not use in the 30 days of logs before the time range. Cloud services change addresses often. Apps without earlier sign-ins are left out.
+// What to do: Compare the address with the place where the app runs.
+// Needs: 7 days of history
+let lookback = 7d;
+let historyDays = 7d;              // history needed before the time range
+let enoughHistory = toscalar(AADServicePrincipalSignInLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;
+let known = AADServicePrincipalSignInLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == "0" and isnotempty(IPAddress) | summarize Addresses=make_set(IPAddress, 500) by Account=ServicePrincipalName;
+AADServicePrincipalSignInLogs
+| where enoughHistory and TimeGenerated > ago(lookback) and ResultType == "0" and isnotempty(IPAddress)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), CountryCode=take_anyif(Location, isnotempty(Location)), Services=make_set(ResourceDisplayName, 10), Ids=make_set(Id, 10) by Account=ServicePrincipalName, IPAddress
+| join kind=inner known on Account
+| where not(set_has_element(Addresses, IPAddress))
+| extend Finding = strcat("New address ", IPAddress), Detail = strcat("Used ", array_length(Addresses), " addresses before. Services: ", strcat_array(Services, ", "))
+| extend Evidence = bag_pack("SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

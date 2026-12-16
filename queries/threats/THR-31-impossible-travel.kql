@@ -1,0 +1,22 @@
+// THR-31: Impossible travel
+// Severity: Medium
+// Section: Unusual places and clients
+// Tables: SigninLogs
+// Meaning: Two sign-ins with the correct password, more than 500 km apart, at a speed above 900 km/h. The place comes from the IP address, so a VPN is the most common cause.
+// What to do: Ask the user about a VPN. If they do not use one, reset the password and revoke sessions.
+let lookback = 7d;
+let minDistance = 500;    // km
+let maxSpeed = 900;       // km/h, about the speed of a plane
+SigninLogs
+| where TimeGenerated > ago(lookback) and ResultType in ("0", "50055", "50072", "50074", "50076", "50079", "50140")
+| project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, City=tostring(LocationDetails.city), Latitude=toreal(LocationDetails.geoCoordinates.latitude), Longitude=toreal(LocationDetails.geoCoordinates.longitude), Id
+| where isnotnull(Latitude) and isnotnull(Longitude)
+| sort by Account asc, TimeGenerated asc
+| extend Same = Account == prev(Account) and IPAddress != prev(IPAddress), Km = geo_distance_2points(prev(Longitude), prev(Latitude), Longitude, Latitude) / 1000, Hours = (TimeGenerated - prev(TimeGenerated)) / 1h, Before = strcat(prev(City), ", ", prev(CountryCode)), BeforeAddress = prev(IPAddress)
+| extend Speed = Km / max_of(Hours, 1.0 / 60)
+| where Same and Km > minDistance and Speed > maxSpeed
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, City, Before, BeforeAddress, Km, Hours), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat(Before, " -> ", City, ", ", CountryCode), Detail = strcat(tolong(Km), " km in ", tolong(Hours * 60), " minutes, changed ", Count, "x")
+| extend Evidence = bag_pack("PreviousIPAddress", BeforeAddress, "SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

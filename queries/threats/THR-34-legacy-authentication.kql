@@ -1,0 +1,16 @@
+// THR-34: Sign-in with an old protocol
+// Severity: Medium
+// Section: Unusual places and clients
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: A successful sign-in with IMAP, POP, SMTP or another old protocol. These protocols cannot ask for MFA.
+// What to do: Move the user or device to a modern app, then block legacy authentication.
+let lookback = 7d;
+union
+    (SigninLogs | where TimeGenerated > ago(lookback) and ResultType == "0" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == "0" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)
+| where isnotempty(Client) and Client !in ("Browser", "Mobile Apps and Desktop clients", "Unknown")
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat_array(Clients, ", "), Detail = strcat("Apps: ", strcat_array(Apps, ", "))
+| extend Evidence = bag_pack("SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

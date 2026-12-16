@@ -1,0 +1,24 @@
+// THR-53: New app credential, then a sign-in from a new IP address
+// Severity: High
+// Section: Apps and permissions
+// Tables: AuditLogs, AADServicePrincipalSignInLogs
+// Meaning: An app that already signed in before got a new secret or certificate, and within 7 days it signed in from an IP address it had not used.
+// What to do: Confirm with the owner. If nobody knows, remove the credential and check what the app did.
+let lookback = 7d;
+let credentials = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ "success" and (OperationName has "Certificates and secrets management" or OperationName == "Add service principal credentials")
+    | mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == "KeyDescription"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == "KeyDescription"))
+    // Only new keys count. A removed key also writes this record.
+    | extend Added = set_difference(extract_all(@"KeyIdentifier=([0-9a-fA-F-]{36})", New), coalesce(extract_all(@"KeyIdentifier=([0-9a-fA-F-]{36})", Old), dynamic([])))
+    | where array_length(Added) > 0
+    | project TimeGenerated, App=tostring(TargetResources[0].displayName), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), Kind=iff(New contains "X509", "Certificate", "Secret"), Added, Id;
+let signins = AADServicePrincipalSignInLogs | where TimeGenerated > ago(30d) and ResultType == "0" and isnotempty(IPAddress) | project SignIn=TimeGenerated, App=ServicePrincipalName, IPAddress, CountryCode=Location, SignInId=Id;
+let known = credentials | join kind=inner signins on App | where SignIn < TimeGenerated | summarize Addresses=make_set(IPAddress, 200) by App, Id;
+credentials
+| join kind=inner known on App, Id
+| join kind=inner signins on App
+| where SignIn between (TimeGenerated .. 7d) and not(set_has_element(Addresses, IPAddress))
+| summarize Count=dcount(SignInId), FirstSeen=min(TimeGenerated), arg_max(SignIn, IPAddress, CountryCode, By, Kind, SignInId, Id) by Account=App
+| extend LastSeen = SignIn, Finding = strcat(Kind, " added, then a sign-in from a new address"), Detail = strcat("Added by ", By)
+| extend Evidence = bag_pack("SignInId", SignInId, "AuditId", Id)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

@@ -1,0 +1,23 @@
+// THR-21: Many failed MFA prompts
+// Severity: High
+// Section: MFA and account takeover
+// Tables: SigninLogs
+// Meaning: 5 or more MFA prompts of one user were denied, missed or failed (error 500121) within 10 minutes. An attacker who knows the password can send prompts until the user approves one.
+// What to do: Ask the user. If they did not start the sign-ins, reset the password. Act at once if a prompt was approved.
+let lookback = 7d;
+let prompts = SigninLogs | where TimeGenerated > ago(lookback) and ResultType == "500121" | project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, App=AppDisplayName, Id;
+let hits = prompts | sort by Account asc, TimeGenerated asc
+    | extend From = prev(TimeGenerated, 4)
+    | where Account == prev(Account, 4) and TimeGenerated - From <= 10m
+    | summarize From=min(From), To=max(TimeGenerated) by Account;
+let approved = SigninLogs | where TimeGenerated > ago(lookback) and ResultType == "0" | project Signed=TimeGenerated, Account=tolower(UserPrincipalName), SignedAddress=IPAddress
+    | join kind=inner hits on Account | where Signed between (From .. (To + 1h)) | summarize arg_min(Signed, SignedAddress) by Account;
+prompts
+| join kind=inner hits on Account
+| where TimeGenerated between (From .. To)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Ids=make_set(Id, 10) by Account
+| join kind=leftouter approved on Account
+| extend LastSeen = TimeGenerated, Finding = strcat(Count, " failed MFA prompts", iff(isnull(Signed), "", ", then signed in")), Detail = iff(isnull(Signed), strcat("No successful sign-in within the next hour, app ", App), strcat("Signed in at ", format_datetime(Signed, "yyyy-MM-dd HH:mm"), " UTC from ", SignedAddress))
+| extend Evidence = bag_pack("SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

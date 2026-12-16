@@ -1,0 +1,10 @@
+// OVR-02: Successful, failed and interrupted sign-ins over time
+// Tables: SigninLogs
+let lookback = 7d;
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+SigninLogs
+| where TimeGenerated > ago(lookback)
+| extend Outcome = case(ResultType == "0", "Success", ResultType in (interruptions), "Interrupted", "Failure")
+| summarize SignIns=count() by bin(TimeGenerated, 1h), Outcome
+| order by TimeGenerated desc
+| render timechart

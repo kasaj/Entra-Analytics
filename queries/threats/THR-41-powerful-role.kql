@@ -1,0 +1,22 @@
+// THR-41: Powerful admin role assigned
+// Severity: High
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: Somebody got a role that can take over the organization or weaken its protection, for example Global Administrator. Includes eligible roles in PIM.
+// What to do: Confirm with the person who assigned it. Remove the role if nobody asked for it.
+let lookback = 7d;
+let criticalRoles = dynamic(["Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator", "Security Administrator", "Conditional Access Administrator", "Application Administrator", "Cloud Application Administrator", "Authentication Administrator", "User Administrator", "Exchange Administrator", "SharePoint Administrator", "Intune Administrator", "Hybrid Identity Administrator", "Domain Name Administrator"]);
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName startswith "Add" and OperationName has_any ("member to role", "eligible member") and not(OperationName has_any ("requested", "denied", "canceled", "expired", "PIM activation"))
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply target = TargetResources on (
+    mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (summarize RoleProperty=take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) == "Role.DisplayName"))
+    | summarize RoleProperty=take_anyif(RoleProperty, isnotempty(RoleProperty)), RoleTarget=take_anyif(tostring(target.displayName), tostring(target.type) == "Role"), Receiver=take_anyif(iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName)), tostring(target.type) != "Role"))
+| extend Role = iff(isnotempty(RoleProperty), RoleProperty, RoleTarget), Receiver = iff(isnotempty(Receiver), Receiver, Target)
+| where Role in (criticalRoles)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, By, FromAddress), Ids=make_set(Id, 10) by Account=Receiver, Role
+| extend LastSeen = TimeGenerated, Finding = Role, Detail = strcat("Assigned by ", By, ", ", iff(OperationName has "eligible", "eligible in PIM", "active role")), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

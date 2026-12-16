@@ -1,0 +1,11 @@
+// M365-31: Email message trace: sender, recipient and delivery status, newest first
+// Tables: MessageTrace_CL (filled by the log collector, optional source)
+let lookback = 7d;
+// The empty table keeps the query working before the collector is deployed.
+union isfuzzy=true
+    (datatable(TimeGenerated:datetime, EventTime:datetime, Sender:string, Recipient:string, Status:string, SizeBytes:long, FromIP:string, ToIP:string, MessageId:string, TraceId:string)[]),
+    (MessageTrace_CL)
+| where TimeGenerated > ago(lookback)
+| summarize arg_max(TimeGenerated, *) by TraceId, Recipient    // drop records collected twice
+| project EventTime, Sender, Recipient, Status, SizeBytes, FromIP, ToIP, MessageId
+| top 1000 by EventTime desc

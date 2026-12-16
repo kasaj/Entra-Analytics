@@ -1,0 +1,21 @@
+// THR-55: Unsafe redirect address on an app
+// Severity: Medium
+// Section: Apps and permissions
+// Tables: AuditLogs
+// Meaning: An app got a redirect address without HTTPS or with a wildcard. An attacker could receive its sign-in tokens there. Addresses of the local computer are left out.
+// What to do: Ask the owner of the app to correct the address.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in ("Update application", "Add application", "Update service principal")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == "AppAddress"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == "AppAddress"))
+| where isnotempty(New)
+| extend Added = set_difference(extract_all(@'"Address":\s*"([^"]+)"', New), coalesce(extract_all(@'"Address":\s*"([^"]+)"', Old), dynamic([])))
+| mv-expand Address = Added to typeof(string)
+| where (Address startswith "http://" and not(Address matches regex @"^http://(localhost|127\.0\.0\.1|\[::1\])")) or Address contains "*"
+| summarize Count=count(), Addresses=make_set(Address, 10), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=Target, By
+| extend Finding = strcat_array(Addresses, ", "), Detail = strcat("Added by ", By), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

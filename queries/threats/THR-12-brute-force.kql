@@ -1,0 +1,22 @@
+// THR-12: Many wrong passwords for one account
+// Severity: Medium
+// Section: Password attacks
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: 20 or more sign-ins to one account failed with a wrong password or a locked account within one hour.
+// What to do: Ask the user. An old password saved in an app or a phone is a common harmless cause.
+let lookback = 7d;
+let attempts = union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);
+let failed = attempts | where ResultType in ("50126", "50053");
+// prev(..., 19) is the 20th failure back, so any one-hour window counts, not only a clock hour
+let hits = failed | sort by Account asc, TimeGenerated asc
+    | where Account == prev(Account, 19) and TimeGenerated - prev(TimeGenerated, 19) <= 1h
+    | distinct Account;
+failed
+| where Account in (hits)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Addresses=make_set(IPAddress, 20), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat(Count, " wrong passwords"), Detail = strcat("From ", array_length(Addresses), " IP addresses, apps: ", strcat_array(Apps, ", "))
+| extend Evidence = bag_pack("IPAddresses", Addresses, "SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

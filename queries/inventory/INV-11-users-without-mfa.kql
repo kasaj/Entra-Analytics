@@ -1,0 +1,15 @@
+// INV-11: Enabled users with no MFA method registered, admins first
+// Tables: EntraUsers_CL (filled by the log collector, one snapshot a day)
+let lookback = 7d;
+// The empty table keeps the query working before the collector is deployed.
+let snapshots = materialize(union isfuzzy=true
+    (datatable(TimeGenerated:datetime, UserId:string, UserPrincipalName:string, DisplayName:string, UserType:string, Enabled:bool, Licensed:bool, Created:datetime, LastSuccessfulSignIn:datetime, LastSignInAttempt:datetime, IsAdmin:bool, IsMfaRegistered:bool, MfaMethods:string)[]),
+    (EntraUsers_CL)
+    | where TimeGenerated > ago(lookback));
+let lastSnapshot = toscalar(snapshots | summarize max(TimeGenerated));
+snapshots
+| where TimeGenerated == lastSnapshot
+| where Enabled and UserType =~ "Member" and not(coalesce(IsMfaRegistered, false))
+| extend IsAdmin = coalesce(IsAdmin, false)
+| project IsAdmin, UserPrincipalName, DisplayName, Licensed, Created, LastSuccessfulSignIn
+| order by IsAdmin desc, LastSuccessfulSignIn desc

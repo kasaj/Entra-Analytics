@@ -2,7 +2,7 @@
 
 | Template | What you get |
 | --- | --- |
-| [entra-analytics](entra-analytics) | Four tabs: **Identity**, **Audit**, **Locations** and **Insights**. Each list filters the list below it, and every number has an explanation. **Whole record** opens everything the log has. Buttons open the selected account or place on another tab. **Insights** investigates one user, group or service principal. |
+| [entra-analytics](entra-analytics) | Seven tabs: **Overview**, **Users**, **Locations**, **Apps**, **Changes**, **Threats** and **Insights**. Each list filters the list below it, and every number has an explanation. Buttons open the selected account, place or rule on another tab. See [what is monitored](../README.md#what-is-monitored). |
 
 **You need:** a Log Analytics workspace with [Entra ID logs](../docs/required-logs.md), and Contributor on the resource group you deploy to. Viewers need read access to the workbook and the workspace. Queries run under the viewer's own account.
 
@@ -50,12 +50,21 @@ az deployment group create -g $RG -f templates/entra-analytics/main.bicep \
 
 ## Open the workbook
 
-Go to your workspace > **Workbooks** > **Entra Analytics** and pick a time range. Then follow the [monitoring checklist](../docs/monitoring-checklist.md).
+Go to your workspace > **Workbooks** > **Entra Analytics** and pick a time range. Fill in **Emergency accounts** and **Expected countries** and save the workbook. Then follow the [monitoring checklist](../docs/monitoring-checklist.md).
 
 ## Update
 
-Repeat option 1 or 2 with the same resource group. The workbook is updated in place and links keep working. **Your own edits are overwritten**, so save them as a copy first. Option 3 always creates a new workbook.
+Repeat option 1 or 2 with the same resource group. The workbook is updated in place and links keep working. **Your own edits are overwritten**, also Emergency accounts and Expected countries. Note them first. Option 3 always creates a new workbook.
 
 ## Change the workbook
 
-In `entra-analytics/layout.json`, `{{INSIGHTS-03 view=roles}}` inserts a query and sets its values. The queries share two parts, marked in the files. Edit the shared part in INSIGHTS-03 only and the object part in INSIGHTS-11 only, then raise `version` and run `python3 scripts/build.py`.
+In `entra-analytics/layout.json`, `{{WB-04 view=roles}}` inserts a query and sets its values. Never edit `workbook.json`, the build writes it.
+
+| To change | Edit |
+| --- | --- |
+| A rule or its threshold | Its file in [queries/threats](../queries/threats) |
+| A topic on Users, Apps or Changes | The shared part of WB-04. The build copies it to WB-01 to 07. |
+| What Insights shows | The object part of WB-12. The build copies it to WB-09 to 11. |
+| The order and look of lists | `entra-analytics/layout.json` |
+
+Then raise `version` in `entra-analytics/main.bicep` and run `python3 scripts/build.py`.

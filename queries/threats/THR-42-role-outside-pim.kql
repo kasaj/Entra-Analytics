@@ -1,0 +1,20 @@
+// THR-42: Admin role assigned outside PIM
+// Severity: Medium
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: A permanent role was given directly although the organization uses Privileged Identity Management (PIM). Only organizations with PIM log this event.
+// What to do: Replace it with an eligible role, or confirm the exception.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName has "outside of PIM"
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply target = TargetResources on (
+    mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (summarize RoleProperty=take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) == "Role.DisplayName"))
+    | summarize RoleProperty=take_anyif(RoleProperty, isnotempty(RoleProperty)), RoleTarget=take_anyif(tostring(target.displayName), tostring(target.type) == "Role"), Receiver=take_anyif(iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName)), tostring(target.type) != "Role"))
+| extend Role = iff(isnotempty(RoleProperty), RoleProperty, RoleTarget), Receiver = iff(isnotempty(Receiver), Receiver, Target)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, By, FromAddress), Ids=make_set(Id, 10) by Account=Receiver, Role
+| extend LastSeen = TimeGenerated, Finding = iff(isempty(Role), "Permanent role", Role), Detail = strcat("Assigned by ", By), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

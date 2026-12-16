@@ -1,0 +1,18 @@
+// THR-61: Microsoft detected a risk for a user
+// Severity: High
+// Section: Microsoft risk detections
+// Tables: AADUserRiskEvents
+// Meaning: Entra ID Protection found something suspicious, for example a leaked password or an anonymous IP address, and the risk is still open. Without Entra ID P2 the risk level is hidden.
+// What to do: Open the user in Entra ID Protection. Confirm the risk or dismiss it.
+let lookback = 7d;
+AADUserRiskEvents
+| where TimeGenerated > ago(lookback)
+// Every change of state is a new record. Only the latest state counts.
+| extend Open = RiskState in~ ("atRisk", "confirmedCompromised")
+| summarize Latest=max(LastUpdatedDateTime), arg_max(TimeGenerated, RiskLevel, UserPrincipalName, IpAddress, Location, ActivityDateTime, RiskEventType), Closed=countif(not(Open)), Level=take_any(RiskLevel) by Id
+| where Closed == 0
+| summarize Count=count(), Types=make_set(RiskEventType, 10), Levels=make_set(RiskLevel, 5), FirstSeen=min(ActivityDateTime), arg_max(ActivityDateTime, IpAddress, Location), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName)
+| extend LastSeen = ActivityDateTime, Finding = strcat_array(Types, ", "), Detail = strcat("Risk level: ", strcat_array(Levels, ", ")), IPAddress = IpAddress, CountryCode = tostring(Location.countryOrRegion)
+| extend Evidence = bag_pack("DetectionIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

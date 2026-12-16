@@ -1,0 +1,20 @@
+// THR-32: First sign-in from a new country
+// Severity: Medium
+// Section: Unusual places and clients
+// Tables: SigninLogs
+// Meaning: A user signed in from a country they did not use in the 30 days of logs before the time range. Users without earlier sign-ins are left out.
+// What to do: Ask the user whether they travel or use a VPN.
+// Needs: 7 days of history
+let lookback = 7d;
+let historyDays = 7d;              // history needed before the time range
+let enoughHistory = toscalar(SigninLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;
+let known = SigninLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == "0" and isnotempty(Location) | summarize Countries=make_set(Location, 50) by Account=tolower(UserPrincipalName);
+SigninLogs
+| where enoughHistory and TimeGenerated > ago(lookback) and ResultType == "0" and isnotempty(Location)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, AppDisplayName), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName), CountryCode=Location
+| join kind=inner known on Account
+| where not(set_has_element(Countries, CountryCode))
+| extend LastSeen = TimeGenerated, Finding = strcat("New country ", CountryCode), Detail = strcat("Countries before: ", strcat_array(Countries, ", "), ". Last app ", AppDisplayName)
+| extend Evidence = bag_pack("SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

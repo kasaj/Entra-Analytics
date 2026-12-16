@@ -6,41 +6,37 @@
 2. Add a setting, select the categories below and send them to your Log Analytics workspace.
 3. Wait about 15 minutes. Past events are not backfilled.
 
-**The queries need only these three categories.** Files, Teams, email, user posture and app credentials come from the [log collector](../collector) instead.
+**Start with the first three categories.** Without them most lists are empty. Files, Teams, email, inventory of users and app secrets come from the [log collector](../collector) instead.
 
-| Category | Table | License |
-| --- | --- | --- |
-| SignInLogs | SigninLogs | Entra ID P1 or P2 |
-| NonInteractiveUserSignInLogs | AADNonInteractiveUserSignInLogs | Entra ID P1 or P2 |
-| AuditLogs | AuditLogs | None |
+| Category | Table | Used for | License |
+| --- | --- | --- | --- |
+| SignInLogs | SigninLogs | Users, Locations, most rules | Entra ID P1 or P2 |
+| NonInteractiveUserSignInLogs | AADNonInteractiveUserSignInLogs | IP addresses, password rules | Entra ID P1 or P2 |
+| AuditLogs | AuditLogs | Changes, Apps, MFA and passwords | None |
+| ServicePrincipalSignInLogs | AADServicePrincipalSignInLogs | Apps, app rules | Entra ID P1 or P2 |
+| ManagedIdentitySignInLogs | AADManagedIdentitySignInLogs | Apps | Entra ID P1 or P2 |
+| UserRiskEvents | AADUserRiskEvents | Risks of users | P2 for full details. With P1, records arrive but the risk level is hidden. |
+| RiskyUsers | AADRiskyUsers | Shown in the log check only | Same as above |
+| RiskyServicePrincipals | AADRiskyServicePrincipals | Risky apps | Workload ID Premium |
+| RiskyAgents | AADRiskyAgents | Risky AI agents | See Microsoft documentation |
+| MicrosoftGraphActivityLogs | MicrosoftGraphActivityLogs | Calls to Microsoft Graph | Entra ID P1 or P2 |
 
 ## Check your data
 
-Run this in your workspace > **Logs**:
+Run [OVR-01](../queries/overview/OVR-01-log-health.kql) in your workspace > **Logs**, or open the last list on the Overview tab.
 
-```kusto
-union withsource=LogTable isfuzzy=true
-    SigninLogs, AADNonInteractiveUserSignInLogs, AuditLogs
-| where TimeGenerated > ago(30d)
-| summarize Records=count(), Oldest=min(TimeGenerated), Newest=max(TimeGenerated) by LogTable
-```
+| Status | Meaning |
+| --- | --- |
+| OK | New records arrive |
+| Quiet | No new records for longer than usual. Normal at night or in a small organization. |
+| Few events | This log can be quiet for days |
+| No data | Nothing in the last 30 days: either nothing happened, or the log is not collected |
 
-A table missing from the result has no data from the last 30 days.
+## How much history you need
 
-## Other categories
-
-Used by other scenarios in the [catalog](scenario-catalog.md).
-
-| Category | Table | Covers | License |
-| --- | --- | --- | --- |
-| RiskyUsers | AADRiskyUsers | Current state of risky users | P2 |
-| UserRiskEvents | AADUserRiskEvents | Individual risk detections | P2 |
-| ServicePrincipalSignInLogs | AADServicePrincipalSignInLogs | App and service principal sign-ins | P1 or P2 |
-| ManagedIdentitySignInLogs | AADManagedIdentitySignInLogs | Managed identity sign-ins | P1 or P2 |
-| RiskyServicePrincipals, ServicePrincipalRiskEvents | AADRiskyServicePrincipals, AADServicePrincipalRiskEvents | Risky app identities | Workload ID Premium |
-| ProvisioningLogs | AADProvisioningLogs | Account provisioning to and from apps | P1 or P2 |
-| MicrosoftGraphActivityLogs | MicrosoftGraphActivityLogs | Calls to Microsoft Graph | P1 or P2 |
-| ADFSSignInLogs | ADFSSignInLogs | AD FS sign-ins | P1 or P2 |
+- **Comparing with the period before** needs twice the time range. For 7 days, keep at least 14 days.
+- **Rules about new countries and addresses** need 7 days of logs before the time range. They look back 30 days at most.
+- With 30 days of retention, use a time range of 14 days or less for these rules.
 
 If you use Microsoft Sentinel, its Microsoft 365 connector also provides file downloads and mailbox events in the OfficeActivity table.
 

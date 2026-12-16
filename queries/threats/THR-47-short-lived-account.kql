@@ -1,0 +1,19 @@
+// THR-47: Account created and deleted within a day
+// Severity: Medium
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: A user account existed for less than 24 hours. Attackers do this to hide. Tests do it too.
+// What to do: Ask the person who created it. Check what the account did.
+let lookback = 7d;
+let created = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ "success" and OperationName == "Add user"
+    | project Created=TimeGenerated, UserId=tostring(TargetResources[0].id), Account=tolower(tostring(TargetResources[0].userPrincipalName)), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), CreatedId=Id;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success" and OperationName == "Delete user"
+| project Deleted=TimeGenerated, UserId=tostring(TargetResources[0].id), DeletedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), DeletedId=Id
+| join kind=inner created on UserId
+| where Deleted between (Created .. 1d)
+| summarize arg_max(Deleted, Created, By, DeletedBy, FromAddress, CreatedId, DeletedId) by Account
+| extend LastSeen = Deleted, FirstSeen = Created, Count = long(1), Finding = strcat("Existed for ", tolong((Deleted - Created) / 1m), " minutes"), Detail = strcat("Created by ", By, ", deleted by ", DeletedBy), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("CreatedAuditId", CreatedId, "DeletedAuditId", DeletedId)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

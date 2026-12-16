@@ -1,0 +1,23 @@
+// CHG-11: Entra ID role assignments, including PIM, newest first
+// Tables: AuditLogs
+let lookback = 7d;
+let criticalRoles = dynamic(["Global Administrator", "Privileged Role Administrator", "Privileged Authentication Administrator", "Security Administrator", "Conditional Access Administrator", "Application Administrator", "Cloud Application Administrator"]);
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName startswith "Add member to role" or OperationName startswith "Add eligible member to role"
+| where OperationName !has "requested"    // PIM logs both the request and the completion; keep the completion
+| mv-apply target = TargetResources on (
+    extend targetType = tostring(target.type)
+    | mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+        summarize roleFromProperty = take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) == "Role.DisplayName")
+      )
+    | summarize
+        PropertyRole = take_anyif(roleFromProperty, isnotempty(roleFromProperty)),
+        TargetRole = take_anyif(tostring(target.displayName), targetType == "Role"),
+        AssignedTo = take_anyif(coalesce(tostring(target.userPrincipalName), tostring(target.displayName), tostring(target.id)), targetType in ("User", "Group", "ServicePrincipal"))
+  )
+| extend Role = iff(isnotempty(PropertyRole), PropertyRole, TargetRole)
+| extend AssignedBy = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+| extend Critical = iff(Role in (criticalRoles), "Yes", "No")
+| project TimeGenerated, Critical, Role, AssignedTo, AssignedBy, OperationName, Result
+| order by TimeGenerated desc

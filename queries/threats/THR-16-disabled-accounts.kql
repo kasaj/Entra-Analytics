@@ -1,0 +1,17 @@
+// THR-16: Sign-in attempts to a disabled account
+// Severity: Low
+// Section: Password attacks
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: Somebody tried to sign in to a disabled account (error 50057).
+// What to do: Check for a former employee, or a service that still uses the account.
+let lookback = 7d;
+let attempts = union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);
+attempts
+| where ResultType == "50057"
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Addresses=make_set(IPAddress, 20), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat("Tried ", Count, "x"), Detail = strcat("Last app ", App)
+| extend Evidence = bag_pack("IPAddresses", Addresses, "SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

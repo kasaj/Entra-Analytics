@@ -1,0 +1,18 @@
+// THR-54: New owner of an app
+// Severity: Medium
+// Section: Apps and permissions
+// Tables: AuditLogs
+// Meaning: Somebody became an owner of an app. An owner can add a secret and then sign in as the app.
+// What to do: Confirm with the previous owner.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in ("Add owner to application", "Add owner to service principal")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (summarize AppName=take_anyif(trim('"', tostring(property.newValue)), tostring(property.displayName) in ("Application.DisplayName", "ServicePrincipal.DisplayName")))
+| extend AppName = iff(isnotempty(AppName), AppName, tostring(TargetResources[1].displayName))
+| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=AppName, Owner=Target, By
+| extend Finding = strcat("New owner ", Owner), Detail = strcat("Added by ", By), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

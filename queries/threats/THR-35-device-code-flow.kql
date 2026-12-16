@@ -1,0 +1,16 @@
+// THR-35: Sign-in with a device code
+// Severity: Medium
+// Section: Unusual places and clients
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: A successful sign-in where the user typed a code on another device. Attackers send such codes by email or chat.
+// What to do: Ask the user where the code came from. Block device code flow if nobody needs it.
+let lookback = 7d;
+union
+    (SigninLogs | where TimeGenerated > ago(lookback) and ResultType == "0" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == "0" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)
+| where Protocol =~ "deviceCode"
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = "Device code used", Detail = strcat("Apps: ", strcat_array(Apps, ", "))
+| extend Evidence = bag_pack("SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

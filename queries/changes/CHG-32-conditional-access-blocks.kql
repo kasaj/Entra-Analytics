@@ -1,0 +1,17 @@
+// CHG-32: Sign-ins blocked by Conditional Access or security defaults, by policy and user, latest first
+// Tables: SigninLogs
+// 53000 device not compliant, 53001 device not domain joined, 53002 app not approved, 53003 blocked by policy, 530035 blocked by security defaults
+let lookback = 7d;
+SigninLogs
+| where TimeGenerated > ago(lookback)
+| where ResultType in ("53000", "53001", "53002", "53003", "530035")
+| mv-apply policy = ConditionalAccessPolicies on (
+    where tostring(policy.result) == "failure"
+    | summarize Policies=make_set(tostring(policy.displayName))
+  )
+| extend Policies = case(ResultType == "530035", dynamic(["Security defaults"]), array_length(Policies) == 0, dynamic(["(not reported)"]), Policies)
+| mv-expand Policy = Policies to typeof(string)
+| summarize Blocks=count(), Apps=make_set(AppDisplayName, 20), Countries=make_set(Location, 20), LastSeen=max(TimeGenerated)
+    by Policy, UserPrincipalName, ResultType
+| project LastSeen, Policy, UserPrincipalName, ResultType, Blocks, Apps, Countries
+| order by LastSeen desc

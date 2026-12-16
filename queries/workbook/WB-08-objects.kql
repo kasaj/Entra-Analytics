@@ -1,0 +1,31 @@
+// WB-08: All users, groups and service principals in the logs, latest first
+// Tables: SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs
+// Object is the value that WB-09 to 12 need. Groups with the same name are one row.
+let lookback = 7d;
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+let start = max_of(ago(lookback), coalesce(toscalar(union (SigninLogs | summarize T=min(TimeGenerated)), (AuditLogs | summarize T=min(TimeGenerated)) | summarize min(T)), ago(lookback)));
+let audit = materialize(AuditLogs
+    | where TimeGenerated > ago(lookback) and LoggedByService !in ("Self-service Group Management", "AAD Management UX")
+    | extend Event = trim(" ", OperationName), Failed = Result !~ "success", By = tolower(tostring(InitiatedBy.user.userPrincipalName))
+    | mv-expand target = TargetResources
+    | mv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (
+        extend Text = trim('"', strcat(tostring(property.newValue), tostring(property.oldValue)))
+        | summarize GroupName=take_anyif(Text, tostring(property.displayName) == "Group.DisplayName"), AppName=take_anyif(Text, tostring(property.displayName) == "ServicePrincipal.DisplayName"))
+    | project TimeGenerated, Id, Event, Failed, By, GroupName, AppName, TargetType=tostring(target.type), TargetName=tostring(target.displayName), TargetUser=tolower(tostring(target.userPrincipalName)));
+let all = materialize(union isfuzzy=true
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Id, Type="User", Name=tolower(UserPrincipalName), Event=strcat("Sign-in to ", AppDisplayName), Failed=ResultType != "0" and ResultType !in (interruptions)),
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Id, Type="Service principal", Name=AppDisplayName, Event=strcat("Sign-in by ", tolower(UserPrincipalName)), Failed=ResultType != "0" and ResultType !in (interruptions)),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Id, Type="Service principal", Name=ServicePrincipalName, Event=strcat("App sign-in to ", ResourceDisplayName), Failed=ResultType != "0"),
+    (AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Id, Type="Service principal", Name=ServicePrincipalName, Event=strcat("App sign-in to ", ResourceDisplayName), Failed=ResultType != "0"),
+    (audit | project TimeGenerated, Id, Type="User", Name=By, Event, Failed),
+    (audit | project TimeGenerated, Id, Type="User", Name=TargetUser, Event, Failed),
+    (audit | project TimeGenerated, Id, Type="Group", Name=iff(isnotempty(GroupName), GroupName, iff(TargetType == "Group", TargetName, "")), Event, Failed),
+    (audit | project TimeGenerated, Id, Type="Service principal", Name=AppName, Event, Failed),
+    (audit | where TargetType in ("ServicePrincipal", "Application") | project TimeGenerated, Id, Type="Service principal", Name=TargetName, Event, Failed)
+    | where isnotempty(Name) and not(Name matches regex "^[0-9a-f]{8}-[0-9a-f]{4}-") and not(Type == "Group" and Name == "Unknown")
+    | summarize arg_max(TimeGenerated, Event, Failed) by Type, Name, Id);
+all
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), Events=count(), Failed=countif(Failed), arg_max(TimeGenerated, Event) by Type, Name
+| join kind=leftouter (all | make-series Trend=count() default=0 on TimeGenerated from start to now() step (now() - start) / 24 by Type, Name | project Type, Name, Trend) on Type, Name
+| project LastSeen, Type, Name, Trend, Events, Failed, Latest=Event, FirstSeen, Object=iff(Type == "Group", strcat("group:", Name), Name)
+| order by LastSeen desc

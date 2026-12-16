@@ -1,0 +1,20 @@
+// THR-46: Many objects deleted at once
+// Severity: High
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: One account deleted 10 or more users, groups, apps or devices within one clock hour.
+// What to do: Confirm that it was planned. Deleted users, Microsoft 365 groups and apps can be restored for 30 days.
+let lookback = 7d;
+let minObjects = 10;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in ("Delete user", "Hard Delete user", "Delete group", "Delete application", "Remove service principal", "Delete device")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| extend ObjectId = tostring(TargetResources[0].id)
+| summarize Objects=dcount(ObjectId), Kinds=make_set(OperationName, 10), Names=make_set(Target, 50), From=min(TimeGenerated), To=max(TimeGenerated), FromAddress=take_any(FromAddress) by By, Hour=bin(TimeGenerated, 1h)
+| where Objects >= minObjects
+| summarize Count=sum(Objects), Kinds=make_set(Kinds, 10), Names=make_set(Names, 50), FirstSeen=min(From), LastSeen=max(To), FromAddress=take_any(FromAddress) by Account=By
+| extend Finding = strcat(Count, " objects deleted"), Detail = strcat_array(Kinds, ", "), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("Objects", Names)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

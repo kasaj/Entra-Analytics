@@ -1,0 +1,22 @@
+// THR-48: Emergency account used or changed
+// Severity: Critical
+// Section: Admins and protection
+// Tables: SigninLogs, AuditLogs
+// Meaning: An emergency (break-glass) account signed in, failed to sign in or was changed. Nobody should touch it on a normal day.
+// What to do: Find out who used it and why. If nobody knows, treat it as an attack.
+// Needs: emergency accounts
+let lookback = 7d;
+let emergencyAccounts = "";    // user names with commas, for example "emergency1@contoso.com, emergency2@contoso.com". Empty turns the rule off.
+let emergency = split(replace_string(tolower(emergencyAccounts), " ", ""), ",");
+union
+    (SigninLogs | where isnotempty(emergencyAccounts) and TimeGenerated > ago(lookback) and tolower(UserPrincipalName) in (emergency)
+        | project TimeGenerated, Account=tolower(UserPrincipalName), Finding=iff(ResultType == "0", "Signed in", "Sign-in attempt"), What=AppDisplayName, IPAddress, CountryCode=Location, Id),
+    (AuditLogs | where isnotempty(emergencyAccounts) and TimeGenerated > ago(lookback)
+        | extend Target=tolower(tostring(TargetResources[0].userPrincipalName)), By=tolower(tostring(InitiatedBy.user.userPrincipalName))
+        | where Target in (emergency) or By in (emergency)
+        | project TimeGenerated, Account=iff(Target in (emergency), Target, By), Finding=iff(Target in (emergency), "Account changed", "Made a change"), What=OperationName, IPAddress=tostring(InitiatedBy.user.ipAddress), CountryCode="", Id)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Things=make_set(What, 10), Ids=make_set(Id, 10) by Account, Finding
+| extend LastSeen = TimeGenerated, Detail = strcat_array(Things, ", ")
+| extend Evidence = bag_pack("RecordIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

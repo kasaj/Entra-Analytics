@@ -1,0 +1,11 @@
+// USR-23: Successful sign-ins that did not require MFA, latest first
+// Tables: SigninLogs
+// Note: a guest may have completed MFA in their home tenant, so check the UserType column.
+let lookback = 7d;
+SigninLogs
+| where TimeGenerated > ago(lookback)
+| where ResultType == "0" and AuthenticationRequirement == "singleFactorAuthentication"
+| summarize SignIns=count(), IPs=dcount(IPAddress), Countries=make_set(Location, 20), LastSeen=max(TimeGenerated)
+    by UserPrincipalName, UserType, AppDisplayName, ClientAppUsed
+| project LastSeen, UserPrincipalName, UserType, AppDisplayName, ClientAppUsed, SignIns, IPs, Countries
+| order by LastSeen desc

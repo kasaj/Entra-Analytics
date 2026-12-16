@@ -1,0 +1,14 @@
+// M365-41: Alerts raised by Microsoft 365 alert policies, newest first
+// Tables: M365Audit_CL (filled by the log collector)
+// Investigate in the Microsoft Defender portal: https://security.microsoft.com/alerts
+let lookback = 7d;
+// The empty table keeps the query working before the collector is deployed.
+let m365 = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, EventTime:datetime, Workload:string, Operation:string, UserId:string, ClientIP:string, ObjectId:string, SiteUrl:string, FileName:string, UserAgent:string, ResultStatus:string, Details:dynamic, RecordId:string)[]),
+    (M365Audit_CL)
+    | where TimeGenerated > ago(lookback)
+    | summarize arg_max(TimeGenerated, *) by RecordId;    // drop records collected twice
+m365
+| where Operation == "AlertTriggered"
+| project EventTime, Severity=tostring(Details.Severity), Alert=tostring(Details.Name), Category=tostring(Details.Category), Status=tostring(Details.Status), Source=tostring(Details.Source), AlertId=tostring(Details.AlertId)
+| order by EventTime desc

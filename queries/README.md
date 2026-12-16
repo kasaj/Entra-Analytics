@@ -6,85 +6,139 @@ Queries marked **[C]** need the [log collector](../collector). Until you deploy 
 
 Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-checklist.md).
 
-## Overview and investigation
+## How the names work
 
-| Query | Question it answers | Table |
+`USR-21-mfa-registrations.kql`
+
+| Part | Meaning |
+| --- | --- |
+| `USR` | The area. It matches the folder and the tab of the workbook. |
+| `2` | The section in the area, see below |
+| `1` | The order in the section |
+
+| Area | Sections |
+| --- | --- |
+| **OVR** Overview | 0 Health and trend |
+| **USR** Users | 0 Everything about one user, 1 Passwords, 2 MFA and methods, 3 Sign-ins, 4 Accounts and guests |
+| **LOC** Locations | 1 Places, 2 IP addresses, 3 Devices and clients |
+| **APP** Apps | 1 Applications, 2 Service principals, 3 Permissions, 5 Microsoft Graph |
+| **CHG** Changes | 1 Admins and roles, 2 Environment, 3 Conditional Access |
+| **THR** Threats | 0 Summary of all rules, 1 Password attacks, 2 MFA and account takeover, 3 Unusual places and clients, 4 Admins and protection, 5 Apps and permissions, 6 Microsoft risk detections |
+| **M365** Microsoft 365 | 1 Files, 2 Teams, 3 Email, 4 Alerts |
+| **INV** Inventory | 1 MFA, 2 Inactive accounts, 3 App secrets. These show the current state, not events. |
+| **WB** Workbook | Building blocks of the workbook, numbered in order |
+
+## All queries
+
+<!-- queries: built by scripts/build.py -->
+
+### Overview
+
+| Query | What it shows | Tables |
 | --- | --- | --- |
-| [OVERVIEW-01](OVERVIEW-01-control-summary.kql) | What happened in this period, and is it more than before? | All |
-| [OVERVIEW-02](OVERVIEW-02-data-freshness.kql) | Is the data still arriving? | All |
-| [OVERVIEW-03](OVERVIEW-03-sign-in-trend.kql) | How do successful and failed sign-ins change over time? | SigninLogs |
-| [USER-01](USER-01-user-timeline.kql) | What did this user or app do? Enter the name at the top of the query. | All |
-| [INSIGHTS-01](INSIGHTS-01-topics.kql) | What are the main numbers in identity or audit, and how did they change? | All |
-| [INSIGHTS-02](INSIGHTS-02-accounts.kql) | Which accounts are behind a number? | All |
-| [INSIGHTS-03](INSIGHTS-03-records.kql) | Which records are behind a number? | All |
-| [INSIGHTS-04](INSIGHTS-04-places.kql) | Where did sign-ins, MFA changes and audit changes come from? | All |
-| [INSIGHTS-05](INSIGHTS-05-map.kql) | Where are those places on a map? | All |
-| [INSIGHTS-06](INSIGHTS-06-object-numbers.kql) | What are the main numbers for one user, group or service principal? | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs |
-| [INSIGHTS-07](INSIGHTS-07-events.kql) | Which events happened, how often and when? | All |
-| [INSIGHTS-08](INSIGHTS-08-place-records.kql) | Which records are behind a place? | All |
-| [INSIGHTS-09](INSIGHTS-09-object-activity.kql) | What happened to one user, group or service principal, and how often? | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs |
-| [INSIGHTS-10](INSIGHTS-10-object-related.kql) | Which members, groups, roles, permissions and apps are connected to it? | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs |
-| [INSIGHTS-11](INSIGHTS-11-object-timeline.kql) | What is its full timeline? | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs |
-| [INSIGHTS-12](INSIGHTS-12-objects.kql) | Which users, groups and service principals are in the logs? | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs |
-| [ALERT-01](ALERT-01-microsoft-365-alerts.kql) | Which Microsoft 365 alerts were raised? | M365Audit_CL **[C]** |
+| [OVR-01](overview/OVR-01-log-health.kql) | Do the logs arrive? Check this before you trust an empty list. | all tables used by this project |
+| [OVR-02](overview/OVR-02-sign-in-trend.kql) | Successful, failed and interrupted sign-ins over time | SigninLogs |
 
-## Identity changes
+### Users
 
-| Query | Question it answers | Table |
+| Query | What it shows | Tables |
 | --- | --- | --- |
-| [ACCOUNT-08](ACCOUNT-08-new-users-and-groups.kql) | Which users and groups were created, and by whom? | AuditLogs |
-| [ACCOUNT-06](ACCOUNT-06-deleted-or-disabled-accounts.kql) | Which accounts were deleted, disabled or restored? | AuditLogs |
-| [GUEST-01](GUEST-01-invited-guests.kql) | Which guests were invited, and by whom? | AuditLogs |
-| [GROUP-01](GROUP-01-group-membership-changes.kql) | Who was added to or removed from groups? | AuditLogs |
-| [ADMIN-01](ADMIN-01-role-assignments.kql) | Who was given an admin role, and by whom? | AuditLogs |
-| [ADMIN-05](ADMIN-05-policy-and-location-changes.kql) | Which Conditional Access policies and named locations changed, and how? | AuditLogs |
-| [ADMIN-06](ADMIN-06-tenant-setting-changes.kql) | Who changed domains, security defaults or other tenant settings? | AuditLogs |
-| [LICENSE-01](LICENSE-01-license-changes.kql) | Which groups and users got or lost a license? Did an assignment fail? | AuditLogs |
-| [DEVICE-01](DEVICE-01-device-changes.kql) | Which devices were added or removed? Who read a recovery key? | AuditLogs |
-| [OBJECT-01](OBJECT-01-all-object-changes.kql) | What else was created, changed or deleted? Lists every object type. | AuditLogs |
-| [ADMIN-08](ADMIN-08-app-permissions-granted.kql) | Which apps were given permissions, and are they risky? | AuditLogs |
-| [APP-06](APP-06-new-app-registrations.kql) | Which apps were registered or added? | AuditLogs |
+| [USR-01](users/USR-01-user-timeline.kql) | Everything one user or app did, newest first. Use it to investigate an account. | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, M365Audit_CL (optional) |
+| [USR-11](users/USR-11-password-changes.kql) | Password changes and resets, newest first | AuditLogs |
+| [USR-21](users/USR-21-mfa-registrations.kql) | MFA methods and passkeys registered, changed and removed, newest first | AuditLogs |
+| [USR-22](users/USR-22-sign-in-methods-used.kql) | Which methods users really sign in with, latest use first | SigninLogs |
+| [USR-23](users/USR-23-sign-ins-without-mfa.kql) | Successful sign-ins that did not require MFA, latest first | SigninLogs |
+| [USR-31](users/USR-31-failed-sign-ins-by-user.kql) | Users with failed sign-ins: counts, IPs, single-factor vs MFA. Latest failure first. | SigninLogs |
+| [USR-41](users/USR-41-new-users-and-groups.kql) | New users and groups, newest first | AuditLogs |
+| [USR-42](users/USR-42-deleted-or-disabled-accounts.kql) | Deleted, disabled, enabled and restored accounts, newest first | AuditLogs |
+| [USR-43](users/USR-43-invited-guests.kql) | Invited guests and who invited them, newest first | AuditLogs |
+| [USR-44](users/USR-44-license-changes.kql) | Licenses assigned to or removed from groups and users, newest first | AuditLogs |
 
-## Sign-ins
+### Locations
 
-| Query | Question it answers | Table |
+| Query | What it shows | Tables |
 | --- | --- | --- |
-| [AUTH-09](AUTH-09-failed-sign-ins-by-user.kql) | Who fails to sign in: how often, from which IPs, single-factor or MFA? | SigninLogs |
-| [SIGNIN-01](SIGNIN-01-multiple-countries-or-ips.kql) | Who signs in from several IPs or countries in one day? | SigninLogs |
-| [AUTH-02](AUTH-02-password-spray.kql) | Is someone guessing passwords, and did they get in? | SigninLogs, AADNonInteractiveUserSignInLogs |
-| [AUTH-08](AUTH-08-sign-ins-without-mfa.kql) | Who signs in without MFA, and to which app? | SigninLogs |
-| [CA-02](CA-02-conditional-access-blocks.kql) | Which policy blocks whom? | SigninLogs |
-| [ACCOUNT-04](ACCOUNT-04-mfa-registrations.kql) | Who registered or removed an MFA method or passkey, and which one? | AuditLogs |
-| [ACCOUNT-09](ACCOUNT-09-password-changes.kql) | Whose password was changed or reset, and by whom? | AuditLogs |
-| [AUTH-10](AUTH-10-sign-in-methods-used.kql) | Which methods do users really sign in with? | SigninLogs |
+| [LOC-11](locations/LOC-11-multiple-countries-or-ips.kql) | Users who signed in from several countries or IP addresses in one day (UTC), latest first | SigninLogs |
+| [LOC-21](locations/LOC-21-ip-addresses.kql) | IP addresses that people and apps signed in from, latest first | SigninLogs, AADNonInteractiveUserSignInLogs, AADServicePrincipalSignInLogs |
+| [LOC-31](locations/LOC-31-devices-and-clients.kql) | Devices, browsers and protocols used to sign in, latest first | SigninLogs |
+| [LOC-32](locations/LOC-32-device-changes.kql) | Devices added, removed or no longer compliant, and recovery keys read, newest first | AuditLogs |
 
-## Files, Teams and email
+### Apps
 
-| Query | Question it answers | Table |
+| Query | What it shows | Tables |
 | --- | --- | --- |
-| [DATA-01](DATA-01-file-downloads.kql) | Who downloads files from SharePoint and OneDrive? | M365Audit_CL **[C]** |
-| [DATA-02](DATA-02-file-deletions.kql) | Who deletes many files? | M365Audit_CL **[C]** |
-| [SHARE-01](SHARE-01-external-sharing.kql) | What is shared by anonymous links or with external users? | M365Audit_CL **[C]** |
-| [TEAMS-01](TEAMS-01-teams-changes.kql) | Which teams, members, owners and apps changed? | M365Audit_CL **[C]** |
-| [MAIL-02](MAIL-02-inbox-rules-and-forwarding.kql) | Does an inbox rule forward or hide mail? | M365Audit_CL **[C]** |
-| [MAIL-03](MAIL-03-mailbox-access-and-mail-flow.kql) | Who got access to a mailbox? Did mail flow rules change? | M365Audit_CL **[C]** |
-| [MAIL-01](MAIL-01-message-trace.kql) | Who sent email to whom, and was it delivered? | MessageTrace_CL **[C]** |
+| [APP-11](apps/APP-11-app-usage.kql) | Which apps do people use? Latest first | SigninLogs |
+| [APP-21](apps/APP-21-new-app-registrations.kql) | New app registrations and enterprise apps, newest first | AuditLogs |
+| [APP-22](apps/APP-22-service-principal-sign-ins.kql) | Apps and managed identities that signed in without a user, latest first | AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs |
+| [APP-31](apps/APP-31-app-permissions-granted.kql) | Permissions granted to apps, by users and admins, newest first | AuditLogs |
+| [APP-51](apps/APP-51-microsoft-graph-activity.kql) | Which apps call Microsoft Graph, what they change and what is refused | MicrosoftGraphActivityLogs, SigninLogs, AADNonInteractiveUserSignInLogs, AADServicePrincipalSignInLogs |
 
-## Posture
+### Changes
 
-These show the current state, not events.
-
-| Query | Question it answers | Table |
+| Query | What it shows | Tables |
 | --- | --- | --- |
-| [POSTURE-01](POSTURE-01-users-without-mfa.kql) | Which users have no MFA method? Admins first. | EntraUsers_CL **[C]** |
-| [POSTURE-03](POSTURE-03-registered-mfa-methods.kql) | Which MFA methods does each user have, since when, and when was each last used? | EntraMfaMethods_CL **[C]** |
-| [POSTURE-02](POSTURE-02-inactive-accounts.kql) | Which accounts and guests have been inactive for 90 days? | EntraUsers_CL **[C]** |
-| [APP-07](APP-07-expiring-credentials.kql) | Which app secrets and certificates expire soon? Earliest first. | EntraAppCredentials_CL **[C]** |
+| [CHG-11](changes/CHG-11-role-assignments.kql) | Entra ID role assignments, including PIM, newest first | AuditLogs |
+| [CHG-21](changes/CHG-21-tenant-setting-changes.kql) | Changes to domains, security defaults, authentication methods and other tenant settings, newest first | AuditLogs |
+| [CHG-22](changes/CHG-22-group-membership-changes.kql) | Who was added to or removed from groups, newest first | AuditLogs |
+| [CHG-23](changes/CHG-23-all-object-changes.kql) | Every object created, changed or deleted in Entra ID, newest first | AuditLogs |
+| [CHG-31](changes/CHG-31-policy-and-location-changes.kql) | Conditional Access policies and named locations: created, changed and deleted, newest first | AuditLogs |
+| [CHG-32](changes/CHG-32-conditional-access-blocks.kql) | Sign-ins blocked by Conditional Access or security defaults, by policy and user, latest first | SigninLogs |
+| [CHG-33](changes/CHG-33-policy-results.kql) | What every Conditional Access policy did, and what report-only policies would do | SigninLogs |
+
+### Threats
+
+| Query | What it shows | Tables |
+| --- | --- | --- |
+| [THR-01](threats/THR-01-rule-status.kql) | All rules on one page: what each one found, and which ones could not run | all tables used by the rules |
+| [THR-02](threats/THR-02-findings.kql) | Everything the rules found, the most severe first | all tables used by the rules |
+| [THR-03](threats/THR-03-accounts-to-review.kql) | Accounts and apps that the rules found, the most severe first | all tables used by the rules |
+| THR-11 to 63 | 42 rules, one file each | See [Rules](../docs/rules.md) |
+
+### Microsoft 365
+
+| Query | What it shows | Tables |
+| --- | --- | --- |
+| [M365-11](microsoft-365/M365-11-file-downloads.kql) | Users downloading files from SharePoint and OneDrive, latest download first | M365Audit_CL (filled by the log collector) |
+| [M365-12](microsoft-365/M365-12-file-deletions.kql) | Users deleting files in SharePoint and OneDrive, latest deletion first | M365Audit_CL (filled by the log collector) |
+| [M365-13](microsoft-365/M365-13-external-sharing.kql) | Anonymous links, external sharing and sharing settings, newest first | M365Audit_CL (filled by the log collector) |
+| [M365-21](microsoft-365/M365-21-teams-changes.kql) | New and deleted teams, members, owners, apps and settings, newest first | M365Audit_CL (filled by the log collector) |
+| [M365-31](microsoft-365/M365-31-message-trace.kql) | Email message trace: sender, recipient and delivery status, newest first | MessageTrace_CL (filled by the log collector, optional source) |
+| [M365-32](microsoft-365/M365-32-inbox-rules-and-forwarding.kql) | Inbox rules and mailbox forwarding, newest first | M365Audit_CL (filled by the log collector) |
+| [M365-33](microsoft-365/M365-33-mailbox-access-and-mail-flow.kql) | Mailbox permissions and mail flow rules, newest first | M365Audit_CL (filled by the log collector) |
+| [M365-41](microsoft-365/M365-41-microsoft-365-alerts.kql) | Alerts raised by Microsoft 365 alert policies, newest first | M365Audit_CL (filled by the log collector) |
+
+### Inventory
+
+| Query | What it shows | Tables |
+| --- | --- | --- |
+| [INV-11](inventory/INV-11-users-without-mfa.kql) | Enabled users with no MFA method registered, admins first | EntraUsers_CL (filled by the log collector, one snapshot a day) |
+| [INV-12](inventory/INV-12-registered-mfa-methods.kql) | Every registered MFA method with its registration date and last use, newest registration first | EntraMfaMethods_CL (filled by the log collector, one snapshot a day) |
+| [INV-21](inventory/INV-21-inactive-accounts.kql) | Enabled accounts and guests that have not signed in for a long time, longest first | EntraUsers_CL (filled by the log collector, one snapshot a day) |
+| [INV-31](inventory/INV-31-expiring-credentials.kql) | App registration secrets and certificates that expired or expire soon, earliest expiry first | EntraAppCredentials_CL (filled by the log collector, one snapshot a day) |
+
+### Queries of the workbook
+
+| Query | What it shows | Tables |
+| --- | --- | --- |
+| [WB-01](workbook/WB-01-topics.kql) | The topics of one area, with the number, the trend and the change from the previous period | Several, see the file |
+| [WB-02](workbook/WB-02-accounts.kql) | The accounts behind an area or topic, each with its trend, latest first | Several, see the file |
+| [WB-03](workbook/WB-03-events.kql) | The events of an area or topic as a list, each with its trend, latest first | Several, see the file |
+| [WB-04](workbook/WB-04-records.kql) | The records behind an area, a topic, an account or one event, newest first | Several, see the file |
+| [WB-05](workbook/WB-05-places.kql) | Places where sign-ins, MFA changes and audit changes came from, latest first | Several, see the file |
+| [WB-06](workbook/WB-06-place-records.kql) | The records behind a place, newest first | Several, see the file |
+| [WB-07](workbook/WB-07-map.kql) | The same places as WB-05, for a map | Several, see the file |
+| [WB-08](workbook/WB-08-objects.kql) | All users, groups and service principals in the logs, latest first | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs |
+| [WB-09](workbook/WB-09-object-numbers.kql) | The main numbers for one user, group or service principal | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
+| [WB-10](workbook/WB-10-object-activity.kql) | What happened to one user, group or service principal, each event with its trend, latest first | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
+| [WB-11](workbook/WB-11-object-related.kql) | Members, groups, roles, permissions and apps connected to one user, group or service principal | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
+| [WB-12](workbook/WB-12-object-timeline.kql) | Everything about one user, group or service principal, newest first | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
+
+<!-- /queries -->
 
 ## Example: see who was created this week
 
 1. In the Azure portal, open your Log Analytics workspace > **Logs**. Switch to **KQL mode** if needed.
-2. Paste the content of [ACCOUNT-08](ACCOUNT-08-new-users-and-groups.kql) and select **Run**.
+2. Paste the content of [USR-41](users/USR-41-new-users-and-groups.kql) and select **Run**.
 3. Read the result. Example with made-up data:
 
    | TimeGenerated | Type | Name | CreatedBy |
@@ -94,33 +148,42 @@ These show the current state, not events.
 
 ## Example: find a password spray
 
-Run [AUTH-02](AUTH-02-password-spray.kql). Example with made-up data:
+Run [THR-11](threats/THR-11-password-spray.kql). Example with made-up data:
 
-| Assessment | IPAddress | Accounts | Attempts | SuccessesAfterFailure |
+| Account | Finding | Detail | IPAddress | Count |
 | --- | --- | --- | --- | --- |
-| Possible spray | 203.0.113.10 | 12 | 24 | 1 |
-| Failed passwords | 198.51.100.7 | 1 | 3 | 1 |
+| anna@contoso.com | Up to 12 accounts tried in one hour | Signed in from this address afterwards: anna@contoso.com | 203.0.113.10 | 24 |
+| | Up to 10 accounts tried in one hour | No successful sign-in from this address afterwards | 198.51.100.7 | 10 |
 
-- **First row:** one IP tried 12 accounts, then signed in successfully. Investigate this first.
-- **Second row:** one user mistyped a password, then signed in. Usually harmless.
+- **First row:** somebody tried 12 accounts and then got into one. Act now.
+- **Second row:** an attack without success. Block the address.
 
 ## Example: change the time range or sensitivity
 
 Edit the values at the top of a query:
 
 ```kusto
-let lookback = 30d;          // was 7d
-let minSprayAccounts = 10;   // was 5, fewer false alarms
+let lookback = 30d;      // was 7d
+let minAccounts = 20;    // was 10, fewer false alarms
 ```
 
 The thresholds are starting points. Tune them to your environment.
 
 ## No results?
 
-Either nothing matched or the table has no data. Run the check in [Required logs](../docs/required-logs.md#check-your-data).
+Either nothing matched or the table has no data. Run [OVR-01](overview/OVR-01-log-health.kql) to see which logs arrive.
 
 ## Add a query
 
-1. Pick an ID from the [scenario catalog](../docs/scenario-catalog.md) and name the file `<ID>-<short-name>.kql`.
-2. Include the line `let lookback = 7d;`. It is the time range.
-3. Add it to the table above. To change the workbook, see [Templates](../templates/README.md#change-the-workbook).
+1. Pick the area and section above and name the file `<ID>-<short-name>.kql`.
+2. Start it with `// <ID>: <title>` and `// Tables: <tables>`.
+3. Include the line `let lookback = 7d;`. It is the time range.
+4. Run `python3 scripts/build.py`. It adds the query to the list above.
+
+## Add a rule
+
+1. Copy a similar file in [threats](threats) and give it a new number.
+2. Fill in the header: Severity, Section, Tables, Meaning and What to do.
+3. Keep the last two lines. All rules return the same columns.
+4. Run `python3 scripts/build.py`. The rule appears in the workbook and in [Rules](../docs/rules.md).
+5. Test it with a case it must find and a similar case it must leave out.

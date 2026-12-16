@@ -1,0 +1,16 @@
+// THR-22: User reported a suspicious MFA prompt
+// Severity: Critical
+// Section: MFA and account takeover
+// Tables: AuditLogs
+// Meaning: A user marked an MFA prompt as not theirs. Somebody else knows the password.
+// What to do: Reset the password, revoke sessions and check the latest sign-ins of the user.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName has_any ("Suspicious activity reported", "Fraud reported")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, FromAddress), Ids=make_set(Id, 10) by Account=iff(Target has "@", Target, By)
+| extend LastSeen = TimeGenerated, Finding = OperationName, Detail = "", IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

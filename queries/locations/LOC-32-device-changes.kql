@@ -1,0 +1,20 @@
+// LOC-32: Devices added, removed or no longer compliant, and recovery keys read, newest first
+// Tables: AuditLogs
+// A new device gives long-term access. Check devices added soon after a suspicious sign-in.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName in ("Add device", "Register device", "Add registered owner to device", "Delete device", "Hard Delete device", "Restore device", "Unregister device", "Device no longer compliant", "Device no longer managed",
+    "Read BitLocker key", "Delete BitLocker key", "Recover device local administrator password", "Set device registration policies")
+| extend Type = case(
+    OperationName has_any ("BitLocker", "administrator password"), "Recovery key or password",
+    OperationName has "policies", "Policy",
+    OperationName has_any ("Delete", "Unregister"), "Removed",
+    OperationName has "no longer", "Lost compliance or management",
+    "Added")
+| mv-apply target = iff(array_length(TargetResources) > 0, TargetResources, dynamic([{}])) on (
+    summarize Device = take_anyif(tostring(target.displayName), tostring(target.type) == "Device"), User = take_anyif(tostring(target.userPrincipalName), isnotempty(target.userPrincipalName))
+  )
+| project TimeGenerated, Type, OperationName, Device=iff(isnotempty(Device), Device, tostring(TargetResources[0].displayName)), User=coalesce(User, ""),
+    ChangedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), IPAddress=tostring(InitiatedBy.user.ipAddress), Result
+| order by TimeGenerated desc

@@ -1,0 +1,24 @@
+// THR-43: Sign-in protection turned off
+// Severity: High
+// Section: Admins and protection
+// Tables: AuditLogs
+// Meaning: An enabled Conditional Access policy was deleted, disabled or set to report-only, or security defaults were turned off. Turning off security defaults is normal when Conditional Access policies replace them.
+// What to do: Confirm that it was planned and that another policy still requires MFA.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName in ("Update conditional access policy", "Delete conditional access policy", "Update security defaults")
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.oldValue) startswith "{"), New=take_anyif(tostring(property.newValue), tostring(property.newValue) startswith "{"))
+| extend Before = parse_json(Old), After = parse_json(New)
+| extend Finding = case(
+    OperationName == "Update security defaults" and tostring(Before.isEnabled) =~ "true" and tostring(After.isEnabled) =~ "false", "Security defaults turned off",
+    OperationName startswith "Delete" and tostring(Before.state) =~ "enabled", "Enabled policy deleted",
+    OperationName startswith "Update cond" and tostring(Before.state) =~ "enabled" and tostring(After.state) =~ "disabled", "Policy turned off",
+    OperationName startswith "Update cond" and tostring(Before.state) =~ "enabled" and tostring(After.state) !~ "enabled" and isnotempty(After.state), "Policy set to report-only", "")
+| where isnotempty(Finding)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding, Target
+| extend Detail = Target, IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

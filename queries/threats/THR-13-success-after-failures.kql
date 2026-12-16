@@ -1,0 +1,24 @@
+// THR-13: Signed in after many wrong passwords
+// Severity: High
+// Section: Password attacks
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: 5 or more wrong passwords within one hour, then a successful sign-in to the same account within the next hour.
+// What to do: Ask the user whether it was them. If not, reset the password and revoke sessions.
+let lookback = 7d;
+let attempts = union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);
+let bursts = attempts | where ResultType in ("50126", "50053")
+    | sort by Account asc, TimeGenerated asc
+    | extend From = prev(TimeGenerated, 4)
+    | where Account == prev(Account, 4) and TimeGenerated - From <= 1h
+    | project Account, Failed=TimeGenerated, From, FailedAddress=IPAddress;
+attempts
+| where ResultType == "0"
+| join kind=inner bursts on Account
+| where TimeGenerated between (Failed .. 1h)
+| summarize arg_min(TimeGenerated, IPAddress, CountryCode, App, Id, FailedAddress), FirstSeen=min(From), Count=dcount(Failed) + 4 by Account
+| extend LastSeen = TimeGenerated, Finding = strcat("Signed in after ", Count, " or more wrong passwords"), Detail = strcat("Signed in to ", App, iff(IPAddress == FailedAddress, ", same IP address as the failures", strcat(", the failures came from ", FailedAddress)))
+| extend Evidence = bag_pack("SuccessfulSignInId", Id, "FailedFrom", FailedAddress)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

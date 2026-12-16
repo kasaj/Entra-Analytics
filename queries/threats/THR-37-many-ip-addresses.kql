@@ -1,0 +1,17 @@
+// THR-37: Many IP addresses within one hour
+// Severity: Low
+// Section: Unusual places and clients
+// Tables: SigninLogs
+// Meaning: One user signed in from 5 or more IP addresses within one clock hour. Mobile networks and VPNs do this too.
+// What to do: Check the places in Locations. Look for addresses the user does not know.
+let lookback = 7d;
+let minAddresses = 5;
+SigninLogs
+| where TimeGenerated > ago(lookback) and ResultType == "0" and isnotempty(IPAddress)
+| summarize Addresses=dcount(IPAddress), List=make_set(IPAddress, 20), Countries=make_set(Location, 10), Records=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, Location) by Account=tolower(UserPrincipalName), Hour=bin(TimeGenerated, 1h)
+| where Addresses >= minAddresses
+| summarize Addresses=max(Addresses), List=make_set(List, 20), Countries=make_set(Countries, 10), Count=sum(Records), FirstSeen=min(FirstSeen), arg_max(TimeGenerated, IPAddress, CountryCode=Location) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat("Up to ", Addresses, " IP addresses in one hour"), Detail = strcat("Countries: ", strcat_array(Countries, ", "))
+| extend Evidence = bag_pack("IPAddresses", List)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

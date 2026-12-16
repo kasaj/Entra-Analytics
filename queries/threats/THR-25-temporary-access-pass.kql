@@ -1,0 +1,16 @@
+// THR-25: Temporary Access Pass created
+// Severity: Medium
+// Section: MFA and account takeover
+// Tables: AuditLogs
+// Meaning: An admin created a Temporary Access Pass. Whoever has it can sign in as the user and add MFA methods.
+// What to do: Confirm that the user asked for it.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback) and Result =~ "success"
+| where OperationName has "temporary access pass" or ResultReason has "temporary access pass"
+| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, ResultReason, FromAddress), Ids=make_set(Id, 10) by Account=Target, By
+| extend LastSeen = TimeGenerated, Finding = strcat("By ", By), Detail = iff(isnotempty(ResultReason), ResultReason, OperationName), IPAddress = FromAddress, CountryCode = ""
+| extend Evidence = bag_pack("AuditIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

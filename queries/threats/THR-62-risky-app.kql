@@ -1,0 +1,15 @@
+// THR-62: Microsoft detected a risk for an app
+// Severity: High
+// Section: Microsoft risk detections
+// Tables: AADRiskyServicePrincipals
+// Meaning: Entra ID Protection marked an app as risky and the risk is still open. Needs Workload ID Premium for full details.
+// What to do: Open the app in Entra ID Protection. Replace its credentials if the risk is real.
+let lookback = 7d;
+AADRiskyServicePrincipals
+| where TimeGenerated > ago(lookback)
+| summarize arg_max(TimeGenerated, *) by Id
+| where RiskState in~ ("atRisk", "confirmedCompromised")
+| extend LastSeen = TimeGenerated, FirstSeen = TimeGenerated, Account = DisplayName, Count = long(1), Finding = RiskState, Detail = strcat("Risk level: ", RiskLevel, iff(isempty(RiskDetail), "", strcat(", ", RiskDetail))), IPAddress = "", CountryCode = ""
+| extend Evidence = bag_pack("Id", Id)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

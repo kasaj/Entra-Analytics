@@ -1,0 +1,20 @@
+// THR-14: Guessing of user names
+// Severity: Medium
+// Section: Password attacks
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: One IP address tried 10 or more user names that do not exist, within one clock hour.
+// What to do: Block the IP address if it is not yours. No account is at risk yet.
+let lookback = 7d;
+let minNames = 10;
+let attempts = union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);
+attempts
+| where ResultType == "50034" and isnotempty(IPAddress)
+| summarize Names=dcount(Account), Tried=make_set(Account, 20), Attempts=count(), From=min(TimeGenerated), To=max(TimeGenerated), CountryCode=take_any(CountryCode) by IPAddress, Hour=bin(TimeGenerated, 1h)
+| where Names >= minNames
+| summarize Names=max(Names), Tried=make_set(Tried, 20), Count=sum(Attempts), FirstSeen=min(From), LastSeen=max(To), CountryCode=take_any(CountryCode) by IPAddress
+| extend Account = "", Finding = strcat("Up to ", Names, " unknown user names in one hour"), Detail = strcat("For example ", strcat_array(array_slice(Tried, 0, 2), ", "))
+| extend Evidence = bag_pack("NamesTried", Tried)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

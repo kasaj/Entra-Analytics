@@ -1,0 +1,9 @@
+// APP-11: Which apps do people use? Latest first
+// Tables: SigninLogs
+let lookback = 7d;
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+SigninLogs
+| where TimeGenerated > ago(lookback)
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), Users=dcountif(UserPrincipalName, ResultType == "0"), SignIns=countif(ResultType == "0"), WithoutMfa=countif(ResultType == "0" and AuthenticationRequirement == "singleFactorAuthentication"), Failed=countif(ResultType != "0" and ResultType !in (interruptions)) by App=AppDisplayName, AppId
+| project LastSeen, App, Users, SignIns, WithoutMfa, Failed, FirstSeen, AppId
+| order by LastSeen desc

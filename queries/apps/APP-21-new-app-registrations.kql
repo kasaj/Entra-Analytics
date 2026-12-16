@@ -1,0 +1,12 @@
+// APP-21: New app registrations and enterprise apps, newest first
+// Tables: AuditLogs
+// "Add application" is an app registration. "Add service principal" is an enterprise app, often added by Microsoft itself.
+let lookback = 7d;
+AuditLogs
+| where TimeGenerated > ago(lookback)
+| where OperationName in ("Add application", "Add service principal")
+| extend Target = TargetResources[0]
+| extend Type = iff(OperationName == "Add application", "App registration", "Enterprise app")
+| extend CreatedBy = iff(isnotempty(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName))
+| project TimeGenerated, Type, Name=tostring(Target.displayName), CreatedBy, Result, ObjectId=tostring(Target.id)
+| order by TimeGenerated desc

@@ -1,0 +1,17 @@
+// THR-15: Locked account or blocked IP address
+// Severity: Low
+// Section: Password attacks
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Meaning: Entra ID refused a sign-in with error 50053: too many wrong passwords, or an IP address with bad reputation.
+// What to do: Check whether the attempts came from the user. Smart Lockout unlocks the account by itself.
+let lookback = 7d;
+let attempts = union
+    (SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);
+attempts
+| where ResultType == "50053"
+| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Addresses=make_set(IPAddress, 20), Ids=make_set(Id, 10) by Account
+| extend LastSeen = TimeGenerated, Finding = strcat("Refused ", Count, "x"), Detail = strcat("From ", array_length(Addresses), " IP addresses, last app ", App)
+| extend Evidence = bag_pack("IPAddresses", Addresses, "SignInIds", Ids)
+| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence
+| order by LastSeen desc

@@ -1,0 +1,17 @@
+// M365-12: Users deleting files in SharePoint and OneDrive, latest deletion first
+// Tables: M365Audit_CL (filled by the log collector)
+// Many deletions in one hour can mean ransomware, a leaving employee or a sync mistake.
+let lookback = 7d;
+let minDeletions = 1;   // raise this to see only mass deletions, for example 50
+// The empty table keeps the query working before the collector is deployed.
+let m365 = union isfuzzy=true
+    (datatable(TimeGenerated:datetime, EventTime:datetime, Workload:string, Operation:string, UserId:string, ClientIP:string, ObjectId:string, SiteUrl:string, FileName:string, UserAgent:string, ResultStatus:string, Details:dynamic, RecordId:string)[]),
+    (M365Audit_CL)
+    | where TimeGenerated > ago(lookback)
+    | summarize arg_max(TimeGenerated, *) by RecordId;    // drop records collected twice
+m365
+| where Operation in ("FileDeleted", "FileRecycled")
+| summarize Deletions=count(), Files=dcount(ObjectId), Sites=make_set(SiteUrl, 10), IPs=make_set(ClientIP, 10), LastDeletion=max(EventTime) by Hour=bin(EventTime, 1h), UserId
+| where Deletions >= minDeletions
+| project LastDeletion, UserId, Deletions, Files, Sites, IPs
+| order by LastDeletion desc
