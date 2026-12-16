@@ -48,7 +48,7 @@ az deployment group create -g $RG -f templates/entra-overview/main.bicep \
 
 1. Open your workspace > **Workbooks** > **New**.
 2. Open the **Advanced Editor** (`</>`).
-3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-overview/workbook.json).
+3. On the **Gallery Template** tab, replace everything with the content of `workbook.json` for [Entra Analytics](entra-analytics/workbook.json) or [Entra ID and Microsoft 365 overview](entra-overview/workbook.json).
 4. Select **Apply**, then save.
 
 ## Open the workbook

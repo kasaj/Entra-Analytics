@@ -22,6 +22,18 @@ Ready-to-use KQL queries, two Azure Workbooks and a log collector for checking M
    | Entra Analytics | See what happened with accounts, changes and places, and investigate one user, group or service principal | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json) |
    | Entra ID and Microsoft 365 overview | Work through the [monitoring checklist](docs/monitoring-checklist.md) topic by topic | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-overview%2Fazuredeploy.json) |
 
+### Deploy a workbook manually
+
+Use this if you cannot use the button. You only need the Azure portal.
+
+1. Open the workbook file and copy all of its content: [Entra Analytics](templates/entra-analytics/workbook.json) or [Entra ID and Microsoft 365 overview](templates/entra-overview/workbook.json). The **Copy raw file** button on GitHub does this.
+2. In the Azure portal, open your Log Analytics workspace > **Workbooks** > **New**.
+3. Open the **Advanced Editor** (`</>`).
+4. On the **Gallery Template** tab, replace everything with the content you copied.
+5. Select **Apply**, then save the workbook. Choose a name and a resource group.
+
+For the Azure CLI and updates, see [Templates](templates/README.md). The [log collector](collector/README.md) is optional and has its own steps.
+
 ## Test status
 
 | Item | Synthetic data | Real events |
