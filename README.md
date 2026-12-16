@@ -26,10 +26,16 @@ Ready-to-use KQL queries, an Azure Workbook and a log collector for checking Mic
 Use this if you cannot use the button. You only need the Azure portal.
 
 1. Open [workbook.json](templates/entra-analytics/workbook.json) and copy all of its content. The **Copy raw file** button on GitHub does this.
-2. In the Azure portal, open your Log Analytics workspace > **Workbooks** > **New**.
+2. In the Azure portal, choose where the workbook should appear:
+   - **In Entra ID:** Microsoft Entra ID > **Monitoring & health** > **Workbooks** > **New**
+   - **In the workspace:** your Log Analytics workspace > **Workbooks** > **New**
 3. Open the **Advanced Editor** (`</>`).
 4. On the **Gallery Template** tab, replace everything with the content you copied.
 5. Select **Apply**, then save the workbook. Choose a name and a resource group.
+
+The button and the Azure CLI connect the workbook to the workspace, so Entra ID does not list it there. Import it manually to see it in Entra ID.
+
+**Only one tab?** In step 1, copy one file from [tabs](templates/entra-analytics/tabs) instead: overview, users, locations, apps, changes, threats or insights.
 
 ### Set up two rules
 
@@ -50,16 +56,26 @@ The workbook **Entra Analytics** has seven tabs. Lists filter each other, and bu
 
 ### Overview
 
-Start here. It answers three questions: what needs attention, what happened, and can you trust it?
+Made to be read at a glance. It joins sign-ins, changes, MFA, passwords, risks and the results of the rules. Details are on the other tabs.
 
-| List | What it shows |
+| View | The question it answers |
 | --- | --- |
-| What the rules found | Rules that found something, the most severe first, then the rules that could not run and why |
-| Accounts and apps to review | Ordered by the highest severity, then by the number of different rules. It is not a risk score. |
-| Main numbers | Activity compared with the period before |
+| At a glance | How many users, sign-ins with MFA, failures, countries and changes, compared with the period before? |
+| Rule board | Where is a problem? One square is one rule: 🟥 critical or high finding, 🟧 medium, 🟨 low, 🟩 nothing found, ⬜ could not run |
+| Accounts and their story | Who needs attention, and what happened to them in which order? |
+| Pulse | What happened at the same time? Nine kinds of events on one time axis, with the busiest moment and who was mostly behind it |
+| How well are sign-ins protected? | What share used MFA, a strong method, Conditional Access, a managed device and a safe protocol, and who did not? |
+| What appeared for the first time? | Which countries, networks, apps, users and kinds of changes are new? Needs 7 days of logs before the time range. |
+| Who changed whom and what | A graph of people and what they changed, shown on request |
 | Do the logs arrive? | The last record and the number of records in every table |
 
-Missing data is gray and never looks like a good result.
+Example of a story, with made-up data:
+
+> 01-15 09:02 ⛔ failed sign-in ×6 → +25 min 🌍 signed in from 🇳🇬 NG → 🔓 signed in without MFA → +12 min 🔑 MFA added → +18 min 🔐 changed an app credential
+
+Each event alone is easy to miss. Together they look like an account takeover. Events close in time are a reason to look, not a proof that one caused the other.
+
+Missing data is white or gray and never looks like a good result.
 
 ### Users
 

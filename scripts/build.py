@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds everything that repeats: the shared parts of the queries, the list of rules, workbook.json and azuredeploy.json.
+"""Builds everything that repeats: the shared parts of the queries, the list of rules, workbook.json,
+one workbook for every tab, and azuredeploy.json.
 Run after any change to queries/, layout.json or a main.bicep file. Requires the Azure CLI with Bicep."""
 import json, pathlib, re, shlex, subprocess
 
@@ -20,7 +21,7 @@ def replace_part(name, pattern, text):
 
 # 1. Shared parts: edit them in WB-04 and WB-12 only.
 for pattern, source, targets in (
-        (r"// --- Shared part.*?// --- End of the shared part ---", "WB-04", ["WB-01", "WB-02", "WB-03", "WB-05", "WB-06", "WB-07"]),
+        (r"// --- Shared part.*?// --- End of the shared part ---", "WB-04", ["WB-01", "WB-02", "WB-03", "WB-05", "WB-06", "WB-07", "OVR-12", "THR-03"]),
         (r"// --- Object part.*?// --- End of the object part ---", "WB-12", ["WB-09", "WB-10", "WB-11"])):
     text = re.search(pattern, read(query_file(source)), re.S).group(0)
     for name in targets:
@@ -28,7 +29,7 @@ for pattern, source, targets in (
 
 # 2. Rules: every file THR-11 to 99 is one rule. Its header is the description, the rest is the query.
 COLUMNS = "LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence)"
-SETTINGS = ("lookback", "emergencyAccounts", "expectedCountries")   # set once, at the top of THR-01 to 03
+SETTINGS = ("lookback", "emergencyAccounts", "expectedCountries")   # set once, at the top of THR-01 to 04
 rules = []
 for file in sorted((root / "queries/threats").glob("THR-[1-9][0-9]-*.kql")):
     text = read(file)
@@ -52,10 +53,11 @@ part = ("// --- Rules part: built from the files THR-11 to 63 by scripts/build.p
     + "\nlet findings = materialize(union isfuzzy=true\n"
     + ",\n".join(f'    ({rule["RuleId"].replace("-", "")}() | project {COLUMNS}, RuleId="{rule["RuleId"]}")' for rule in rules)
     + ");\n// --- End of the rules part ---")
-for name in ("THR-01", "THR-02", "THR-03"):
+for name in ("THR-01", "THR-02", "THR-03", "THR-04"):
     replace_part(name, r"// --- Rules part.*?// --- End of the rules part ---", part)
 tables = sorted({table for rule in rules for table in rule["Tables"].split(", ")})
-replace_part("THR-01", r"(?<=Records:long, First:datetime\)\[\]\),\n).*?(?=\n    ;)",
+for name in ("THR-01", "THR-04"):
+    replace_part(name, r"(?<=Records:long, First:datetime\)\[\]\),\n).*?(?=\n    ;)",
     ",\n".join(f'    ({table} | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable="{table}")' for table in tables))
 
 def statements(query):
@@ -94,7 +96,9 @@ def shrink(query):
     # Texts of rules and topics that the query does not show
     if parts and "Meaning" not in parts[-1]:
         text = re.sub(r'^(\d+, "\w+", "[^"]*", "[\w-]+", )"(?:[^"\\]|\\.)*", ("\w+"), "(?:[^"\\]|\\.)*"', r'\1"", \2, ""', text, flags=re.M)
-        text = re.sub(r'^("THR-\d\d"), ("[^"]*"), ("[^"]*"), ("(?:[^"\\]|\\.)*"), "[^"]*", "[^"]*", "(?:[^"\\]|\\.)*", ("(?:[^"\\]|\\.)*")', lambda m: f'{m[1]}, {m[2]}, {m[3]}, {m[4]}, "", "", "", ' + (m[5] if "WhatToDo" in parts[-1] else '""'), text, flags=re.M)
+        keep = any("Tables" in part or "Needs" in part for part in parts if not part.startswith("let rules = "))   # the status of a rule needs both
+        text = re.sub(r'^("THR-\d\d", "[^"]*", "[^"]*", "(?:[^"\\]|\\.)*"), ("[^"]*", "[^"]*"), "(?:[^"\\]|\\.)*", ("(?:[^"\\]|\\.)*")',
+            lambda m: m[1] + ", " + (m[2] if keep else '"", ""') + ', "", ' + (m[3] if "WhatToDo" in parts[-1] else '""'), text, flags=re.M)
     return title + "\n" + text
 
 # 3. Workbook: {{ID name=value}} in layout.json becomes the query with these values.
@@ -123,7 +127,41 @@ template = root / "templates/entra-analytics"
 version = re.search(r"var version = '([^']+)'", read(template / "main.bicep")).group(1)
 workbook = json.loads(read(template / "layout.json"))
 fill_items(workbook["items"])
-write(template / "workbook.json", json.dumps(workbook, ensure_ascii=False, indent=1) + "\n")
+write(template / "workbook.json", json.dumps(workbook, ensure_ascii=False, indent=0) + "\n")
+
+def tab_workbook(tab, label):
+    """One tab as a workbook of its own: only its lists and the parameters they use, without buttons to other tabs."""
+    items = []
+    for item in json.loads(json.dumps(workbook["items"])):
+        if item.get("conditionalVisibility", {}).get("value") != tab:
+            continue
+        if item["type"] == 11:   # buttons
+            links = [link for link in item["content"]["links"] if link["cellValue"] != "selectedTab"]
+            if not links:
+                continue
+            item["content"]["links"] = links
+        items.append(item)
+    used = set(re.findall(r"\{(\w+)(?::\w+)?\}", json.dumps(items))) | {"selectedTab"}
+    heading, parameters = json.loads(json.dumps(workbook["items"][:2]))
+    heading["content"]["json"] = f"**Entra Analytics: {label}** {version}. A list can filter the list below it. A gray mark means that the data is missing. It does not mean that everything is fine."
+    parameters["content"]["parameters"] = [p for p in parameters["content"]["parameters"] if p["name"] in used]
+    for p in parameters["content"]["parameters"]:
+        if p["name"] == "selectedTab":
+            p["value"] = tab
+    def drop_unused(items):   # a selection that nothing in this tab uses
+        for item in items:
+            if "exportedParameters" in item["content"]:
+                item["content"]["exportedParameters"] = [e for e in item["content"]["exportedParameters"] if e["parameterName"] in used]
+                if not item["content"]["exportedParameters"]:
+                    del item["content"]["exportedParameters"]
+            drop_unused(item["content"].get("items", []))
+    drop_unused(items)
+    return {**workbook, "items": [heading, parameters, *items]}
+
+(template / "tabs").mkdir(exist_ok=True)
+navigation = next(item for item in workbook["items"] if item["name"] == "tabs")
+for link in navigation["content"]["links"]:
+    write(template / "tabs" / f"{link['subTarget']}.json", json.dumps(tab_workbook(link["subTarget"], link["linkLabel"]), ensure_ascii=False, indent=0) + "\n")
 
 # 4. Documentation: the list of rules.
 lines = ["# Rules", "", "<!-- Built by scripts/build.py from queries/threats. Do not edit. -->", "",

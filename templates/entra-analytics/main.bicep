@@ -9,7 +9,7 @@ param displayName string = 'Entra Analytics'
 
 param location string = resourceGroup().location
 
-var version = '0.6.0'
+var version = '0.7.0'
 
 resource workbook 'Microsoft.Insights/workbooks@2022-04-01' = {
   // Stable GUID per resource group, so redeploying updates the same workbook. Do not change the seed text.

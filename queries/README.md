@@ -18,7 +18,7 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 
 | Area | Sections |
 | --- | --- |
-| **OVR** Overview | 0 Health and trend |
+| **OVR** Overview | 0 Health and trend, 1 Views that join several logs |
 | **USR** Users | 0 Everything about one user, 1 Passwords, 2 MFA and methods, 3 Sign-ins, 4 Accounts and guests |
 | **LOC** Locations | 1 Places, 2 IP addresses, 3 Devices and clients |
 | **APP** Apps | 1 Applications, 2 Service principals, 3 Permissions, 5 Microsoft Graph |
@@ -38,6 +38,11 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 | --- | --- | --- |
 | [OVR-01](overview/OVR-01-log-health.kql) | Do the logs arrive? Check this before you trust an empty list. | all tables used by this project |
 | [OVR-02](overview/OVR-02-sign-in-trend.kql) | Successful, failed and interrupted sign-ins over time | SigninLogs |
+| [OVR-11](overview/OVR-11-at-a-glance.kql) | Six numbers to start with | SigninLogs, AuditLogs |
+| [OVR-12](overview/OVR-12-pulse.kql) | The pulse of the organization: what happened when, and what happened at the same time | Several, see the file |
+| [OVR-13](overview/OVR-13-sign-in-protection.kql) | How well are sign-ins protected? | SigninLogs |
+| [OVR-14](overview/OVR-14-what-is-new.kql) | What appeared for the first time? | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs |
+| [OVR-15](overview/OVR-15-who-changed-what.kql) | Who changed whom and what, as a graph | AuditLogs |
 
 ### Users
 
@@ -91,7 +96,8 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 | --- | --- | --- |
 | [THR-01](threats/THR-01-rule-status.kql) | All rules on one page: what each one found, and which ones could not run | all tables used by the rules |
 | [THR-02](threats/THR-02-findings.kql) | Everything the rules found, the most severe first | all tables used by the rules |
-| [THR-03](threats/THR-03-accounts-to-review.kql) | Accounts and apps that the rules found, the most severe first | all tables used by the rules |
+| [THR-03](threats/THR-03-accounts-to-review.kql) | Accounts and apps worth a look, with everything that happened to them in one line | all tables used by the rules, M365Audit_CL (optional) |
+| [THR-04](threats/THR-04-rule-board.kql) | All rules as a board: one row is a section, one square is a rule | all tables used by the rules |
 | THR-11 to 63 | 42 rules, one file each | See [Rules](../docs/rules.md) |
 
 ### Microsoft 365

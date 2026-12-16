@@ -205,11 +205,9 @@ let hasUsers = toscalar(directory | count) > 0;
 let hasM365 = toscalar(m365 | count) > 0;
 let hasRisks = toscalar(risks | count) > 0;
 let hasApps = toscalar(apps | count) > 0;
-// The Overview tab shows a short list from all areas
-let main = dynamic(["signedin", "failed", "nomfa", "password-admin", "mfa-added", "created", "guests", "sp", "app-changed", "permissions", "roles", "settings", "ca", "ca-blocked"]);
 let expanded = events | mv-expand View = Views to typeof(string) | extend Current = TimeGenerated > ago(lookback);
 topics
-| where Area == area or (area == "overview" and View in (main))
+| where Area == area
 | join kind=leftouter (expanded | summarize Events=countif(Current), EventsBefore=countif(not(Current)), People=dcountif(Account, Current), PeopleBefore=dcountif(Account, not(Current)), Kinds=dcountif(Event, Current), KindsBefore=dcountif(Event, not(Current)), Last=maxif(TimeGenerated, Current) by View) on View
 | join kind=leftouter (expanded | where Current | summarize arg_max(TimeGenerated, Account, Event, Result) by View | project View, Latest=strcat(Account, ": ", Event, iff(Result in ("Done", "Signed in"), "", strcat(", ", Result)))) on View
 | join kind=leftouter (expanded | where Current | make-series Trend=count() default=0 on TimeGenerated from trendStart to now() step (now() - trendStart) / 24 by View | project View, Trend) on View

@@ -224,9 +224,64 @@
       "name": "tabs"
     },
     {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{OVR-11}}",
+        "size": 4,
+        "title": "1. At a glance",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1,
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Title",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Value",
+            "formatter": 1,
+            "formatOptions": {
+              "palette": "auto"
+            }
+          },
+          "secondaryContent": {
+            "columnMatch": "Trend",
+            "formatter": 21,
+            "formatOptions": {
+              "palette": "blue"
+            }
+          },
+          "subtitleContent": {
+            "columnMatch": "Note",
+            "formatter": 1
+          },
+          "showBorder": true,
+          "sortCriteriaField": "Order",
+          "sortOrderField": 1
+        }
+      },
+      "name": "overview-tiles",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
       "type": 1,
       "content": {
-        "json": "A finding is a reason to look, not a proof of an attack. The numbers show activity, without a judgement."
+        "json": "**Squares** run from the oldest on the left to the newest on the right. The whole row is your time range, and every list below uses the same 24 steps. ⬜ means nothing happened, or that a rule could not run."
       },
       "name": "overview-legend",
       "styleSettings": {
@@ -243,10 +298,10 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{THR-01 show=attention emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
-        "size": 0,
-        "title": "1. What the rules found, the most severe first. Below are the rules that could not run.",
-        "noDataMessage": "All rules ran and none of them found anything.",
+        "query": "{{THR-04 emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
+        "size": 3,
+        "title": "2. Rule board. One square is one rule: 🟥 critical or high, 🟧 medium, 🟨 low, 🟩 nothing found, ⬜ could not run.",
+        "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -256,98 +311,14 @@
         "gridSettings": {
           "formatters": [
             {
-              "columnMatch": "^Severity$",
-              "formatter": 18,
-              "formatOptions": {
-                "thresholdsOptions": "icons",
-                "thresholdsGrid": [
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Critical",
-                    "representation": "Sev0",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "High",
-                    "representation": "Sev1",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Medium",
-                    "representation": "Sev2",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Low",
-                    "representation": "Sev3",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "Default",
-                    "representation": "unknown",
-                    "text": "{0}{1}"
-                  }
-                ],
-                "customColumnWidthSettings": "13ch"
-              }
-            },
-            {
-              "columnMatch": "^Status$",
-              "formatter": 18,
-              "formatOptions": {
-                "thresholdsOptions": "icons",
-                "thresholdsGrid": [
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Found",
-                    "representation": "2",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Nothing found",
-                    "representation": "success",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Log is empty",
-                    "representation": "unknown",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Needs history",
-                    "representation": "unknown",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "==",
-                    "thresholdValue": "Not set up",
-                    "representation": "unknown",
-                    "text": "{0}{1}"
-                  },
-                  {
-                    "operator": "Default",
-                    "representation": "unknown",
-                    "text": "{0}{1}"
-                  }
-                ],
-                "customColumnWidthSettings": "17ch"
-              }
-            },
-            {
-              "columnMatch": "^Rule$",
+              "columnMatch": "^Section$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "42ch"
+                "customColumnWidthSettings": "28ch"
               }
             },
             {
-              "columnMatch": "^Section$",
+              "columnMatch": "^Board$",
               "formatter": 0,
               "formatOptions": {
                 "customColumnWidthSettings": "26ch"
@@ -368,17 +339,10 @@
               }
             },
             {
-              "columnMatch": "^Accounts$",
+              "columnMatch": "^Ran$",
               "formatter": 0,
               "formatOptions": {
                 "customColumnWidthSettings": "10ch"
-              },
-              "numberFormat": {
-                "unit": 17,
-                "options": {
-                  "style": "decimal"
-                },
-                "emptyValCustomText": "–"
               }
             },
             {
@@ -389,22 +353,18 @@
               }
             },
             {
-              "columnMatch": "^Meaning$",
+              "columnMatch": "^WhatWasFound$",
               "formatter": 0,
               "formatOptions": {
                 "customColumnWidthSettings": "70ch"
               }
             },
             {
-              "columnMatch": "^WhatToDo$",
+              "columnMatch": "^CouldNotRun$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "60ch"
+                "customColumnWidthSettings": "28ch"
               }
-            },
-            {
-              "columnMatch": "^RuleId$",
-              "formatter": 5
             }
           ],
           "filter": true,
@@ -556,20 +516,85 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
         "showExportToExcel": true,
-        "exportedParameters": [
-          {
-            "fieldName": "RuleId",
-            "parameterName": "RuleId",
-            "parameterType": 1
-          }
-        ],
         "noDataMessageStyle": 1
       },
-      "name": "overview-found",
+      "name": "overview-board",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -590,7 +615,7 @@
             "id": "40188e3e-559b-5883-8486-8951c6a844c3",
             "cellValue": "selectedTab",
             "linkTarget": "parameter",
-            "linkLabel": "⚠️ Open the selected rule in Threats",
+            "linkLabel": "⚠️ Open the rules in Threats",
             "subTarget": "threats",
             "preText": "",
             "style": "primary"
@@ -614,8 +639,8 @@
         "version": "KqlItem/1.0",
         "query": "{{THR-03 emergencyAccounts=\"{EmergencyAccounts:escapejson}\" expectedCountries=\"{ExpectedCountries:escapejson}\"}}",
         "size": 0,
-        "title": "2. Accounts and apps to review. Ordered by severity, then by the number of different rules.",
-        "noDataMessage": "No account to review.",
+        "title": "3. Accounts and their story. 🟥 finding, 🟧 failed sign-in or risk, 🟪 notable change, 🟩 sign-in. The story puts notable events in order, with the time between them.",
+        "noDataMessage": "No account has a finding or three kinds of notable events.",
         "timeContext": {
           "durationMs": 2592000000
         },
@@ -655,6 +680,12 @@
                     "text": "{0}{1}"
                   },
                   {
+                    "operator": "==",
+                    "thresholdValue": "No finding",
+                    "representation": "Blank",
+                    "text": "{0}{1}"
+                  },
+                  {
                     "operator": "Default",
                     "representation": "unknown",
                     "text": "{0}{1}"
@@ -664,10 +695,31 @@
               }
             },
             {
-              "columnMatch": "^Rules$",
+              "columnMatch": "^Account$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "15ch"
+                "customColumnWidthSettings": "30ch"
+              }
+            },
+            {
+              "columnMatch": "^Activity$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "56ch"
+              }
+            },
+            {
+              "columnMatch": "^Story$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "140ch"
+              }
+            },
+            {
+              "columnMatch": "^Signals$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "12ch"
               },
               "numberFormat": {
                 "unit": 17,
@@ -678,14 +730,14 @@
               }
             },
             {
-              "columnMatch": "^LastSeen$",
-              "formatter": 6,
+              "columnMatch": "^Reasons$",
+              "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "19ch"
+                "customColumnWidthSettings": "50ch"
               }
             },
             {
-              "columnMatch": "^FirstSeen$",
+              "columnMatch": "^LastSeen$",
               "formatter": 6,
               "formatOptions": {
                 "customColumnWidthSettings": "19ch"
@@ -841,6 +893,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -897,9 +1021,9 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "{{WB-01 area=overview}}",
-        "size": 0,
-        "title": "3. Main numbers",
+        "query": "{{OVR-12}}",
+        "size": 3,
+        "title": "4. Pulse: what happened at the same time? Read it also from top to bottom. 🟦 activity, 🟪 peak. For failures 🟨 and 🟥.",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
@@ -910,17 +1034,17 @@
         "gridSettings": {
           "formatters": [
             {
-              "columnMatch": "^Section$",
+              "columnMatch": "^What$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "20ch"
+                "customColumnWidthSettings": "32ch"
               }
             },
             {
-              "columnMatch": "^Topic$",
+              "columnMatch": "^Activity$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "40ch"
+                "customColumnWidthSettings": "56ch"
               }
             },
             {
@@ -938,45 +1062,46 @@
               }
             },
             {
-              "columnMatch": "^Unit$",
-              "formatter": 0,
-              "formatOptions": {
-                "customColumnWidthSettings": "8ch"
-              }
-            },
-            {
-              "columnMatch": "^Trend$",
-              "formatter": 9,
-              "formatOptions": {
-                "min": 0,
-                "palette": "blue",
-                "customColumnWidthSettings": "20ch"
-              }
-            },
-            {
               "columnMatch": "^Change$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "20ch"
+                "customColumnWidthSettings": "18ch"
               }
             },
             {
-              "columnMatch": "^Last$",
+              "columnMatch": "^People$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Busiest$",
               "formatter": 6,
               "formatOptions": {
                 "customColumnWidthSettings": "19ch"
               }
             },
             {
-              "columnMatch": "^Meaning$",
+              "columnMatch": "^Behind$",
               "formatter": 0,
               "formatOptions": {
-                "customColumnWidthSettings": "75ch"
+                "customColumnWidthSettings": "38ch"
               }
             },
             {
-              "columnMatch": "^View$",
-              "formatter": 5
+              "columnMatch": "^Together$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "44ch"
+              }
             }
           ],
           "filter": true,
@@ -1128,13 +1253,840 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
         "showExportToExcel": true,
         "noDataMessageStyle": 1
       },
-      "name": "overview-numbers",
+      "name": "overview-pulse",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{OVR-13}}",
+        "size": 3,
+        "title": "5. How well are sign-ins protected?",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Check$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "34ch"
+              }
+            },
+            {
+              "columnMatch": "^Share$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "max": 100,
+                "palette": "blue",
+                "customColumnWidthSettings": "18ch"
+              },
+              "numberFormat": {
+                "unit": 1,
+                "options": {
+                  "style": "decimal",
+                  "maximumFractionDigits": 0
+                }
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^Change$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "22ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^UsersNot$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Who$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "50ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "90ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "overview-protection",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{OVR-14}}",
+        "size": 3,
+        "title": "6. What appeared for the first time?",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Kind$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "30ch"
+              }
+            },
+            {
+              "columnMatch": "^Status$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "New",
+                    "representation": "info",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Nothing new",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Needs history",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "==",
+                    "thresholdValue": "Log is empty",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ],
+                "customColumnWidthSettings": "16ch"
+              }
+            },
+            {
+              "columnMatch": "^New$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "8ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^InPeriod$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              },
+              "numberFormat": {
+                "unit": 17,
+                "options": {
+                  "style": "decimal"
+                },
+                "emptyValCustomText": "–"
+              }
+            },
+            {
+              "columnMatch": "^Examples$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "80ch"
+              }
+            },
+            {
+              "columnMatch": "^LastNew$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Meaning$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "60ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "TimeGenerated",
+              "label": "Time"
+            },
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "ChangedBy",
+              "label": "Changed by"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "PlaceSource",
+              "label": "Place found from"
+            },
+            {
+              "columnId": "Kind",
+              "label": "Source"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "NeedsStep",
+              "label": "Needed a step"
+            },
+            {
+              "columnId": "MfaPasswords",
+              "label": "MFA and passwords"
+            },
+            {
+              "columnId": "AuditChanges",
+              "label": "Audit changes"
+            },
+            {
+              "columnId": "Latest",
+              "label": "Latest event"
+            },
+            {
+              "columnId": "LatestDetail",
+              "label": "Latest detail"
+            },
+            {
+              "columnId": "LastAction",
+              "label": "Last action"
+            },
+            {
+              "columnId": "Last",
+              "label": "Last event"
+            },
+            {
+              "columnId": "More",
+              "label": "Everything in the log"
+            },
+            {
+              "columnId": "Accounts",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "WhatToDo",
+              "label": "What to do"
+            },
+            {
+              "columnId": "Evidence",
+              "label": "Evidence"
+            },
+            {
+              "columnId": "LastRecord",
+              "label": "Last record"
+            },
+            {
+              "columnId": "HistoryDays",
+              "label": "Days of history"
+            },
+            {
+              "columnId": "LogTable",
+              "label": "Table"
+            },
+            {
+              "columnId": "Findings",
+              "label": "Findings"
+            },
+            {
+              "columnId": "Contains",
+              "label": "What it has"
+            },
+            {
+              "columnId": "AppSignIns",
+              "label": "App sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "UsersNotMet",
+              "label": "Users who did not pass"
+            },
+            {
+              "columnId": "NotMet",
+              "label": "Not passed"
+            },
+            {
+              "columnId": "WouldPass",
+              "label": "Would pass"
+            },
+            {
+              "columnId": "WouldBlock",
+              "label": "Would block"
+            },
+            {
+              "columnId": "WouldAsk",
+              "label": "Would ask for a step"
+            },
+            {
+              "columnId": "NotApplied",
+              "label": "Did not apply"
+            },
+            {
+              "columnId": "LatestResult",
+              "label": "Latest result"
+            },
+            {
+              "columnId": "Rules",
+              "label": "Different rules"
+            },
+            {
+              "columnId": "Finding",
+              "label": "What was found"
+            },
+            {
+              "columnId": "Meaning",
+              "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "overview-new",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      }
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "loadType": "explicit",
+        "loadButtonText": "Show the graph: who changed whom and what",
+        "items": [
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "{{OVR-15}}",
+              "size": 0,
+              "title": "7. Who changed whom and what. The number on a line is the number of changes.",
+              "noDataMessage": "Nobody changed anything in this time range.",
+              "timeContext": {
+                "durationMs": 2592000000
+              },
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "visualization": "graph",
+              "showExportToExcel": true,
+              "noDataMessageStyle": 1,
+              "graphSettings": {
+                "type": 0,
+                "topContent": {
+                  "columnMatch": "Name",
+                  "formatter": 1
+                },
+                "centerContent": {
+                  "columnMatch": "Changes",
+                  "formatter": 1,
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "maximumSignificantDigits": 4
+                    }
+                  }
+                },
+                "nodeIdField": "Id",
+                "sourceIdField": "SourceId",
+                "targetIdField": "TargetId",
+                "edgeLabel": "Label",
+                "graphOrientation": 3,
+                "showOrientationToggles": false,
+                "nodeSize": null,
+                "staticNodeSize": 100,
+                "colorSettings": {
+                  "nodeColorField": "Kind",
+                  "type": 1,
+                  "colorPalette": "default"
+                },
+                "hivesMargin": 5
+              }
+            },
+            "name": "overview-graph",
+            "styleSettings": {
+              "margin": "0",
+              "padding": "0"
+            }
+          }
+        ]
+      },
+      "name": "overview-graph-group",
       "styleSettings": {
         "margin": "0",
         "padding": "0"
@@ -1151,7 +2103,7 @@
         "version": "KqlItem/1.0",
         "query": "{{OVR-01}}",
         "size": 0,
-        "title": "4. Do the logs arrive? Always the last 30 days.",
+        "title": "8. Do the logs arrive? Always the last 30 days.",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
@@ -1385,6 +2337,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -1653,6 +2677,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -1931,6 +3027,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -2232,6 +3400,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -2517,6 +3757,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -2812,6 +4124,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -3108,6 +4492,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -3337,6 +4793,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -3659,6 +5187,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -3944,6 +5544,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -4212,6 +5884,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -4507,6 +6251,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -4775,6 +6591,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -5060,6 +6948,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -5328,6 +7288,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -5638,6 +7670,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -5988,6 +8092,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -6296,6 +8472,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -6566,6 +8814,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -6894,6 +9214,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -7112,6 +9504,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -7385,6 +9849,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -7595,6 +10131,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -7869,6 +10477,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },
@@ -8164,6 +10844,78 @@
             {
               "columnId": "Meaning",
               "label": "What it means"
+            },
+            {
+              "columnId": "Board",
+              "label": "Rules"
+            },
+            {
+              "columnId": "Ran",
+              "label": "Rules that ran"
+            },
+            {
+              "columnId": "WhatWasFound",
+              "label": "What was found"
+            },
+            {
+              "columnId": "CouldNotRun",
+              "label": "Why some could not run"
+            },
+            {
+              "columnId": "Activity",
+              "label": "Activity, oldest on the left"
+            },
+            {
+              "columnId": "Story",
+              "label": "Story, times in UTC"
+            },
+            {
+              "columnId": "Signals",
+              "label": "Kinds of events"
+            },
+            {
+              "columnId": "Reasons",
+              "label": "Rules that found it"
+            },
+            {
+              "columnId": "What",
+              "label": "What"
+            },
+            {
+              "columnId": "Busiest",
+              "label": "Busiest moment"
+            },
+            {
+              "columnId": "Behind",
+              "label": "Mostly behind it"
+            },
+            {
+              "columnId": "Together",
+              "label": "Also busiest then"
+            },
+            {
+              "columnId": "People",
+              "label": "Accounts"
+            },
+            {
+              "columnId": "Check",
+              "label": "Protection"
+            },
+            {
+              "columnId": "UsersNot",
+              "label": "Users without it"
+            },
+            {
+              "columnId": "Who",
+              "label": "Who"
+            },
+            {
+              "columnId": "InPeriod",
+              "label": "Seen in the period"
+            },
+            {
+              "columnId": "LastNew",
+              "label": "Last new"
             }
           ]
         },

@@ -1,0 +1,33 @@
+// OVR-14: What appeared for the first time?
+// Tables: SigninLogs, AuditLogs, AADServicePrincipalSignInLogs
+// New = seen in the time range, but not before it. Compares with up to 30 days of logs and needs at least 7 days before the time range.
+// The more history you have, the more useful this list is. Something new is often harmless.
+let lookback = 7d;
+let history = 30d;
+let flag = (code:string) { iff(code matches regex "^[A-Z]{2}$", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), " ", code), code) };
+let kinds = datatable(Order:int, Kind:string, Meaning:string)[
+    1, "🌍 Countries", "Countries that users signed in from.", 2, "📡 Networks", "Internet providers (ASN) that users signed in from.", 3, "💻 Systems and browsers", "Version numbers are ignored.",
+    4, "📦 Apps used by people", "Apps that users signed in to.", 5, "🤖 Apps signing in alone", "Service principals that signed in without a user.", 6, "👤 Users signing in", "Users with no successful sign-in before. Also people back after a long time.",
+    7, "🛠️ People making changes", "Accounts that changed something in Entra ID and did not before.", 8, "🧾 Kinds of changes", "Operations in the audit log that nobody did before."];
+let signins = materialize(SigninLogs | where TimeGenerated > ago(history) and ResultType == "0");
+let audit = materialize(AuditLogs | where TimeGenerated > ago(history) and Result =~ "success");
+let seen = materialize(union
+    (signins | project TimeGenerated, Order=1, Name=flag(Location)),
+    (signins | project TimeGenerated, Order=2, Name=iff(isempty(tostring(AutonomousSystemNumber)), "", strcat("AS", AutonomousSystemNumber, " ", Location))),
+    (signins | project TimeGenerated, Order=3, Name=trim(@"[ ,]+", strcat(tostring(DeviceDetail.operatingSystem), ", ", extract(@"^([A-Za-z ]+[A-Za-z])", 1, tostring(DeviceDetail.browser))))),
+    (signins | project TimeGenerated, Order=4, Name=AppDisplayName),
+    (AADServicePrincipalSignInLogs | where TimeGenerated > ago(history) and ResultType == "0" | project TimeGenerated, Order=5, Name=ServicePrincipalName),
+    (signins | project TimeGenerated, Order=6, Name=tolower(UserPrincipalName)),
+    (audit | project TimeGenerated, Order=7, Name=tolower(tostring(InitiatedBy.user.userPrincipalName))),
+    (audit | project TimeGenerated, Order=8, Name=trim(" ", OperationName))
+    | where isnotempty(Name)
+    | summarize First=min(TimeGenerated), Last=max(TimeGenerated) by Order, Name);
+let oldest = union (SigninLogs | where TimeGenerated > ago(history) | summarize T=min(TimeGenerated) | extend Log="s"), (AuditLogs | where TimeGenerated > ago(history) | summarize T=min(TimeGenerated) | extend Log="a"), (AADServicePrincipalSignInLogs | where TimeGenerated > ago(history) | summarize T=min(TimeGenerated) | extend Log="p");
+kinds
+| extend Log = case(Order == 5, "p", Order >= 7, "a", "s")
+| lookup kind=leftouter oldest on Log
+| extend Ready = isnotnull(T) and T < ago(lookback) - 7d
+| join kind=leftouter (seen | extend New = First > ago(lookback) | summarize InPeriod=countif(Last > ago(lookback)), NewCount=countif(New), Newest=maxif(First, New), Names=make_list_if(Name, New, 8) by Order) on Order
+| order by Order asc
+| project Kind, Status=case(isnull(T), "Log is empty", not(Ready), "Needs history", NewCount > 0, "New", "Nothing new"), New=iff(Ready, coalesce(NewCount, 0), long(null)), InPeriod=coalesce(InPeriod, 0),
+    Examples=case(isnull(T), "", not(Ready), strcat("Logs start ", format_datetime(T, "yyyy-MM-dd"), ". Needed: 7 days before the time range."), strcat(strcat_array(Names, ", "), iff(NewCount > 8, " and more", ""))), LastNew=iff(Ready, Newest, datetime(null)), Meaning

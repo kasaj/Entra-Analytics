@@ -1,0 +1,21 @@
+// OVR-15: Who changed whom and what, as a graph
+// Tables: AuditLogs
+// Rows with Id are people, groups, apps and settings. Rows with SourceId and TargetId are the lines between them. Shows the 40 busiest lines.
+let lookback = 7d;
+let changes = materialize(AuditLogs
+    | where TimeGenerated > ago(lookback) and Result =~ "success" and LoggedByService !in ("Self-service Group Management", "AAD Management UX")
+    | extend Actor = coalesce(tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName))
+    | extend Actor = iff(isempty(Actor), tostring(InitiatedBy.app.displayName), Actor), Person = isnotempty(InitiatedBy.user.userPrincipalName)
+    | mv-expand target = TargetResources
+    | extend Kind = tostring(target.type), Target = iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName))
+    | extend Kind = case(Kind == "User", "User", Kind == "Group", "Group", Kind in ("Application", "ServicePrincipal"), "App", Kind in ("Policy", "NamedLocation"), "Policy", Kind == "Role", "Role", "Other")
+    | where Person and isnotempty(Actor) and isnotempty(Target) and not(Target matches regex "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-") and Actor !~ Target
+    | summarize Changes=dcount(Id) by Actor, Target, Kind
+    | top 40 by Changes desc);
+let icon = (type:string) { case(type == "User", "👤", type == "Group", "👥", type == "App", "🧩", type == "Policy", "🚦", type == "Role", "👑", "⚙️") };
+union
+    (changes | project Id=strcat(Kind, ":", Target), Name=strcat(icon(Kind), " ", Target), Kind, Changes),
+    (changes | project Id=strcat("User:", Actor), Name=strcat("👤 ", Actor), Kind="User", Changes)
+    | summarize Changes=sum(Changes), Name=take_any(Name), Kind=take_any(Kind) by Id
+| union (changes | project SourceId=strcat("User:", Actor), TargetId=strcat(Kind, ":", Target), Changes, Label=tostring(Changes))
+| project Id, Name, Kind, SourceId, TargetId, Changes, Label

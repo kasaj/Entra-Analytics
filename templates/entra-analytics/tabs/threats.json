@@ -1,0 +1,916 @@
+{
+"version": "Notebook/1.0",
+"items": [
+{
+"type": 1,
+"content": {
+"json": "**Entra Analytics: Threats** 0.7.0. A list can filter the list below it. A gray mark means that the data is missing. It does not mean that everything is fine."
+},
+"name": "intro",
+"styleSettings": {
+"margin": "0",
+"padding": "0"
+}
+},
+{
+"type": 9,
+"content": {
+"version": "KqlParameterItem/1.0",
+"parameters": [
+{
+"version": "KqlParameterItem/1.0",
+"id": "2a62839f-b5d9-5a20-b154-4d4e23ba14ef",
+"name": "Lookback",
+"label": "Time range",
+"type": 2,
+"isRequired": true,
+"typeSettings": {
+"additionalResourceOptions": []
+},
+"jsonData": "[{\"value\": \"1d\", \"label\": \"24 hours\"}, {\"value\": \"7d\", \"label\": \"7 days\"}, {\"value\": \"14d\", \"label\": \"14 days\"}, {\"value\": \"30d\", \"label\": \"30 days\"}]",
+"value": "7d"
+},
+{
+"version": "KqlParameterItem/1.0",
+"id": "7131208f-83ff-55b7-bb51-337926e13ede",
+"name": "EmergencyAccounts",
+"label": "Emergency accounts",
+"type": 1,
+"description": "User names with commas, for example emergency1@contoso.com. Any use of them is a critical finding. Save the workbook to keep the value.",
+"isRequired": false,
+"isGlobal": true,
+"isHiddenWhenLocked": false,
+"value": "",
+"typeSettings": {
+"isSearchBox": false
+},
+"timeContext": {
+"durationMs": 86400000
+}
+},
+{
+"version": "KqlParameterItem/1.0",
+"id": "c2e53d2b-e542-556d-99d3-9f9154259273",
+"name": "ExpectedCountries",
+"label": "Expected countries",
+"type": 1,
+"description": "Two-letter codes with commas, for example CZ, SK, DE. Sign-ins from other countries become findings. Save the workbook to keep the value.",
+"isRequired": false,
+"isGlobal": true,
+"isHiddenWhenLocked": false,
+"value": "",
+"typeSettings": {
+"isSearchBox": false
+},
+"timeContext": {
+"durationMs": 86400000
+}
+},
+{
+"version": "KqlParameterItem/1.0",
+"id": "a3614367-2d13-590a-afc3-417e6d7a1c63",
+"name": "selectedTab",
+"label": "Tab",
+"type": 1,
+"description": "",
+"isRequired": false,
+"isGlobal": true,
+"isHiddenWhenLocked": true,
+"value": "threats",
+"typeSettings": {},
+"timeContext": {
+"durationMs": 86400000
+}
+},
+{
+"version": "KqlParameterItem/1.0",
+"id": "30d638d6-2ef2-558e-a5f9-a1aae2bfc3de",
+"name": "RuleId",
+"label": "Rule",
+"type": 1,
+"description": "",
+"isRequired": false,
+"isGlobal": true,
+"isHiddenWhenLocked": true,
+"value": "all",
+"typeSettings": {},
+"timeContext": {
+"durationMs": 86400000
+}
+}
+],
+"style": "pills",
+"queryType": 0,
+"resourceType": "microsoft.operationalinsights/workspaces"
+},
+"name": "parameters",
+"styleSettings": {
+"margin": "0",
+"padding": "0"
+}
+},
+{
+"type": 1,
+"content": {
+"json": "A finding is a reason to look, not a proof of an attack. **Nothing found**: the rule ran on real data. **Log is empty**, **Needs history** and **Not set up**: the rule cannot tell you anything. An IP address from an audit record can belong to a Microsoft service."
+},
+"name": "threats-legend",
+"styleSettings": {
+"margin": "0",
+"padding": "0"
+},
+"conditionalVisibility": {
+"parameterName": "selectedTab",
+"comparison": "isEqualTo",
+"value": "threats"
+}
+},
+{
+"type": 3,
+"content": {
+"version": "KqlItem/1.0",
+"query": "// THR-01: All rules on one page: what each one found, and which ones could not run\nlet lookback = {Lookback};\nlet emergencyAccounts = \"{EmergencyAccounts:escapejson}\";\n// user names with commas, for THR-48. Empty turns the rule off.\nlet expectedCountries = \"{ExpectedCountries:escapejson}\";\n// two-letter codes with commas, for THR-33. Empty turns the rule off.\nlet show = \"all\";\n// all, or attention to leave out the rules that ran and found nothing\nlet rules = datatable(RuleId:string, Severity:string, Section:string, Rule:string, Tables:string, Needs:string, Meaning:string, WhatToDo:string)[\n\"THR-11\", \"High\", \"Password attacks\", \"Password spray\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"One IP address failed with a wrong password, a locked account or an unknown user name on 10 or more accounts within one clock hour.\", \"Block the IP address. Reset the password of every account that signed in from it afterwards.\",\n\"THR-12\", \"Medium\", \"Password attacks\", \"Many wrong passwords for one account\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"20 or more sign-ins to one account failed with a wrong password or a locked account within one hour.\", \"Ask the user. An old password saved in an app or a phone is a common harmless cause.\",\n\"THR-13\", \"High\", \"Password attacks\", \"Signed in after many wrong passwords\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"5 or more wrong passwords within one hour, then a successful sign-in to the same account within the next hour.\", \"Ask the user whether it was them. If not, reset the password and revoke sessions.\",\n\"THR-14\", \"Medium\", \"Password attacks\", \"Guessing of user names\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"One IP address tried 10 or more user names that do not exist, within one clock hour.\", \"Block the IP address if it is not yours. No account is at risk yet.\",\n\"THR-15\", \"Low\", \"Password attacks\", \"Locked account or blocked IP address\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"Entra ID refused a sign-in with error 50053: too many wrong passwords, or an IP address with bad reputation.\", \"Check whether the attempts came from the user. Smart Lockout unlocks the account by itself.\",\n\"THR-16\", \"Low\", \"Password attacks\", \"Sign-in attempts to a disabled account\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"Somebody tried to sign in to a disabled account (error 50057).\", \"Check for a former employee, or a service that still uses the account.\",\n\"THR-21\", \"High\", \"MFA and account takeover\", \"Many failed MFA prompts\", \"SigninLogs\", \"\", \"5 or more MFA prompts of one user were denied, missed or failed (error 500121) within 10 minutes. An attacker who knows the password can send prompts until the user approves one.\", \"Ask the user. If they did not start the sign-ins, reset the password. Act at once if a prompt was approved.\",\n\"THR-22\", \"Critical\", \"MFA and account takeover\", \"User reported a suspicious MFA prompt\", \"AuditLogs\", \"\", \"A user marked an MFA prompt as not theirs. Somebody else knows the password.\", \"Reset the password, revoke sessions and check the latest sign-ins of the user.\",\n\"THR-23\", \"High\", \"MFA and account takeover\", \"New MFA method after an admin reset the password\", \"AuditLogs\", \"\", \"The user registered an MFA method within 24 hours after an admin reset the password. An attacker who tricks the help desk does the same.\", \"Confirm with the user, on a phone number you already know, that they asked for the reset.\",\n\"THR-24\", \"High\", \"MFA and account takeover\", \"New MFA method after a sign-in from a new country\", \"AuditLogs, SigninLogs\", \"7 days of history\", \"A sign-in with the correct password came from a country the user did not use before, and an MFA method was added within the next 24 hours.\", \"Confirm with the user. If it was not them, remove the method, reset the password and revoke sessions.\",\n\"THR-25\", \"Medium\", \"MFA and account takeover\", \"Temporary Access Pass created\", \"AuditLogs\", \"\", \"An admin created a Temporary Access Pass. Whoever has it can sign in as the user and add MFA methods.\", \"Confirm that the user asked for it.\",\n\"THR-26\", \"High\", \"MFA and account takeover\", \"MFA turned off for a user\", \"AuditLogs\", \"\", \"Per-user MFA was turned off. Conditional Access or security defaults can still ask for MFA.\", \"Confirm the reason with the person who did it.\",\n\"THR-27\", \"High\", \"MFA and account takeover\", \"One admin reset many passwords\", \"AuditLogs\", \"\", \"One admin reset the passwords of 10 or more accounts within one clock hour.\", \"Confirm that it was planned. If not, disable the admin account.\",\n\"THR-28\", \"Low\", \"MFA and account takeover\", \"Password reset again and again\", \"AuditLogs\", \"\", \"The password of one account was reset 3 or more times within 7 days, by an admin or by the user.\", \"Ask the user what goes wrong. It can also be somebody who tries to take over the account.\",\n\"THR-31\", \"Medium\", \"Unusual places and clients\", \"Impossible travel\", \"SigninLogs\", \"\", \"Two sign-ins with the correct password, more than 500 km apart, at a speed above 900 km/h. The place comes from the IP address, so a VPN is the most common cause.\", \"Ask the user about a VPN. If they do not use one, reset the password and revoke sessions.\",\n\"THR-32\", \"Medium\", \"Unusual places and clients\", \"First sign-in from a new country\", \"SigninLogs\", \"7 days of history\", \"A user signed in from a country they did not use in the 30 days of logs before the time range. Users without earlier sign-ins are left out.\", \"Ask the user whether they travel or use a VPN.\",\n\"THR-33\", \"Medium\", \"Unusual places and clients\", \"Sign-in from a country you do not expect\", \"SigninLogs\", \"expected countries\", \"A successful sign-in from a country that is not in your list of expected countries.\", \"Ask the user. Consider a Conditional Access policy that blocks the country.\",\n\"THR-34\", \"Medium\", \"Unusual places and clients\", \"Sign-in with an old protocol\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"A successful sign-in with IMAP, POP, SMTP or another old protocol. These protocols cannot ask for MFA.\", \"Move the user or device to a modern app, then block legacy authentication.\",\n\"THR-35\", \"Medium\", \"Unusual places and clients\", \"Sign-in with a device code\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"A successful sign-in where the user typed a code on another device. Attackers send such codes by email or chat.\", \"Ask the user where the code came from. Block device code flow if nobody needs it.\",\n\"THR-36\", \"Low\", \"Unusual places and clients\", \"App handles the password directly\", \"SigninLogs, AADNonInteractiveUserSignInLogs\", \"\", \"A successful sign-in with the ROPC flow: the app gets the password and sends it on, so MFA is not possible.\", \"Ask the owner of the app to use a modern sign-in.\",\n\"THR-37\", \"Low\", \"Unusual places and clients\", \"Many IP addresses within one hour\", \"SigninLogs\", \"\", \"One user signed in from 5 or more IP addresses within one clock hour. Mobile networks and VPNs do this too.\", \"Check the places in Locations. Look for addresses the user does not know.\",\n\"THR-38\", \"Low\", \"Unusual places and clients\", \"Two countries within one hour\", \"SigninLogs\", \"\", \"A user passed the password check from two countries within one hour. Close to a border or with a VPN this is normal.\", \"Ask the user about a VPN.\",\n\"THR-41\", \"High\", \"Admins and protection\", \"Powerful admin role assigned\", \"AuditLogs\", \"\", \"Somebody got a role that can take over the organization or weaken its protection, for example Global Administrator. Includes eligible roles in PIM.\", \"Confirm with the person who assigned it. Remove the role if nobody asked for it.\",\n\"THR-42\", \"Medium\", \"Admins and protection\", \"Admin role assigned outside PIM\", \"AuditLogs\", \"\", \"A permanent role was given directly although the organization uses Privileged Identity Management (PIM). Only organizations with PIM log this event.\", \"Replace it with an eligible role, or confirm the exception.\",\n\"THR-43\", \"High\", \"Admins and protection\", \"Sign-in protection turned off\", \"AuditLogs\", \"\", \"An enabled Conditional Access policy was deleted, disabled or set to report-only, or security defaults were turned off. Turning off security defaults is normal when Conditional Access policies replace them.\", \"Confirm that it was planned and that another policy still requires MFA.\",\n\"THR-44\", \"High\", \"Admins and protection\", \"Domain or federation changed\", \"AuditLogs\", \"\", \"A domain was added, verified or removed, or its sign-in method changed. Attackers use a federated domain to sign in as anyone.\", \"Confirm the change with the person who made it. Check the sign-in method of every domain.\",\n\"THR-45\", \"Medium\", \"Admins and protection\", \"Cross-tenant access changed\", \"AuditLogs\", \"\", \"Settings that decide which other organizations can work with yours, or whose MFA you trust, were changed.\", \"Confirm the change and check which organization it concerns.\",\n\"THR-46\", \"High\", \"Admins and protection\", \"Many objects deleted at once\", \"AuditLogs\", \"\", \"One account deleted 10 or more users, groups, apps or devices within one clock hour.\", \"Confirm that it was planned. Deleted users, Microsoft 365 groups and apps can be restored for 30 days.\",\n\"THR-47\", \"Medium\", \"Admins and protection\", \"Account created and deleted within a day\", \"AuditLogs\", \"\", \"A user account existed for less than 24 hours. Attackers do this to hide. Tests do it too.\", \"Ask the person who created it. Check what the account did.\",\n\"THR-48\", \"Critical\", \"Admins and protection\", \"Emergency account used or changed\", \"SigninLogs, AuditLogs\", \"emergency accounts\", \"An emergency (break-glass) account signed in, failed to sign in or was changed. Nobody should touch it on a normal day.\", \"Find out who used it and why. If nobody knows, treat it as an attack.\",\n\"THR-49\", \"High\", \"Admins and protection\", \"New admin changed protection or created accounts\", \"AuditLogs\", \"\", \"An account got an admin role and within 24 hours changed Conditional Access or security defaults, or created another user.\", \"Confirm with the person and with whoever assigned the role.\",\n\"THR-51\", \"High\", \"Apps and permissions\", \"Powerful app permission granted\", \"AuditLogs\", \"\", \"An app got a permission that can read or change mail, files, users or roles, for example Mail.ReadWrite or Directory.ReadWrite.All.\", \"Confirm who needs the app. Remove the permission if nobody does.\",\n\"THR-52\", \"Medium\", \"Apps and permissions\", \"New secret or certificate on an app\", \"AuditLogs\", \"\", \"A secret or certificate was added to an app. Anyone who has it can sign in as the app.\", \"Confirm with the owner of the app that the change was planned.\",\n\"THR-53\", \"High\", \"Apps and permissions\", \"New app credential, then a sign-in from a new IP address\", \"AuditLogs, AADServicePrincipalSignInLogs\", \"\", \"An app that already signed in before got a new secret or certificate, and within 7 days it signed in from an IP address it had not used.\", \"Confirm with the owner. If nobody knows, remove the credential and check what the app did.\",\n\"THR-54\", \"Medium\", \"Apps and permissions\", \"New owner of an app\", \"AuditLogs\", \"\", \"Somebody became an owner of an app. An owner can add a secret and then sign in as the app.\", \"Confirm with the previous owner.\",\n\"THR-55\", \"Medium\", \"Apps and permissions\", \"Unsafe redirect address on an app\", \"AuditLogs\", \"\", \"An app got a redirect address without HTTPS or with a wildcard. An attacker could receive its sign-in tokens there. Addresses of the local computer are left out.\", \"Ask the owner of the app to correct the address.\",\n\"THR-56\", \"Medium\", \"Apps and permissions\", \"Admin consent for the whole organization\", \"AuditLogs\", \"\", \"An admin allowed an app for all users. Nobody will be asked again.\", \"Confirm that the app is approved and check its permissions.\",\n\"THR-57\", \"Medium\", \"Apps and permissions\", \"App signed in from a new IP address\", \"AADServicePrincipalSignInLogs\", \"7 days of history\", \"An app signed in from an IP address it did not use in the 30 days of logs before the time range. Cloud services change addresses often. Apps without earlier sign-ins are left out.\", \"Compare the address with the place where the app runs.\",\n\"THR-58\", \"Low\", \"Apps and permissions\", \"App uses a wrong or expired secret\", \"AADServicePrincipalSignInLogs\", \"\", \"An app failed to sign in 3 or more times because its secret or certificate is wrong or expired.\", \"Renew the credential. If the app should not exist any more, remove it.\",\n\"THR-61\", \"High\", \"Microsoft risk detections\", \"Microsoft detected a risk for a user\", \"AADUserRiskEvents\", \"\", \"Entra ID Protection found something suspicious, for example a leaked password or an anonymous IP address, and the risk is still open. Without Entra ID P2 the risk level is hidden.\", \"Open the user in Entra ID Protection. Confirm the risk or dismiss it.\",\n\"THR-62\", \"High\", \"Microsoft risk detections\", \"Microsoft detected a risk for an app\", \"AADRiskyServicePrincipals\", \"\", \"Entra ID Protection marked an app as risky and the risk is still open. Needs Workload ID Premium for full details.\", \"Open the app in Entra ID Protection. Replace its credentials if the risk is real.\",\n\"THR-63\", \"High\", \"Microsoft risk detections\", \"Microsoft detected a risk for an AI agent\", \"AADRiskyAgents\", \"\", \"Entra ID Protection marked an AI agent as risky and the risk is still open.\", \"Open the agent in Entra ID Protection. Disable it if the risk is real.\"];\nlet THR11 = () {\nlet minAccounts = 10;\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nlet failed = attempts | where ResultType in (\"50126\", \"50053\", \"50034\") and isnotempty(IPAddress)\n| summarize Accounts=dcount(Account), Attempts=count(), Names=make_set(Account, 20), From=min(TimeGenerated), To=max(TimeGenerated), CountryCode=take_any(CountryCode), Ids=make_set(Id, 10) by IPAddress, Hour=bin(TimeGenerated, 1h)\n| where Accounts >= minAccounts;\nlet signedIn = attempts | where ResultType == \"0\" | join kind=inner (failed | summarize From=min(From) by IPAddress) on IPAddress\n| where TimeGenerated > From | summarize SignedIn=make_set(Account, 20) by IPAddress;\nfailed\n| summarize Accounts=max(Accounts), Count=sum(Attempts), Names=make_set(Names, 20), FirstSeen=min(From), LastSeen=max(To), CountryCode=take_any(CountryCode), Ids=make_set(Ids, 10) by IPAddress\n| join kind=leftouter signedIn on IPAddress\n| extend Account = iff(array_length(SignedIn) > 0, tostring(SignedIn[0]), \"\"), Finding = strcat(\"Up to \", Accounts, \" accounts tried in one hour\"), Detail = iff(array_length(SignedIn) > 0, strcat(\"Signed in from this address afterwards: \", strcat_array(SignedIn, \", \")), \"No successful sign-in from this address afterwards\")\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR12 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nlet failed = attempts | where ResultType in (\"50126\", \"50053\");\nlet hits = failed | sort by Account asc, TimeGenerated asc\n| where Account == prev(Account, 19) and TimeGenerated - prev(TimeGenerated, 19) <= 1h\n| distinct Account;\nfailed\n| where Account in (hits)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Addresses=make_set(IPAddress, 20), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Count, \" wrong passwords\"), Detail = strcat(\"From \", array_length(Addresses), \" IP addresses, apps: \", strcat_array(Apps, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR13 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nlet bursts = attempts | where ResultType in (\"50126\", \"50053\")\n| sort by Account asc, TimeGenerated asc\n| extend From = prev(TimeGenerated, 4)\n| where Account == prev(Account, 4) and TimeGenerated - From <= 1h\n| project Account, Failed=TimeGenerated, From, FailedAddress=IPAddress;\nattempts\n| where ResultType == \"0\"\n| join kind=inner bursts on Account\n| where TimeGenerated between (Failed .. 1h)\n| summarize arg_min(TimeGenerated, IPAddress, CountryCode, App, Id, FailedAddress), FirstSeen=min(From), Count=dcount(Failed) + 4 by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Signed in after \", Count, \" or more wrong passwords\"), Detail = strcat(\"Signed in to \", App, iff(IPAddress == FailedAddress, \", same IP address as the failures\", strcat(\", the failures came from \", FailedAddress)))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR14 = () {\nlet minNames = 10;\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nattempts\n| where ResultType == \"50034\" and isnotempty(IPAddress)\n| summarize Names=dcount(Account), Tried=make_set(Account, 20), Attempts=count(), From=min(TimeGenerated), To=max(TimeGenerated), CountryCode=take_any(CountryCode) by IPAddress, Hour=bin(TimeGenerated, 1h)\n| where Names >= minNames\n| summarize Names=max(Names), Tried=make_set(Tried, 20), Count=sum(Attempts), FirstSeen=min(From), LastSeen=max(To), CountryCode=take_any(CountryCode) by IPAddress\n| extend Account = \"\", Finding = strcat(\"Up to \", Names, \" unknown user names in one hour\"), Detail = strcat(\"For example \", strcat_array(array_slice(Tried, 0, 2), \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR15 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nattempts\n| where ResultType == \"50053\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Addresses=make_set(IPAddress, 20), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Refused \", Count, \"x\"), Detail = strcat(\"From \", array_length(Addresses), \" IP addresses, last app \", App)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR16 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nattempts\n| where ResultType == \"50057\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Addresses=make_set(IPAddress, 20), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Tried \", Count, \"x\"), Detail = strcat(\"Last app \", App)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR21 = () {\nlet prompts = SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"500121\" | project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, App=AppDisplayName, Id;\nlet hits = prompts | sort by Account asc, TimeGenerated asc\n| extend From = prev(TimeGenerated, 4)\n| where Account == prev(Account, 4) and TimeGenerated - From <= 10m\n| summarize From=min(From), To=max(TimeGenerated) by Account;\nlet approved = SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project Signed=TimeGenerated, Account=tolower(UserPrincipalName), SignedAddress=IPAddress\n| join kind=inner hits on Account | where Signed between (From .. (To + 1h)) | summarize arg_min(Signed, SignedAddress) by Account;\nprompts\n| join kind=inner hits on Account\n| where TimeGenerated between (From .. To)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Ids=make_set(Id, 10) by Account\n| join kind=leftouter approved on Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Count, \" failed MFA prompts\", iff(isnull(Signed), \"\", \", then signed in\")), Detail = iff(isnull(Signed), strcat(\"No successful sign-in within the next hour, app \", App), strcat(\"Signed in at \", format_datetime(Signed, \"yyyy-MM-dd HH:mm\"), \" UTC from \", SignedAddress))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR22 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has_any (\"Suspicious activity reported\", \"Fraud reported\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, FromAddress), Ids=make_set(Id, 10) by Account=iff(Target has \"@\", Target, By)\n| extend LastSeen = TimeGenerated, Finding = OperationName, Detail = \"\", IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR23 = () {\nlet registered = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName in (\"User registered security info\", \"User registered all required security info\") or OperationName startswith \"Add Passkey\" or OperationName startswith \"Add Windows Hello\")\n| project Added=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Method=iff(isnotempty(ResultReason), ResultReason, OperationName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id;\nlet resets = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName == \"Reset password (by admin)\" or (OperationName == \"Reset user password\" and tostring(InitiatedBy.user.userPrincipalName) has \"@\"))\n| project Reset=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Admin=tolower(tostring(InitiatedBy.user.userPrincipalName)), ResetId=Id;\nregistered\n| join kind=inner resets on Account\n| where Added between (Reset .. 1d)\n| summarize Count=dcount(Method), FirstSeen=min(Reset), arg_max(Added, Method, Admin, Reset, FromAddress), Ids=make_set(Id, 10), ResetIds=make_set(ResetId, 10) by Account\n| extend LastSeen = Added, Finding = strcat(\"MFA added \", format_timespan(Added - Reset, \"hh:mm\"), \" h after a reset by \", Admin), Detail = Method, IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR24 = () {\nlet historyDays = 7d;              // history needed before the time range\nlet enoughHistory = toscalar(SigninLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;\nlet known = SigninLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == \"0\" and isnotempty(Location) | summarize Countries=make_set(Location, 50) by Account=tolower(UserPrincipalName);\nlet registered = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName in (\"User registered security info\", \"User registered all required security info\") or OperationName startswith \"Add Passkey\" or OperationName startswith \"Add Windows Hello\")\n| project Added=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Method=iff(isnotempty(ResultReason), ResultReason, OperationName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id;\nSigninLogs\n| where enoughHistory and TimeGenerated > ago(lookback) and ResultType in (\"0\", \"50055\", \"50072\", \"50074\", \"50076\", \"50079\", \"50140\") and isnotempty(Location)\n| project SignIn=TimeGenerated, Account=tolower(UserPrincipalName), CountryCode=Location, IPAddress, SignInId=Id\n| join kind=inner known on Account\n| where not(set_has_element(Countries, CountryCode))\n| join kind=inner registered on Account\n| where Added between (SignIn .. 1d)\n| summarize Count=dcount(Method), FirstSeen=min(SignIn), arg_max(Added, Method, CountryCode, IPAddress, Countries, SignInId, Id) by Account\n| extend LastSeen = Added, Finding = strcat(\"MFA added after a sign-in from \", CountryCode), Detail = strcat(Method, \". Countries before: \", strcat_array(Countries, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR25 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has \"temporary access pass\" or ResultReason has \"temporary access pass\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, ResultReason, FromAddress), Ids=make_set(Id, 10) by Account=Target, By\n| extend LastSeen = TimeGenerated, Finding = strcat(\"By \", By), Detail = iff(isnotempty(ResultReason), ResultReason, OperationName), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR26 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName == \"Disable Strong Authentication\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, FromAddress), Ids=make_set(Id, 10) by Account=Target, By\n| extend LastSeen = TimeGenerated, Finding = strcat(\"By \", By), Detail = \"Per-user MFA\", IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR27 = () {\nlet minAccounts = 10;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where (OperationName == \"Reset password (by admin)\" or (OperationName == \"Reset user password\" and tostring(InitiatedBy.user.userPrincipalName) has \"@\"))\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Accounts=dcount(Target), Names=make_set(Target, 50), Records=count(), From=min(TimeGenerated), To=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by By, Hour=bin(TimeGenerated, 1h)\n| where Accounts >= minAccounts\n| summarize Accounts=max(Accounts), Names=make_set(Names, 50), Count=sum(Records), FirstSeen=min(From), LastSeen=max(To), FromAddress=take_any(FromAddress), Ids=make_set(Ids, 10) by Account=By\n| extend Finding = strcat(\"Up to \", Accounts, \" accounts reset in one hour\"), Detail = strcat(\"For example \", strcat_array(array_slice(Names, 0, 2), \", \")), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR28 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName in (\"Reset password (by admin)\", \"Reset password (self-service)\", \"Reset user password\")\n| extend Account = tolower(tostring(TargetResources[0].userPrincipalName))\n| sort by Account asc, TimeGenerated asc\n| where Account != prev(Account) or TimeGenerated - prev(TimeGenerated) > 2m\n| extend From = prev(TimeGenerated, 2), Hit = Account == prev(Account, 2) and TimeGenerated - prev(TimeGenerated, 2) <= 7d\n| summarize Hits=countif(Hit), Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Ids=make_set(Id, 10) by Account\n| where Hits > 0\n| extend Finding = strcat(Count, \" resets\"), Detail = \"\", IPAddress = \"\", CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR31 = () {\nlet minDistance = 500;    // km\nlet maxSpeed = 900;       // km/h, about the speed of a plane\nSigninLogs\n| where TimeGenerated > ago(lookback) and ResultType in (\"0\", \"50055\", \"50072\", \"50074\", \"50076\", \"50079\", \"50140\")\n| project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, City=tostring(LocationDetails.city), Latitude=toreal(LocationDetails.geoCoordinates.latitude), Longitude=toreal(LocationDetails.geoCoordinates.longitude), Id\n| where isnotnull(Latitude) and isnotnull(Longitude)\n| sort by Account asc, TimeGenerated asc\n| extend Same = Account == prev(Account) and IPAddress != prev(IPAddress), Km = geo_distance_2points(prev(Longitude), prev(Latitude), Longitude, Latitude) / 1000, Hours = (TimeGenerated - prev(TimeGenerated)) / 1h, Before = strcat(prev(City), \", \", prev(CountryCode)), BeforeAddress = prev(IPAddress)\n| extend Speed = Km / max_of(Hours, 1.0 / 60)\n| where Same and Km > minDistance and Speed > maxSpeed\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, City, Before, BeforeAddress, Km, Hours), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Before, \" -> \", City, \", \", CountryCode), Detail = strcat(tolong(Km), \" km in \", tolong(Hours * 60), \" minutes, changed \", Count, \"x\")\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR32 = () {\nlet historyDays = 7d;              // history needed before the time range\nlet enoughHistory = toscalar(SigninLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;\nlet known = SigninLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == \"0\" and isnotempty(Location) | summarize Countries=make_set(Location, 50) by Account=tolower(UserPrincipalName);\nSigninLogs\n| where enoughHistory and TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(Location)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, AppDisplayName), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName), CountryCode=Location\n| join kind=inner known on Account\n| where not(set_has_element(Countries, CountryCode))\n| extend LastSeen = TimeGenerated, Finding = strcat(\"New country \", CountryCode), Detail = strcat(\"Countries before: \", strcat_array(Countries, \", \"), \". Last app \", AppDisplayName)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR33 = () {\nlet expected = split(replace_string(toupper(expectedCountries), \" \", \"\"), \",\");\nSigninLogs\n| where isnotempty(expectedCountries) and TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(Location) and toupper(Location) !in (expected)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, AppDisplayName), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName), CountryCode=Location\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Signed in from \", CountryCode), Detail = strcat(\"Last app \", AppDisplayName)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR34 = () {\nunion\n(SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)\n| where isnotempty(Client) and Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"Unknown\")\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat_array(Clients, \", \"), Detail = strcat(\"Apps: \", strcat_array(Apps, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR35 = () {\nunion\n(SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)\n| where Protocol =~ \"deviceCode\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = \"Device code used\", Detail = strcat(\"Apps: \", strcat_array(Apps, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR36 = () {\nunion\n(SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)\n| where Protocol =~ \"ropc\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = \"Password sent by the app (ROPC)\", Detail = strcat(\"Apps: \", strcat_array(Apps, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR37 = () {\nlet minAddresses = 5;\nSigninLogs\n| where TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(IPAddress)\n| summarize Addresses=dcount(IPAddress), List=make_set(IPAddress, 20), Countries=make_set(Location, 10), Records=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, Location) by Account=tolower(UserPrincipalName), Hour=bin(TimeGenerated, 1h)\n| where Addresses >= minAddresses\n| summarize Addresses=max(Addresses), List=make_set(List, 20), Countries=make_set(Countries, 10), Count=sum(Records), FirstSeen=min(FirstSeen), arg_max(TimeGenerated, IPAddress, CountryCode=Location) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Up to \", Addresses, \" IP addresses in one hour\"), Detail = strcat(\"Countries: \", strcat_array(Countries, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR38 = () {\nSigninLogs\n| where TimeGenerated > ago(lookback) and ResultType in (\"0\", \"50055\", \"50072\", \"50074\", \"50076\", \"50079\", \"50140\") and isnotempty(Location)\n| project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, Id\n| sort by Account asc, TimeGenerated asc\n| extend Same = Account == prev(Account) and TimeGenerated - prev(TimeGenerated) < 1h, Before = prev(CountryCode), BeforeAddress = prev(IPAddress)\n| where Same and Before != CountryCode\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, Before, BeforeAddress), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Before, \" -> \", CountryCode), Detail = strcat(\"Changed \", Count, \"x, previous address \", BeforeAddress)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR41 = () {\nlet criticalRoles = dynamic([\"Global Administrator\", \"Privileged Role Administrator\", \"Privileged Authentication Administrator\", \"Security Administrator\", \"Conditional Access Administrator\", \"Application Administrator\", \"Cloud Application Administrator\", \"Authentication Administrator\", \"User Administrator\", \"Exchange Administrator\", \"SharePoint Administrator\", \"Intune Administrator\", \"Hybrid Identity Administrator\", \"Domain Name Administrator\"]);\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName startswith \"Add\" and OperationName has_any (\"member to role\", \"eligible member\") and not(OperationName has_any (\"requested\", \"denied\", \"canceled\", \"expired\", \"PIM activation\"))\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (summarize RoleProperty=take_anyif(trim('\"', tostring(property.newValue)), tostring(property.displayName) == \"Role.DisplayName\"))\n| summarize RoleProperty=take_anyif(RoleProperty, isnotempty(RoleProperty)), RoleTarget=take_anyif(tostring(target.displayName), tostring(target.type) == \"Role\"), Receiver=take_anyif(iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName)), tostring(target.type) != \"Role\"))\n| extend Role = iff(isnotempty(RoleProperty), RoleProperty, RoleTarget), Receiver = iff(isnotempty(Receiver), Receiver, Target)\n| where Role in (criticalRoles)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, By, FromAddress), Ids=make_set(Id, 10) by Account=Receiver, Role\n| extend LastSeen = TimeGenerated, Finding = Role, Detail = strcat(\"Assigned by \", By, \", \", iff(OperationName has \"eligible\", \"eligible in PIM\", \"active role\")), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR42 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has \"outside of PIM\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (summarize RoleProperty=take_anyif(trim('\"', tostring(property.newValue)), tostring(property.displayName) == \"Role.DisplayName\"))\n| summarize RoleProperty=take_anyif(RoleProperty, isnotempty(RoleProperty)), RoleTarget=take_anyif(tostring(target.displayName), tostring(target.type) == \"Role\"), Receiver=take_anyif(iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName)), tostring(target.type) != \"Role\"))\n| extend Role = iff(isnotempty(RoleProperty), RoleProperty, RoleTarget), Receiver = iff(isnotempty(Receiver), Receiver, Target)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, By, FromAddress), Ids=make_set(Id, 10) by Account=Receiver, Role\n| extend LastSeen = TimeGenerated, Finding = iff(isempty(Role), \"Permanent role\", Role), Detail = strcat(\"Assigned by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR43 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Update conditional access policy\", \"Delete conditional access policy\", \"Update security defaults\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.oldValue) startswith \"{\"), New=take_anyif(tostring(property.newValue), tostring(property.newValue) startswith \"{\"))\n| extend Before = parse_json(Old), After = parse_json(New)\n| extend Finding = case(\nOperationName == \"Update security defaults\" and tostring(Before.isEnabled) =~ \"true\" and tostring(After.isEnabled) =~ \"false\", \"Security defaults turned off\",\nOperationName startswith \"Delete\" and tostring(Before.state) =~ \"enabled\", \"Enabled policy deleted\",\nOperationName startswith \"Update cond\" and tostring(Before.state) =~ \"enabled\" and tostring(After.state) =~ \"disabled\", \"Policy turned off\",\nOperationName startswith \"Update cond\" and tostring(Before.state) =~ \"enabled\" and tostring(After.state) !~ \"enabled\" and isnotempty(After.state), \"Policy set to report-only\", \"\")\n| where isnotempty(Finding)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding, Target\n| extend Detail = Target, IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR44 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Add unverified domain\", \"Verify domain\", \"Remove verified domain\", \"Set domain authentication\", \"Set federation settings on domain\", \"Add verified domain\", \"Promote domain\", \"Force delete domain\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding=OperationName, Target\n| extend Detail = Target, IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR45 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has \"cross-tenant\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding=OperationName, Target\n| extend Detail = Target, IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR46 = () {\nlet minObjects = 10;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Delete user\", \"Hard Delete user\", \"Delete group\", \"Delete application\", \"Remove service principal\", \"Delete device\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| extend ObjectId = tostring(TargetResources[0].id)\n| summarize Objects=dcount(ObjectId), Kinds=make_set(OperationName, 10), Names=make_set(Target, 50), From=min(TimeGenerated), To=max(TimeGenerated), FromAddress=take_any(FromAddress) by By, Hour=bin(TimeGenerated, 1h)\n| where Objects >= minObjects\n| summarize Count=sum(Objects), Kinds=make_set(Kinds, 10), Names=make_set(Names, 50), FirstSeen=min(From), LastSeen=max(To), FromAddress=take_any(FromAddress) by Account=By\n| extend Finding = strcat(Count, \" objects deleted\"), Detail = strcat_array(Kinds, \", \"), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR47 = () {\nlet created = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName == \"Add user\"\n| project Created=TimeGenerated, UserId=tostring(TargetResources[0].id), Account=tolower(tostring(TargetResources[0].userPrincipalName)), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), CreatedId=Id;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName == \"Delete user\"\n| project Deleted=TimeGenerated, UserId=tostring(TargetResources[0].id), DeletedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), DeletedId=Id\n| join kind=inner created on UserId\n| where Deleted between (Created .. 1d)\n| summarize arg_max(Deleted, Created, By, DeletedBy, FromAddress, CreatedId, DeletedId) by Account\n| extend LastSeen = Deleted, FirstSeen = Created, Count = long(1), Finding = strcat(\"Existed for \", tolong((Deleted - Created) / 1m), \" minutes\"), Detail = strcat(\"Created by \", By, \", deleted by \", DeletedBy), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR48 = () {\nlet emergency = split(replace_string(tolower(emergencyAccounts), \" \", \"\"), \",\");\nunion\n(SigninLogs | where isnotempty(emergencyAccounts) and TimeGenerated > ago(lookback) and tolower(UserPrincipalName) in (emergency)\n| project TimeGenerated, Account=tolower(UserPrincipalName), Finding=iff(ResultType == \"0\", \"Signed in\", \"Sign-in attempt\"), What=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AuditLogs | where isnotempty(emergencyAccounts) and TimeGenerated > ago(lookback)\n| extend Target=tolower(tostring(TargetResources[0].userPrincipalName)), By=tolower(tostring(InitiatedBy.user.userPrincipalName))\n| where Target in (emergency) or By in (emergency)\n| project TimeGenerated, Account=iff(Target in (emergency), Target, By), Finding=iff(Target in (emergency), \"Account changed\", \"Made a change\"), What=OperationName, IPAddress=tostring(InitiatedBy.user.ipAddress), CountryCode=\"\", Id)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Things=make_set(What, 10), Ids=make_set(Id, 10) by Account, Finding\n| extend LastSeen = TimeGenerated, Detail = strcat_array(Things, \", \")\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR49 = () {\nlet newAdmins = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName startswith \"Add\" and OperationName has \"member to role\" and not(OperationName has_any (\"requested\", \"denied\", \"canceled\", \"expired\"))\n| mv-expand target=TargetResources | where isnotempty(target.userPrincipalName)\n| project Assigned=TimeGenerated, Account=tolower(tostring(target.userPrincipalName)), AssignedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), RoleId=Id;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName has_any (\"conditional access policy\", \"security defaults\", \"named location\") or OperationName == \"Add user\")\n| project TimeGenerated, Account=tolower(tostring(InitiatedBy.user.userPrincipalName)), OperationName, Target=tostring(TargetResources[0].displayName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id\n| join kind=inner newAdmins on Account\n| where TimeGenerated between (Assigned .. 1d)\n| summarize Count=dcount(Id), FirstSeen=min(Assigned), arg_max(TimeGenerated, AssignedBy, FromAddress), Things=make_set(OperationName, 10), Ids=make_set(Id, 10), RoleIds=make_set(RoleId, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Count, \" sensitive changes after a new role\"), Detail = strcat(strcat_array(Things, \", \"), \". Role assigned by \", AssignedBy), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR51 = () {\nlet highImpact = dynamic([\"Mail.Read\", \"Mail.ReadWrite\", \"Mail.Send\", \"MailboxSettings.ReadWrite\", \"Files.Read.All\", \"Files.ReadWrite.All\", \"Sites.Read.All\", \"Sites.ReadWrite.All\", \"Sites.FullControl.All\", \"User.ReadWrite.All\", \"Directory.ReadWrite.All\", \"Directory.AccessAsUser.All\", \"Group.ReadWrite.All\", \"Application.ReadWrite.All\", \"AppRoleAssignment.ReadWrite.All\", \"RoleManagement.ReadWrite.Directory\", \"Policy.ReadWrite.ConditionalAccess\", \"UserAuthenticationMethod.ReadWrite.All\", \"full_access_as_app\", \"Exchange.ManageAsApp\"]);\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Consent to application\", \"Add app role assignment to service principal\", \"Add delegated permission grant\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (\nextend Name=tostring(property.displayName), Value=trim('\"', tostring(property.newValue))\n| summarize Granted=make_set_if(Value, Name in (\"ConsentAction.Permissions\", \"AppRole.Value\", \"DelegatedPermissionGrant.Scope\") and isnotempty(Value)), Receiver=take_anyif(Value, Name == \"ServicePrincipal.DisplayName\"), Admin=take_anyif(Value, Name == \"ConsentContext.IsAdminConsent\"))\n| summarize Granted=make_set(Granted), Receiver=take_anyif(Receiver, isnotempty(Receiver)), Admin=take_anyif(Admin, isnotempty(Admin)))\n| extend App = iff(isnotempty(Receiver), Receiver, Target)\n| extend Text = strcat_array(Granted, \" \")\n| where Text has_any (highImpact)\n| mv-apply Permission = highImpact to typeof(string) on (where Text has Permission | summarize Powerful=make_set(Permission))\n| summarize Count=count(), Permissions=make_set(Powerful, 30), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=App, By\n| extend Finding = strcat_array(Permissions, \", \"), Detail = strcat(\"Granted by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR52 = () {\nAuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName has \"Certificates and secrets management\" or OperationName == \"Add service principal credentials\")\n| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == \"KeyDescription\"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == \"KeyDescription\"))\n| extend Added = set_difference(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", New), coalesce(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", Old), dynamic([])))\n| where array_length(Added) > 0\n| project TimeGenerated, App=tostring(TargetResources[0].displayName), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), Kind=iff(New contains \"X509\", \"Certificate\", \"Secret\"), Added, Id\n| summarize Count=count(), Kinds=make_set(Kind), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Keys=make_set(Added, 10), Ids=make_set(Id, 10) by Account=App, By\n| extend Finding = strcat(strcat_array(Kinds, \" and \"), \" added\"), Detail = strcat(\"By \", By), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR53 = () {\nlet credentials = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName has \"Certificates and secrets management\" or OperationName == \"Add service principal credentials\")\n| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == \"KeyDescription\"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == \"KeyDescription\"))\n| extend Added = set_difference(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", New), coalesce(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", Old), dynamic([])))\n| where array_length(Added) > 0\n| project TimeGenerated, App=tostring(TargetResources[0].displayName), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), Kind=iff(New contains \"X509\", \"Certificate\", \"Secret\"), Added, Id;\nlet signins = AADServicePrincipalSignInLogs | where TimeGenerated > ago(30d) and ResultType == \"0\" and isnotempty(IPAddress) | project SignIn=TimeGenerated, App=ServicePrincipalName, IPAddress, CountryCode=Location, SignInId=Id;\nlet known = credentials | join kind=inner signins on App | where SignIn < TimeGenerated | summarize Addresses=make_set(IPAddress, 200) by App, Id;\ncredentials\n| join kind=inner known on App, Id\n| join kind=inner signins on App\n| where SignIn between (TimeGenerated .. 7d) and not(set_has_element(Addresses, IPAddress))\n| summarize Count=dcount(SignInId), FirstSeen=min(TimeGenerated), arg_max(SignIn, IPAddress, CountryCode, By, Kind, SignInId, Id) by Account=App\n| extend LastSeen = SignIn, Finding = strcat(Kind, \" added, then a sign-in from a new address\"), Detail = strcat(\"Added by \", By)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR54 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Add owner to application\", \"Add owner to service principal\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (summarize AppName=take_anyif(trim('\"', tostring(property.newValue)), tostring(property.displayName) in (\"Application.DisplayName\", \"ServicePrincipal.DisplayName\")))\n| extend AppName = iff(isnotempty(AppName), AppName, tostring(TargetResources[1].displayName))\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=AppName, Owner=Target, By\n| extend Finding = strcat(\"New owner \", Owner), Detail = strcat(\"Added by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR55 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Update application\", \"Add application\", \"Update service principal\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == \"AppAddress\"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == \"AppAddress\"))\n| where isnotempty(New)\n| extend Added = set_difference(extract_all(@'\"Address\":\\s*\"([^\"]+)\"', New), coalesce(extract_all(@'\"Address\":\\s*\"([^\"]+)\"', Old), dynamic([])))\n| mv-expand Address = Added to typeof(string)\n| where (Address startswith \"http://\" and not(Address matches regex @\"^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])\")) or Address contains \"*\"\n| summarize Count=count(), Addresses=make_set(Address, 10), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=Target, By\n| extend Finding = strcat_array(Addresses, \", \"), Detail = strcat(\"Added by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR56 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName == \"Consent to application\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (\nextend Name=tostring(property.displayName), Value=trim('\"', tostring(property.newValue))\n| summarize Granted=make_set_if(Value, Name in (\"ConsentAction.Permissions\", \"AppRole.Value\", \"DelegatedPermissionGrant.Scope\") and isnotempty(Value)), Receiver=take_anyif(Value, Name == \"ServicePrincipal.DisplayName\"), Admin=take_anyif(Value, Name == \"ConsentContext.IsAdminConsent\"))\n| summarize Granted=make_set(Granted), Receiver=take_anyif(Receiver, isnotempty(Receiver)), Admin=take_anyif(Admin, isnotempty(Admin)))\n| extend App = iff(isnotempty(Receiver), Receiver, Target)\n| where Admin =~ \"True\"\n| extend Text = trim(\" \", replace_regex(strcat_array(Granted, \" \"), @\"\\[\\] => \\[\\]; ?\", \"\"))\n| summarize Count=count(), Texts=make_set_if(Text, isnotempty(Text), 5), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=App, By\n| extend Finding = strcat(\"Consent by \", By), Detail = iff(array_length(Texts) == 0, \"The record lists no new permissions\", substring(strcat_array(Texts, \" \"), 0, 300)), IPAddress = FromAddress, CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR57 = () {\nlet historyDays = 7d;              // history needed before the time range\nlet enoughHistory = toscalar(AADServicePrincipalSignInLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;\nlet known = AADServicePrincipalSignInLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == \"0\" and isnotempty(IPAddress) | summarize Addresses=make_set(IPAddress, 500) by Account=ServicePrincipalName;\nAADServicePrincipalSignInLogs\n| where enoughHistory and TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(IPAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), CountryCode=take_anyif(Location, isnotempty(Location)), Services=make_set(ResourceDisplayName, 10), Ids=make_set(Id, 10) by Account=ServicePrincipalName, IPAddress\n| join kind=inner known on Account\n| where not(set_has_element(Addresses, IPAddress))\n| extend Finding = strcat(\"New address \", IPAddress), Detail = strcat(\"Used \", array_length(Addresses), \" addresses before. Services: \", strcat_array(Services, \", \"))\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR58 = () {\nAADServicePrincipalSignInLogs\n| where TimeGenerated > ago(lookback) and ResultType in (\"7000215\", \"7000222\", \"700027\")\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, Location, ResultType), Ids=make_set(Id, 10) by Account=ServicePrincipalName\n| where Count >= 3\n| extend LastSeen = TimeGenerated, CountryCode = Location, Finding = case(ResultType == \"7000222\", \"Secret expired\", ResultType == \"7000215\", \"Wrong secret\", \"Wrong or expired certificate\"), Detail = strcat(\"Failed \", Count, \"x, last error \", ResultType)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR61 = () {\nAADUserRiskEvents\n| where TimeGenerated > ago(lookback)\n| extend Open = RiskState in~ (\"atRisk\", \"confirmedCompromised\")\n| summarize Latest=max(LastUpdatedDateTime), arg_max(TimeGenerated, RiskLevel, UserPrincipalName, IpAddress, Location, ActivityDateTime, RiskEventType), Closed=countif(not(Open)), Level=take_any(RiskLevel) by Id\n| where Closed == 0\n| summarize Count=count(), Types=make_set(RiskEventType, 10), Levels=make_set(RiskLevel, 5), FirstSeen=min(ActivityDateTime), arg_max(ActivityDateTime, IpAddress, Location), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName)\n| extend LastSeen = ActivityDateTime, Finding = strcat_array(Types, \", \"), Detail = strcat(\"Risk level: \", strcat_array(Levels, \", \")), IPAddress = IpAddress, CountryCode = tostring(Location.countryOrRegion)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR62 = () {\nAADRiskyServicePrincipals\n| where TimeGenerated > ago(lookback)\n| summarize arg_max(TimeGenerated, *) by Id\n| where RiskState in~ (\"atRisk\", \"confirmedCompromised\")\n| extend LastSeen = TimeGenerated, FirstSeen = TimeGenerated, Account = DisplayName, Count = long(1), Finding = RiskState, Detail = strcat(\"Risk level: \", RiskLevel, iff(isempty(RiskDetail), \"\", strcat(\", \", RiskDetail))), IPAddress = \"\", CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet THR63 = () {\nAADRiskyAgents\n| where TimeGenerated > ago(lookback)\n| summarize arg_max(TimeGenerated, *) by Id\n| where RiskState in~ (\"atRisk\", \"confirmedCompromised\")\n| extend LastSeen = TimeGenerated, FirstSeen = TimeGenerated, Account = AgentDisplayName, Count = long(1), Finding = RiskState, Detail = strcat(\"Risk level: \", RiskLevel, iff(isempty(RiskDetail), \"\", strcat(\", \", RiskDetail))), IPAddress = \"\", CountryCode = \"\"\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen\n};\nlet findings = materialize(union isfuzzy=true\n(THR11() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-11\"),\n(THR12() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-12\"),\n(THR13() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-13\"),\n(THR14() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-14\"),\n(THR15() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-15\"),\n(THR16() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-16\"),\n(THR21() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-21\"),\n(THR22() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-22\"),\n(THR23() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-23\"),\n(THR24() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-24\"),\n(THR25() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-25\"),\n(THR26() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-26\"),\n(THR27() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-27\"),\n(THR28() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-28\"),\n(THR31() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-31\"),\n(THR32() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-32\"),\n(THR33() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-33\"),\n(THR34() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-34\"),\n(THR35() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-35\"),\n(THR36() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-36\"),\n(THR37() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-37\"),\n(THR38() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-38\"),\n(THR41() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-41\"),\n(THR42() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-42\"),\n(THR43() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-43\"),\n(THR44() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-44\"),\n(THR45() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-45\"),\n(THR46() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-46\"),\n(THR47() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-47\"),\n(THR48() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-48\"),\n(THR49() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-49\"),\n(THR51() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-51\"),\n(THR52() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-52\"),\n(THR53() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-53\"),\n(THR54() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-54\"),\n(THR55() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-55\"),\n(THR56() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-56\"),\n(THR57() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-57\"),\n(THR58() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-58\"),\n(THR61() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-61\"),\n(THR62() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-62\"),\n(THR63() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, RuleId=\"THR-63\"));\nlet logs = union isfuzzy=true\n(datatable(LogTable:string, Records:long, First:datetime)[]),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"AADNonInteractiveUserSignInLogs\"),\n(AADRiskyAgents | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"AADRiskyAgents\"),\n(AADRiskyServicePrincipals | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"AADRiskyServicePrincipals\"),\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"AADServicePrincipalSignInLogs\"),\n(AADUserRiskEvents | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"AADUserRiskEvents\"),\n(AuditLogs | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"AuditLogs\"),\n(SigninLogs | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable=\"SigninLogs\")\n;\nlet health = rules\n| mv-expand LogTable = split(Tables, \", \") to typeof(string)\n| where LogTable != \"AADNonInteractiveUserSignInLogs\"\n| lookup kind=leftouter logs on LogTable\n| summarize Empty=make_set_if(LogTable, coalesce(Records, 0) == 0), First=max(First) by RuleId;\nrules\n| join kind=leftouter (findings | summarize Findings=count(), Accounts=dcountif(Account, isnotempty(Account)), Events=sum(Count), arg_max(LastSeen, Account, Finding) by RuleId | project-rename LatestAccount=Account) on RuleId\n| join kind=leftouter health on RuleId\n| extend NotSet = (Needs == \"emergency accounts\" and isempty(emergencyAccounts)) or (Needs == \"expected countries\" and isempty(expectedCountries))\n| extend Status = case(coalesce(Findings, 0) > 0, \"Found\", NotSet, \"Not set up\", array_length(Empty) > 0, \"Log is empty\", Needs has \"history\" and First > ago(lookback) - 7d, \"Needs history\", \"Nothing found\")\n| where show == \"all\" or Status != \"Nothing found\"\n| extend Rank = case(Status == \"Found\", 0, Status == \"Nothing found\", 2, 1), Level = case(Severity == \"Critical\", 1, Severity == \"High\", 2, Severity == \"Medium\", 3, 4)\n| order by Rank asc, Level asc, RuleId asc\n| project Severity, Status, Rule, Section, Findings = iff(Status in (\"Found\", \"Nothing found\"), coalesce(Findings, 0), long(null)), Accounts, LastSeen,\nLatest = case(Status == \"Found\", strcat(LatestAccount, iff(isempty(LatestAccount), \"\", \": \"), Finding), Status == \"Log is empty\", strcat(\"No records in \", strcat_array(Empty, \", \")), Status == \"Needs history\", \"Needs 7 days of logs before the time range\", Status == \"Not set up\", strcat(\"Fill in the \", Needs), \"\"),\nMeaning, WhatToDo, RuleId",
+"size": 0,
+"title": "1. All rules. Select one to see what it found.",
+"noDataMessage": "No records in this time range.",
+"timeContext": {
+"durationMs": 2592000000
+},
+"queryType": 0,
+"resourceType": "microsoft.operationalinsights/workspaces",
+"visualization": "table",
+"gridSettings": {
+"formatters": [
+{
+"columnMatch": "^Severity$",
+"formatter": 18,
+"formatOptions": {
+"thresholdsOptions": "icons",
+"thresholdsGrid": [
+{
+"operator": "==",
+"thresholdValue": "Critical",
+"representation": "Sev0",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "High",
+"representation": "Sev1",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Medium",
+"representation": "Sev2",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Low",
+"representation": "Sev3",
+"text": "{0}{1}"
+},
+{
+"operator": "Default",
+"representation": "unknown",
+"text": "{0}{1}"
+}
+],
+"customColumnWidthSettings": "13ch"
+}
+},
+{
+"columnMatch": "^Status$",
+"formatter": 18,
+"formatOptions": {
+"thresholdsOptions": "icons",
+"thresholdsGrid": [
+{
+"operator": "==",
+"thresholdValue": "Found",
+"representation": "2",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Nothing found",
+"representation": "success",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Log is empty",
+"representation": "unknown",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Needs history",
+"representation": "unknown",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Not set up",
+"representation": "unknown",
+"text": "{0}{1}"
+},
+{
+"operator": "Default",
+"representation": "unknown",
+"text": "{0}{1}"
+}
+],
+"customColumnWidthSettings": "17ch"
+}
+},
+{
+"columnMatch": "^Rule$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "42ch"
+}
+},
+{
+"columnMatch": "^Section$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "26ch"
+}
+},
+{
+"columnMatch": "^Findings$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "9ch"
+},
+"numberFormat": {
+"unit": 17,
+"options": {
+"style": "decimal"
+},
+"emptyValCustomText": "–"
+}
+},
+{
+"columnMatch": "^Accounts$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "10ch"
+},
+"numberFormat": {
+"unit": 17,
+"options": {
+"style": "decimal"
+},
+"emptyValCustomText": "–"
+}
+},
+{
+"columnMatch": "^LastSeen$",
+"formatter": 6,
+"formatOptions": {
+"customColumnWidthSettings": "19ch"
+}
+},
+{
+"columnMatch": "^Meaning$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "70ch"
+}
+},
+{
+"columnMatch": "^WhatToDo$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "60ch"
+}
+},
+{
+"columnMatch": "^RuleId$",
+"formatter": 5
+}
+],
+"filter": true,
+"labelSettings": [
+{
+"columnId": "TimeGenerated",
+"label": "Time"
+},
+{
+"columnId": "IPAddress",
+"label": "IP address"
+},
+{
+"columnId": "IPAddresses",
+"label": "IPs"
+},
+{
+"columnId": "ChangedBy",
+"label": "Changed by"
+},
+{
+"columnId": "FirstSeen",
+"label": "First seen"
+},
+{
+"columnId": "LastSeen",
+"label": "Last seen"
+},
+{
+"columnId": "PlaceSource",
+"label": "Place found from"
+},
+{
+"columnId": "Kind",
+"label": "Source"
+},
+{
+"columnId": "SignIns",
+"label": "Successful sign-ins"
+},
+{
+"columnId": "NeedsStep",
+"label": "Needed a step"
+},
+{
+"columnId": "MfaPasswords",
+"label": "MFA and passwords"
+},
+{
+"columnId": "AuditChanges",
+"label": "Audit changes"
+},
+{
+"columnId": "Latest",
+"label": "Latest event"
+},
+{
+"columnId": "LatestDetail",
+"label": "Latest detail"
+},
+{
+"columnId": "LastAction",
+"label": "Last action"
+},
+{
+"columnId": "Last",
+"label": "Last event"
+},
+{
+"columnId": "More",
+"label": "Everything in the log"
+},
+{
+"columnId": "Accounts",
+"label": "Accounts"
+},
+{
+"columnId": "WhatToDo",
+"label": "What to do"
+},
+{
+"columnId": "Evidence",
+"label": "Evidence"
+},
+{
+"columnId": "LastRecord",
+"label": "Last record"
+},
+{
+"columnId": "HistoryDays",
+"label": "Days of history"
+},
+{
+"columnId": "LogTable",
+"label": "Table"
+},
+{
+"columnId": "Findings",
+"label": "Findings"
+},
+{
+"columnId": "Contains",
+"label": "What it has"
+},
+{
+"columnId": "AppSignIns",
+"label": "App sign-ins"
+},
+{
+"columnId": "WithoutMfa",
+"label": "Without MFA"
+},
+{
+"columnId": "UsersNotMet",
+"label": "Users who did not pass"
+},
+{
+"columnId": "NotMet",
+"label": "Not passed"
+},
+{
+"columnId": "WouldPass",
+"label": "Would pass"
+},
+{
+"columnId": "WouldBlock",
+"label": "Would block"
+},
+{
+"columnId": "WouldAsk",
+"label": "Would ask for a step"
+},
+{
+"columnId": "NotApplied",
+"label": "Did not apply"
+},
+{
+"columnId": "LatestResult",
+"label": "Latest result"
+},
+{
+"columnId": "Rules",
+"label": "Different rules"
+},
+{
+"columnId": "Finding",
+"label": "What was found"
+},
+{
+"columnId": "Meaning",
+"label": "What it means"
+},
+{
+"columnId": "Board",
+"label": "Rules"
+},
+{
+"columnId": "Ran",
+"label": "Rules that ran"
+},
+{
+"columnId": "WhatWasFound",
+"label": "What was found"
+},
+{
+"columnId": "CouldNotRun",
+"label": "Why some could not run"
+},
+{
+"columnId": "Activity",
+"label": "Activity, oldest on the left"
+},
+{
+"columnId": "Story",
+"label": "Story, times in UTC"
+},
+{
+"columnId": "Signals",
+"label": "Kinds of events"
+},
+{
+"columnId": "Reasons",
+"label": "Rules that found it"
+},
+{
+"columnId": "What",
+"label": "What"
+},
+{
+"columnId": "Busiest",
+"label": "Busiest moment"
+},
+{
+"columnId": "Behind",
+"label": "Mostly behind it"
+},
+{
+"columnId": "Together",
+"label": "Also busiest then"
+},
+{
+"columnId": "People",
+"label": "Accounts"
+},
+{
+"columnId": "Check",
+"label": "Protection"
+},
+{
+"columnId": "UsersNot",
+"label": "Users without it"
+},
+{
+"columnId": "Who",
+"label": "Who"
+},
+{
+"columnId": "InPeriod",
+"label": "Seen in the period"
+},
+{
+"columnId": "LastNew",
+"label": "Last new"
+}
+]
+},
+"showExportToExcel": true,
+"exportedParameters": [
+{
+"fieldName": "RuleId",
+"parameterName": "RuleId",
+"parameterType": 1
+}
+],
+"noDataMessageStyle": 1
+},
+"name": "rules",
+"styleSettings": {
+"margin": "0",
+"padding": "0"
+},
+"conditionalVisibility": {
+"parameterName": "selectedTab",
+"comparison": "isEqualTo",
+"value": "threats"
+}
+},
+{
+"type": 11,
+"content": {
+"version": "LinkItem/1.0",
+"style": "nav",
+"links": [
+{
+"id": "ce50c980-0b21-55e4-96ee-91c3644ac6fc",
+"cellValue": "RuleId",
+"linkTarget": "parameter",
+"linkLabel": "Show findings of all rules",
+"subTarget": "all",
+"preText": "",
+"style": "primary"
+}
+]
+},
+"name": "threats-all",
+"styleSettings": {
+"margin": "0",
+"padding": "0"
+},
+"conditionalVisibility": {
+"parameterName": "selectedTab",
+"comparison": "isEqualTo",
+"value": "threats"
+}
+},
+{
+"type": 3,
+"content": {
+"version": "KqlItem/1.0",
+"query": "// THR-02: Everything the rules found, the most severe first\nlet lookback = {Lookback};\nlet emergencyAccounts = \"{EmergencyAccounts:escapejson}\";\n// user names with commas, for THR-48. Empty turns the rule off.\nlet expectedCountries = \"{ExpectedCountries:escapejson}\";\n// two-letter codes with commas, for THR-33. Empty turns the rule off.\nlet rule = \"{RuleId}\";\n// a RuleId, for example THR-11\nlet object = \"all\";\n// a user, the name of an app or group: and the name of a group\nlet flag = (code:string) { iff(code matches regex \"^[A-Z]{2}$\", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), \" \", code), code) };\nlet rules = datatable(RuleId:string, Severity:string, Section:string, Rule:string, Tables:string, Needs:string, Meaning:string, WhatToDo:string)[\n\"THR-11\", \"High\", \"Password attacks\", \"Password spray\", \"\", \"\", \"\", \"Block the IP address. Reset the password of every account that signed in from it afterwards.\",\n\"THR-12\", \"Medium\", \"Password attacks\", \"Many wrong passwords for one account\", \"\", \"\", \"\", \"Ask the user. An old password saved in an app or a phone is a common harmless cause.\",\n\"THR-13\", \"High\", \"Password attacks\", \"Signed in after many wrong passwords\", \"\", \"\", \"\", \"Ask the user whether it was them. If not, reset the password and revoke sessions.\",\n\"THR-14\", \"Medium\", \"Password attacks\", \"Guessing of user names\", \"\", \"\", \"\", \"Block the IP address if it is not yours. No account is at risk yet.\",\n\"THR-15\", \"Low\", \"Password attacks\", \"Locked account or blocked IP address\", \"\", \"\", \"\", \"Check whether the attempts came from the user. Smart Lockout unlocks the account by itself.\",\n\"THR-16\", \"Low\", \"Password attacks\", \"Sign-in attempts to a disabled account\", \"\", \"\", \"\", \"Check for a former employee, or a service that still uses the account.\",\n\"THR-21\", \"High\", \"MFA and account takeover\", \"Many failed MFA prompts\", \"\", \"\", \"\", \"Ask the user. If they did not start the sign-ins, reset the password. Act at once if a prompt was approved.\",\n\"THR-22\", \"Critical\", \"MFA and account takeover\", \"User reported a suspicious MFA prompt\", \"\", \"\", \"\", \"Reset the password, revoke sessions and check the latest sign-ins of the user.\",\n\"THR-23\", \"High\", \"MFA and account takeover\", \"New MFA method after an admin reset the password\", \"\", \"\", \"\", \"Confirm with the user, on a phone number you already know, that they asked for the reset.\",\n\"THR-24\", \"High\", \"MFA and account takeover\", \"New MFA method after a sign-in from a new country\", \"\", \"\", \"\", \"Confirm with the user. If it was not them, remove the method, reset the password and revoke sessions.\",\n\"THR-25\", \"Medium\", \"MFA and account takeover\", \"Temporary Access Pass created\", \"\", \"\", \"\", \"Confirm that the user asked for it.\",\n\"THR-26\", \"High\", \"MFA and account takeover\", \"MFA turned off for a user\", \"\", \"\", \"\", \"Confirm the reason with the person who did it.\",\n\"THR-27\", \"High\", \"MFA and account takeover\", \"One admin reset many passwords\", \"\", \"\", \"\", \"Confirm that it was planned. If not, disable the admin account.\",\n\"THR-28\", \"Low\", \"MFA and account takeover\", \"Password reset again and again\", \"\", \"\", \"\", \"Ask the user what goes wrong. It can also be somebody who tries to take over the account.\",\n\"THR-31\", \"Medium\", \"Unusual places and clients\", \"Impossible travel\", \"\", \"\", \"\", \"Ask the user about a VPN. If they do not use one, reset the password and revoke sessions.\",\n\"THR-32\", \"Medium\", \"Unusual places and clients\", \"First sign-in from a new country\", \"\", \"\", \"\", \"Ask the user whether they travel or use a VPN.\",\n\"THR-33\", \"Medium\", \"Unusual places and clients\", \"Sign-in from a country you do not expect\", \"\", \"\", \"\", \"Ask the user. Consider a Conditional Access policy that blocks the country.\",\n\"THR-34\", \"Medium\", \"Unusual places and clients\", \"Sign-in with an old protocol\", \"\", \"\", \"\", \"Move the user or device to a modern app, then block legacy authentication.\",\n\"THR-35\", \"Medium\", \"Unusual places and clients\", \"Sign-in with a device code\", \"\", \"\", \"\", \"Ask the user where the code came from. Block device code flow if nobody needs it.\",\n\"THR-36\", \"Low\", \"Unusual places and clients\", \"App handles the password directly\", \"\", \"\", \"\", \"Ask the owner of the app to use a modern sign-in.\",\n\"THR-37\", \"Low\", \"Unusual places and clients\", \"Many IP addresses within one hour\", \"\", \"\", \"\", \"Check the places in Locations. Look for addresses the user does not know.\",\n\"THR-38\", \"Low\", \"Unusual places and clients\", \"Two countries within one hour\", \"\", \"\", \"\", \"Ask the user about a VPN.\",\n\"THR-41\", \"High\", \"Admins and protection\", \"Powerful admin role assigned\", \"\", \"\", \"\", \"Confirm with the person who assigned it. Remove the role if nobody asked for it.\",\n\"THR-42\", \"Medium\", \"Admins and protection\", \"Admin role assigned outside PIM\", \"\", \"\", \"\", \"Replace it with an eligible role, or confirm the exception.\",\n\"THR-43\", \"High\", \"Admins and protection\", \"Sign-in protection turned off\", \"\", \"\", \"\", \"Confirm that it was planned and that another policy still requires MFA.\",\n\"THR-44\", \"High\", \"Admins and protection\", \"Domain or federation changed\", \"\", \"\", \"\", \"Confirm the change with the person who made it. Check the sign-in method of every domain.\",\n\"THR-45\", \"Medium\", \"Admins and protection\", \"Cross-tenant access changed\", \"\", \"\", \"\", \"Confirm the change and check which organization it concerns.\",\n\"THR-46\", \"High\", \"Admins and protection\", \"Many objects deleted at once\", \"\", \"\", \"\", \"Confirm that it was planned. Deleted users, Microsoft 365 groups and apps can be restored for 30 days.\",\n\"THR-47\", \"Medium\", \"Admins and protection\", \"Account created and deleted within a day\", \"\", \"\", \"\", \"Ask the person who created it. Check what the account did.\",\n\"THR-48\", \"Critical\", \"Admins and protection\", \"Emergency account used or changed\", \"\", \"\", \"\", \"Find out who used it and why. If nobody knows, treat it as an attack.\",\n\"THR-49\", \"High\", \"Admins and protection\", \"New admin changed protection or created accounts\", \"\", \"\", \"\", \"Confirm with the person and with whoever assigned the role.\",\n\"THR-51\", \"High\", \"Apps and permissions\", \"Powerful app permission granted\", \"\", \"\", \"\", \"Confirm who needs the app. Remove the permission if nobody does.\",\n\"THR-52\", \"Medium\", \"Apps and permissions\", \"New secret or certificate on an app\", \"\", \"\", \"\", \"Confirm with the owner of the app that the change was planned.\",\n\"THR-53\", \"High\", \"Apps and permissions\", \"New app credential, then a sign-in from a new IP address\", \"\", \"\", \"\", \"Confirm with the owner. If nobody knows, remove the credential and check what the app did.\",\n\"THR-54\", \"Medium\", \"Apps and permissions\", \"New owner of an app\", \"\", \"\", \"\", \"Confirm with the previous owner.\",\n\"THR-55\", \"Medium\", \"Apps and permissions\", \"Unsafe redirect address on an app\", \"\", \"\", \"\", \"Ask the owner of the app to correct the address.\",\n\"THR-56\", \"Medium\", \"Apps and permissions\", \"Admin consent for the whole organization\", \"\", \"\", \"\", \"Confirm that the app is approved and check its permissions.\",\n\"THR-57\", \"Medium\", \"Apps and permissions\", \"App signed in from a new IP address\", \"\", \"\", \"\", \"Compare the address with the place where the app runs.\",\n\"THR-58\", \"Low\", \"Apps and permissions\", \"App uses a wrong or expired secret\", \"\", \"\", \"\", \"Renew the credential. If the app should not exist any more, remove it.\",\n\"THR-61\", \"High\", \"Microsoft risk detections\", \"Microsoft detected a risk for a user\", \"\", \"\", \"\", \"Open the user in Entra ID Protection. Confirm the risk or dismiss it.\",\n\"THR-62\", \"High\", \"Microsoft risk detections\", \"Microsoft detected a risk for an app\", \"\", \"\", \"\", \"Open the app in Entra ID Protection. Replace its credentials if the risk is real.\",\n\"THR-63\", \"High\", \"Microsoft risk detections\", \"Microsoft detected a risk for an AI agent\", \"\", \"\", \"\", \"Open the agent in Entra ID Protection. Disable it if the risk is real.\"];\nlet THR11 = () {\nlet minAccounts = 10;\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nlet failed = attempts | where ResultType in (\"50126\", \"50053\", \"50034\") and isnotempty(IPAddress)\n| summarize Accounts=dcount(Account), Attempts=count(), Names=make_set(Account, 20), From=min(TimeGenerated), To=max(TimeGenerated), CountryCode=take_any(CountryCode), Ids=make_set(Id, 10) by IPAddress, Hour=bin(TimeGenerated, 1h)\n| where Accounts >= minAccounts;\nlet signedIn = attempts | where ResultType == \"0\" | join kind=inner (failed | summarize From=min(From) by IPAddress) on IPAddress\n| where TimeGenerated > From | summarize SignedIn=make_set(Account, 20) by IPAddress;\nfailed\n| summarize Accounts=max(Accounts), Count=sum(Attempts), Names=make_set(Names, 20), FirstSeen=min(From), LastSeen=max(To), CountryCode=take_any(CountryCode), Ids=make_set(Ids, 10) by IPAddress\n| join kind=leftouter signedIn on IPAddress\n| extend Account = iff(array_length(SignedIn) > 0, tostring(SignedIn[0]), \"\"), Finding = strcat(\"Up to \", Accounts, \" accounts tried in one hour\"), Detail = iff(array_length(SignedIn) > 0, strcat(\"Signed in from this address afterwards: \", strcat_array(SignedIn, \", \")), \"No successful sign-in from this address afterwards\")\n| extend Evidence = bag_pack(\"AccountsTried\", Names, \"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR12 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nlet failed = attempts | where ResultType in (\"50126\", \"50053\");\nlet hits = failed | sort by Account asc, TimeGenerated asc\n| where Account == prev(Account, 19) and TimeGenerated - prev(TimeGenerated, 19) <= 1h\n| distinct Account;\nfailed\n| where Account in (hits)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Addresses=make_set(IPAddress, 20), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Count, \" wrong passwords\"), Detail = strcat(\"From \", array_length(Addresses), \" IP addresses, apps: \", strcat_array(Apps, \", \"))\n| extend Evidence = bag_pack(\"IPAddresses\", Addresses, \"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR13 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nlet bursts = attempts | where ResultType in (\"50126\", \"50053\")\n| sort by Account asc, TimeGenerated asc\n| extend From = prev(TimeGenerated, 4)\n| where Account == prev(Account, 4) and TimeGenerated - From <= 1h\n| project Account, Failed=TimeGenerated, From, FailedAddress=IPAddress;\nattempts\n| where ResultType == \"0\"\n| join kind=inner bursts on Account\n| where TimeGenerated between (Failed .. 1h)\n| summarize arg_min(TimeGenerated, IPAddress, CountryCode, App, Id, FailedAddress), FirstSeen=min(From), Count=dcount(Failed) + 4 by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Signed in after \", Count, \" or more wrong passwords\"), Detail = strcat(\"Signed in to \", App, iff(IPAddress == FailedAddress, \", same IP address as the failures\", strcat(\", the failures came from \", FailedAddress)))\n| extend Evidence = bag_pack(\"SuccessfulSignInId\", Id, \"FailedFrom\", FailedAddress)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR14 = () {\nlet minNames = 10;\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nattempts\n| where ResultType == \"50034\" and isnotempty(IPAddress)\n| summarize Names=dcount(Account), Tried=make_set(Account, 20), Attempts=count(), From=min(TimeGenerated), To=max(TimeGenerated), CountryCode=take_any(CountryCode) by IPAddress, Hour=bin(TimeGenerated, 1h)\n| where Names >= minNames\n| summarize Names=max(Names), Tried=make_set(Tried, 20), Count=sum(Attempts), FirstSeen=min(From), LastSeen=max(To), CountryCode=take_any(CountryCode) by IPAddress\n| extend Account = \"\", Finding = strcat(\"Up to \", Names, \" unknown user names in one hour\"), Detail = strcat(\"For example \", strcat_array(array_slice(Tried, 0, 2), \", \"))\n| extend Evidence = bag_pack(\"NamesTried\", Tried)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR15 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nattempts\n| where ResultType == \"50053\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Addresses=make_set(IPAddress, 20), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Refused \", Count, \"x\"), Detail = strcat(\"From \", array_length(Addresses), \" IP addresses, last app \", App)\n| extend Evidence = bag_pack(\"IPAddresses\", Addresses, \"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR16 = () {\nlet attempts = union\n(SigninLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project TimeGenerated, Account=tolower(UserPrincipalName), ResultType, IPAddress, CountryCode=Location, App=AppDisplayName, Id);\nattempts\n| where ResultType == \"50057\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Addresses=make_set(IPAddress, 20), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Tried \", Count, \"x\"), Detail = strcat(\"Last app \", App)\n| extend Evidence = bag_pack(\"IPAddresses\", Addresses, \"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR21 = () {\nlet prompts = SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"500121\" | project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, App=AppDisplayName, Id;\nlet hits = prompts | sort by Account asc, TimeGenerated asc\n| extend From = prev(TimeGenerated, 4)\n| where Account == prev(Account, 4) and TimeGenerated - From <= 10m\n| summarize From=min(From), To=max(TimeGenerated) by Account;\nlet approved = SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project Signed=TimeGenerated, Account=tolower(UserPrincipalName), SignedAddress=IPAddress\n| join kind=inner hits on Account | where Signed between (From .. (To + 1h)) | summarize arg_min(Signed, SignedAddress) by Account;\nprompts\n| join kind=inner hits on Account\n| where TimeGenerated between (From .. To)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, App), Ids=make_set(Id, 10) by Account\n| join kind=leftouter approved on Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Count, \" failed MFA prompts\", iff(isnull(Signed), \"\", \", then signed in\")), Detail = iff(isnull(Signed), strcat(\"No successful sign-in within the next hour, app \", App), strcat(\"Signed in at \", format_datetime(Signed, \"yyyy-MM-dd HH:mm\"), \" UTC from \", SignedAddress))\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR22 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has_any (\"Suspicious activity reported\", \"Fraud reported\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, FromAddress), Ids=make_set(Id, 10) by Account=iff(Target has \"@\", Target, By)\n| extend LastSeen = TimeGenerated, Finding = OperationName, Detail = \"\", IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR23 = () {\nlet registered = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName in (\"User registered security info\", \"User registered all required security info\") or OperationName startswith \"Add Passkey\" or OperationName startswith \"Add Windows Hello\")\n| project Added=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Method=iff(isnotempty(ResultReason), ResultReason, OperationName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id;\nlet resets = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName == \"Reset password (by admin)\" or (OperationName == \"Reset user password\" and tostring(InitiatedBy.user.userPrincipalName) has \"@\"))\n| project Reset=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Admin=tolower(tostring(InitiatedBy.user.userPrincipalName)), ResetId=Id;\nregistered\n| join kind=inner resets on Account\n| where Added between (Reset .. 1d)\n| summarize Count=dcount(Method), FirstSeen=min(Reset), arg_max(Added, Method, Admin, Reset, FromAddress), Ids=make_set(Id, 10), ResetIds=make_set(ResetId, 10) by Account\n| extend LastSeen = Added, Finding = strcat(\"MFA added \", format_timespan(Added - Reset, \"hh:mm\"), \" h after a reset by \", Admin), Detail = Method, IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"RegistrationAuditIds\", Ids, \"ResetAuditIds\", ResetIds)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR24 = () {\nlet historyDays = 7d;              // history needed before the time range\nlet enoughHistory = toscalar(SigninLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;\nlet known = SigninLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == \"0\" and isnotempty(Location) | summarize Countries=make_set(Location, 50) by Account=tolower(UserPrincipalName);\nlet registered = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName in (\"User registered security info\", \"User registered all required security info\") or OperationName startswith \"Add Passkey\" or OperationName startswith \"Add Windows Hello\")\n| project Added=TimeGenerated, Account=tolower(tostring(TargetResources[0].userPrincipalName)), Method=iff(isnotempty(ResultReason), ResultReason, OperationName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id;\nSigninLogs\n| where enoughHistory and TimeGenerated > ago(lookback) and ResultType in (\"0\", \"50055\", \"50072\", \"50074\", \"50076\", \"50079\", \"50140\") and isnotempty(Location)\n| project SignIn=TimeGenerated, Account=tolower(UserPrincipalName), CountryCode=Location, IPAddress, SignInId=Id\n| join kind=inner known on Account\n| where not(set_has_element(Countries, CountryCode))\n| join kind=inner registered on Account\n| where Added between (SignIn .. 1d)\n| summarize Count=dcount(Method), FirstSeen=min(SignIn), arg_max(Added, Method, CountryCode, IPAddress, Countries, SignInId, Id) by Account\n| extend LastSeen = Added, Finding = strcat(\"MFA added after a sign-in from \", CountryCode), Detail = strcat(Method, \". Countries before: \", strcat_array(Countries, \", \"))\n| extend Evidence = bag_pack(\"SignInId\", SignInId, \"AuditId\", Id)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR25 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has \"temporary access pass\" or ResultReason has \"temporary access pass\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, ResultReason, FromAddress), Ids=make_set(Id, 10) by Account=Target, By\n| extend LastSeen = TimeGenerated, Finding = strcat(\"By \", By), Detail = iff(isnotempty(ResultReason), ResultReason, OperationName), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR26 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName == \"Disable Strong Authentication\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, FromAddress), Ids=make_set(Id, 10) by Account=Target, By\n| extend LastSeen = TimeGenerated, Finding = strcat(\"By \", By), Detail = \"Per-user MFA\", IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR27 = () {\nlet minAccounts = 10;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where (OperationName == \"Reset password (by admin)\" or (OperationName == \"Reset user password\" and tostring(InitiatedBy.user.userPrincipalName) has \"@\"))\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Accounts=dcount(Target), Names=make_set(Target, 50), Records=count(), From=min(TimeGenerated), To=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by By, Hour=bin(TimeGenerated, 1h)\n| where Accounts >= minAccounts\n| summarize Accounts=max(Accounts), Names=make_set(Names, 50), Count=sum(Records), FirstSeen=min(From), LastSeen=max(To), FromAddress=take_any(FromAddress), Ids=make_set(Ids, 10) by Account=By\n| extend Finding = strcat(\"Up to \", Accounts, \" accounts reset in one hour\"), Detail = strcat(\"For example \", strcat_array(array_slice(Names, 0, 2), \", \")), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"Accounts\", Names, \"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR28 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName in (\"Reset password (by admin)\", \"Reset password (self-service)\", \"Reset user password\")\n| extend Account = tolower(tostring(TargetResources[0].userPrincipalName))\n| sort by Account asc, TimeGenerated asc\n| where Account != prev(Account) or TimeGenerated - prev(TimeGenerated) > 2m\n| extend From = prev(TimeGenerated, 2), Hit = Account == prev(Account, 2) and TimeGenerated - prev(TimeGenerated, 2) <= 7d\n| summarize Hits=countif(Hit), Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), Ids=make_set(Id, 10) by Account\n| where Hits > 0\n| extend Finding = strcat(Count, \" resets\"), Detail = \"\", IPAddress = \"\", CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR31 = () {\nlet minDistance = 500;    // km\nlet maxSpeed = 900;       // km/h, about the speed of a plane\nSigninLogs\n| where TimeGenerated > ago(lookback) and ResultType in (\"0\", \"50055\", \"50072\", \"50074\", \"50076\", \"50079\", \"50140\")\n| project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, City=tostring(LocationDetails.city), Latitude=toreal(LocationDetails.geoCoordinates.latitude), Longitude=toreal(LocationDetails.geoCoordinates.longitude), Id\n| where isnotnull(Latitude) and isnotnull(Longitude)\n| sort by Account asc, TimeGenerated asc\n| extend Same = Account == prev(Account) and IPAddress != prev(IPAddress), Km = geo_distance_2points(prev(Longitude), prev(Latitude), Longitude, Latitude) / 1000, Hours = (TimeGenerated - prev(TimeGenerated)) / 1h, Before = strcat(prev(City), \", \", prev(CountryCode)), BeforeAddress = prev(IPAddress)\n| extend Speed = Km / max_of(Hours, 1.0 / 60)\n| where Same and Km > minDistance and Speed > maxSpeed\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, City, Before, BeforeAddress, Km, Hours), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Before, \" -> \", City, \", \", CountryCode), Detail = strcat(tolong(Km), \" km in \", tolong(Hours * 60), \" minutes, changed \", Count, \"x\")\n| extend Evidence = bag_pack(\"PreviousIPAddress\", BeforeAddress, \"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR32 = () {\nlet historyDays = 7d;              // history needed before the time range\nlet enoughHistory = toscalar(SigninLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;\nlet known = SigninLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == \"0\" and isnotempty(Location) | summarize Countries=make_set(Location, 50) by Account=tolower(UserPrincipalName);\nSigninLogs\n| where enoughHistory and TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(Location)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, AppDisplayName), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName), CountryCode=Location\n| join kind=inner known on Account\n| where not(set_has_element(Countries, CountryCode))\n| extend LastSeen = TimeGenerated, Finding = strcat(\"New country \", CountryCode), Detail = strcat(\"Countries before: \", strcat_array(Countries, \", \"), \". Last app \", AppDisplayName)\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR33 = () {\nlet expected = split(replace_string(toupper(expectedCountries), \" \", \"\"), \",\");\nSigninLogs\n| where isnotempty(expectedCountries) and TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(Location) and toupper(Location) !in (expected)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, AppDisplayName), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName), CountryCode=Location\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Signed in from \", CountryCode), Detail = strcat(\"Last app \", AppDisplayName)\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR34 = () {\nunion\n(SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)\n| where isnotempty(Client) and Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"Unknown\")\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat_array(Clients, \", \"), Detail = strcat(\"Apps: \", strcat_array(Apps, \", \"))\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR35 = () {\nunion\n(SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)\n| where Protocol =~ \"deviceCode\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = \"Device code used\", Detail = strcat(\"Apps: \", strcat_array(Apps, \", \"))\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR36 = () {\nunion\n(SigninLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) and ResultType == \"0\" | project TimeGenerated, Account=tolower(UserPrincipalName), Client=ClientAppUsed, Protocol=AuthenticationProtocol, App=AppDisplayName, IPAddress, CountryCode=Location, Id)\n| where Protocol =~ \"ropc\"\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Clients=make_set(Client, 10), Apps=make_set(App, 10), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = \"Password sent by the app (ROPC)\", Detail = strcat(\"Apps: \", strcat_array(Apps, \", \"))\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR37 = () {\nlet minAddresses = 5;\nSigninLogs\n| where TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(IPAddress)\n| summarize Addresses=dcount(IPAddress), List=make_set(IPAddress, 20), Countries=make_set(Location, 10), Records=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, Location) by Account=tolower(UserPrincipalName), Hour=bin(TimeGenerated, 1h)\n| where Addresses >= minAddresses\n| summarize Addresses=max(Addresses), List=make_set(List, 20), Countries=make_set(Countries, 10), Count=sum(Records), FirstSeen=min(FirstSeen), arg_max(TimeGenerated, IPAddress, CountryCode=Location) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(\"Up to \", Addresses, \" IP addresses in one hour\"), Detail = strcat(\"Countries: \", strcat_array(Countries, \", \"))\n| extend Evidence = bag_pack(\"IPAddresses\", List)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR38 = () {\nSigninLogs\n| where TimeGenerated > ago(lookback) and ResultType in (\"0\", \"50055\", \"50072\", \"50074\", \"50076\", \"50079\", \"50140\") and isnotempty(Location)\n| project TimeGenerated, Account=tolower(UserPrincipalName), IPAddress, CountryCode=Location, Id\n| sort by Account asc, TimeGenerated asc\n| extend Same = Account == prev(Account) and TimeGenerated - prev(TimeGenerated) < 1h, Before = prev(CountryCode), BeforeAddress = prev(IPAddress)\n| where Same and Before != CountryCode\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode, Before, BeforeAddress), Ids=make_set(Id, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Before, \" -> \", CountryCode), Detail = strcat(\"Changed \", Count, \"x, previous address \", BeforeAddress)\n| extend Evidence = bag_pack(\"PreviousIPAddress\", BeforeAddress, \"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR41 = () {\nlet criticalRoles = dynamic([\"Global Administrator\", \"Privileged Role Administrator\", \"Privileged Authentication Administrator\", \"Security Administrator\", \"Conditional Access Administrator\", \"Application Administrator\", \"Cloud Application Administrator\", \"Authentication Administrator\", \"User Administrator\", \"Exchange Administrator\", \"SharePoint Administrator\", \"Intune Administrator\", \"Hybrid Identity Administrator\", \"Domain Name Administrator\"]);\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName startswith \"Add\" and OperationName has_any (\"member to role\", \"eligible member\") and not(OperationName has_any (\"requested\", \"denied\", \"canceled\", \"expired\", \"PIM activation\"))\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (summarize RoleProperty=take_anyif(trim('\"', tostring(property.newValue)), tostring(property.displayName) == \"Role.DisplayName\"))\n| summarize RoleProperty=take_anyif(RoleProperty, isnotempty(RoleProperty)), RoleTarget=take_anyif(tostring(target.displayName), tostring(target.type) == \"Role\"), Receiver=take_anyif(iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName)), tostring(target.type) != \"Role\"))\n| extend Role = iff(isnotempty(RoleProperty), RoleProperty, RoleTarget), Receiver = iff(isnotempty(Receiver), Receiver, Target)\n| where Role in (criticalRoles)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, OperationName, By, FromAddress), Ids=make_set(Id, 10) by Account=Receiver, Role\n| extend LastSeen = TimeGenerated, Finding = Role, Detail = strcat(\"Assigned by \", By, \", \", iff(OperationName has \"eligible\", \"eligible in PIM\", \"active role\")), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR42 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has \"outside of PIM\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (summarize RoleProperty=take_anyif(trim('\"', tostring(property.newValue)), tostring(property.displayName) == \"Role.DisplayName\"))\n| summarize RoleProperty=take_anyif(RoleProperty, isnotempty(RoleProperty)), RoleTarget=take_anyif(tostring(target.displayName), tostring(target.type) == \"Role\"), Receiver=take_anyif(iff(isnotempty(target.userPrincipalName), tolower(tostring(target.userPrincipalName)), tostring(target.displayName)), tostring(target.type) != \"Role\"))\n| extend Role = iff(isnotempty(RoleProperty), RoleProperty, RoleTarget), Receiver = iff(isnotempty(Receiver), Receiver, Target)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, By, FromAddress), Ids=make_set(Id, 10) by Account=Receiver, Role\n| extend LastSeen = TimeGenerated, Finding = iff(isempty(Role), \"Permanent role\", Role), Detail = strcat(\"Assigned by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR43 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Update conditional access policy\", \"Delete conditional access policy\", \"Update security defaults\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.oldValue) startswith \"{\"), New=take_anyif(tostring(property.newValue), tostring(property.newValue) startswith \"{\"))\n| extend Before = parse_json(Old), After = parse_json(New)\n| extend Finding = case(\nOperationName == \"Update security defaults\" and tostring(Before.isEnabled) =~ \"true\" and tostring(After.isEnabled) =~ \"false\", \"Security defaults turned off\",\nOperationName startswith \"Delete\" and tostring(Before.state) =~ \"enabled\", \"Enabled policy deleted\",\nOperationName startswith \"Update cond\" and tostring(Before.state) =~ \"enabled\" and tostring(After.state) =~ \"disabled\", \"Policy turned off\",\nOperationName startswith \"Update cond\" and tostring(Before.state) =~ \"enabled\" and tostring(After.state) !~ \"enabled\" and isnotempty(After.state), \"Policy set to report-only\", \"\")\n| where isnotempty(Finding)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding, Target\n| extend Detail = Target, IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR44 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Add unverified domain\", \"Verify domain\", \"Remove verified domain\", \"Set domain authentication\", \"Set federation settings on domain\", \"Add verified domain\", \"Promote domain\", \"Force delete domain\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding=OperationName, Target\n| extend Detail = Target, IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR45 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName has \"cross-tenant\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=By, Finding=OperationName, Target\n| extend Detail = Target, IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR46 = () {\nlet minObjects = 10;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Delete user\", \"Hard Delete user\", \"Delete group\", \"Delete application\", \"Remove service principal\", \"Delete device\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| extend ObjectId = tostring(TargetResources[0].id)\n| summarize Objects=dcount(ObjectId), Kinds=make_set(OperationName, 10), Names=make_set(Target, 50), From=min(TimeGenerated), To=max(TimeGenerated), FromAddress=take_any(FromAddress) by By, Hour=bin(TimeGenerated, 1h)\n| where Objects >= minObjects\n| summarize Count=sum(Objects), Kinds=make_set(Kinds, 10), Names=make_set(Names, 50), FirstSeen=min(From), LastSeen=max(To), FromAddress=take_any(FromAddress) by Account=By\n| extend Finding = strcat(Count, \" objects deleted\"), Detail = strcat_array(Kinds, \", \"), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"Objects\", Names)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR47 = () {\nlet created = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName == \"Add user\"\n| project Created=TimeGenerated, UserId=tostring(TargetResources[0].id), Account=tolower(tostring(TargetResources[0].userPrincipalName)), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), CreatedId=Id;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName == \"Delete user\"\n| project Deleted=TimeGenerated, UserId=tostring(TargetResources[0].id), DeletedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), DeletedId=Id\n| join kind=inner created on UserId\n| where Deleted between (Created .. 1d)\n| summarize arg_max(Deleted, Created, By, DeletedBy, FromAddress, CreatedId, DeletedId) by Account\n| extend LastSeen = Deleted, FirstSeen = Created, Count = long(1), Finding = strcat(\"Existed for \", tolong((Deleted - Created) / 1m), \" minutes\"), Detail = strcat(\"Created by \", By, \", deleted by \", DeletedBy), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"CreatedAuditId\", CreatedId, \"DeletedAuditId\", DeletedId)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR48 = () {\nlet emergency = split(replace_string(tolower(emergencyAccounts), \" \", \"\"), \",\");\nunion\n(SigninLogs | where isnotempty(emergencyAccounts) and TimeGenerated > ago(lookback) and tolower(UserPrincipalName) in (emergency)\n| project TimeGenerated, Account=tolower(UserPrincipalName), Finding=iff(ResultType == \"0\", \"Signed in\", \"Sign-in attempt\"), What=AppDisplayName, IPAddress, CountryCode=Location, Id),\n(AuditLogs | where isnotempty(emergencyAccounts) and TimeGenerated > ago(lookback)\n| extend Target=tolower(tostring(TargetResources[0].userPrincipalName)), By=tolower(tostring(InitiatedBy.user.userPrincipalName))\n| where Target in (emergency) or By in (emergency)\n| project TimeGenerated, Account=iff(Target in (emergency), Target, By), Finding=iff(Target in (emergency), \"Account changed\", \"Made a change\"), What=OperationName, IPAddress=tostring(InitiatedBy.user.ipAddress), CountryCode=\"\", Id)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, CountryCode), Things=make_set(What, 10), Ids=make_set(Id, 10) by Account, Finding\n| extend LastSeen = TimeGenerated, Detail = strcat_array(Things, \", \")\n| extend Evidence = bag_pack(\"RecordIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR49 = () {\nlet newAdmins = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and OperationName startswith \"Add\" and OperationName has \"member to role\" and not(OperationName has_any (\"requested\", \"denied\", \"canceled\", \"expired\"))\n| mv-expand target=TargetResources | where isnotempty(target.userPrincipalName)\n| project Assigned=TimeGenerated, Account=tolower(tostring(target.userPrincipalName)), AssignedBy=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), RoleId=Id;\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName has_any (\"conditional access policy\", \"security defaults\", \"named location\") or OperationName == \"Add user\")\n| project TimeGenerated, Account=tolower(tostring(InitiatedBy.user.userPrincipalName)), OperationName, Target=tostring(TargetResources[0].displayName), FromAddress=tostring(InitiatedBy.user.ipAddress), Id\n| join kind=inner newAdmins on Account\n| where TimeGenerated between (Assigned .. 1d)\n| summarize Count=dcount(Id), FirstSeen=min(Assigned), arg_max(TimeGenerated, AssignedBy, FromAddress), Things=make_set(OperationName, 10), Ids=make_set(Id, 10), RoleIds=make_set(RoleId, 10) by Account\n| extend LastSeen = TimeGenerated, Finding = strcat(Count, \" sensitive changes after a new role\"), Detail = strcat(strcat_array(Things, \", \"), \". Role assigned by \", AssignedBy), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids, \"RoleAuditIds\", RoleIds)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR51 = () {\nlet highImpact = dynamic([\"Mail.Read\", \"Mail.ReadWrite\", \"Mail.Send\", \"MailboxSettings.ReadWrite\", \"Files.Read.All\", \"Files.ReadWrite.All\", \"Sites.Read.All\", \"Sites.ReadWrite.All\", \"Sites.FullControl.All\", \"User.ReadWrite.All\", \"Directory.ReadWrite.All\", \"Directory.AccessAsUser.All\", \"Group.ReadWrite.All\", \"Application.ReadWrite.All\", \"AppRoleAssignment.ReadWrite.All\", \"RoleManagement.ReadWrite.Directory\", \"Policy.ReadWrite.ConditionalAccess\", \"UserAuthenticationMethod.ReadWrite.All\", \"full_access_as_app\", \"Exchange.ManageAsApp\"]);\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Consent to application\", \"Add app role assignment to service principal\", \"Add delegated permission grant\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (\nextend Name=tostring(property.displayName), Value=trim('\"', tostring(property.newValue))\n| summarize Granted=make_set_if(Value, Name in (\"ConsentAction.Permissions\", \"AppRole.Value\", \"DelegatedPermissionGrant.Scope\") and isnotempty(Value)), Receiver=take_anyif(Value, Name == \"ServicePrincipal.DisplayName\"), Admin=take_anyif(Value, Name == \"ConsentContext.IsAdminConsent\"))\n| summarize Granted=make_set(Granted), Receiver=take_anyif(Receiver, isnotempty(Receiver)), Admin=take_anyif(Admin, isnotempty(Admin)))\n| extend App = iff(isnotempty(Receiver), Receiver, Target)\n| extend Text = strcat_array(Granted, \" \")\n| where Text has_any (highImpact)\n| mv-apply Permission = highImpact to typeof(string) on (where Text has Permission | summarize Powerful=make_set(Permission))\n| summarize Count=count(), Permissions=make_set(Powerful, 30), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=App, By\n| extend Finding = strcat_array(Permissions, \", \"), Detail = strcat(\"Granted by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR52 = () {\nAuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName has \"Certificates and secrets management\" or OperationName == \"Add service principal credentials\")\n| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == \"KeyDescription\"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == \"KeyDescription\"))\n| extend Added = set_difference(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", New), coalesce(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", Old), dynamic([])))\n| where array_length(Added) > 0\n| project TimeGenerated, App=tostring(TargetResources[0].displayName), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), Kind=iff(New contains \"X509\", \"Certificate\", \"Secret\"), Added, Id\n| summarize Count=count(), Kinds=make_set(Kind), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Keys=make_set(Added, 10), Ids=make_set(Id, 10) by Account=App, By\n| extend Finding = strcat(strcat_array(Kinds, \" and \"), \" added\"), Detail = strcat(\"By \", By), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"KeyIds\", Keys, \"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR53 = () {\nlet credentials = AuditLogs | where TimeGenerated > ago(lookback) and Result =~ \"success\" and (OperationName has \"Certificates and secrets management\" or OperationName == \"Add service principal credentials\")\n| mv-apply property = TargetResources[0].modifiedProperties on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == \"KeyDescription\"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == \"KeyDescription\"))\n| extend Added = set_difference(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", New), coalesce(extract_all(@\"KeyIdentifier=([0-9a-fA-F-]{36})\", Old), dynamic([])))\n| where array_length(Added) > 0\n| project TimeGenerated, App=tostring(TargetResources[0].displayName), By=iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), FromAddress=tostring(InitiatedBy.user.ipAddress), Kind=iff(New contains \"X509\", \"Certificate\", \"Secret\"), Added, Id;\nlet signins = AADServicePrincipalSignInLogs | where TimeGenerated > ago(30d) and ResultType == \"0\" and isnotempty(IPAddress) | project SignIn=TimeGenerated, App=ServicePrincipalName, IPAddress, CountryCode=Location, SignInId=Id;\nlet known = credentials | join kind=inner signins on App | where SignIn < TimeGenerated | summarize Addresses=make_set(IPAddress, 200) by App, Id;\ncredentials\n| join kind=inner known on App, Id\n| join kind=inner signins on App\n| where SignIn between (TimeGenerated .. 7d) and not(set_has_element(Addresses, IPAddress))\n| summarize Count=dcount(SignInId), FirstSeen=min(TimeGenerated), arg_max(SignIn, IPAddress, CountryCode, By, Kind, SignInId, Id) by Account=App\n| extend LastSeen = SignIn, Finding = strcat(Kind, \" added, then a sign-in from a new address\"), Detail = strcat(\"Added by \", By)\n| extend Evidence = bag_pack(\"SignInId\", SignInId, \"AuditId\", Id)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR54 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Add owner to application\", \"Add owner to service principal\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (summarize AppName=take_anyif(trim('\"', tostring(property.newValue)), tostring(property.displayName) in (\"Application.DisplayName\", \"ServicePrincipal.DisplayName\")))\n| extend AppName = iff(isnotempty(AppName), AppName, tostring(TargetResources[1].displayName))\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=AppName, Owner=Target, By\n| extend Finding = strcat(\"New owner \", Owner), Detail = strcat(\"Added by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR55 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName in (\"Update application\", \"Add application\", \"Update service principal\")\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply property = iff(array_length(TargetResources[0].modifiedProperties) > 0, TargetResources[0].modifiedProperties, dynamic([{}])) on (summarize Old=take_anyif(tostring(property.oldValue), tostring(property.displayName) == \"AppAddress\"), New=take_anyif(tostring(property.newValue), tostring(property.displayName) == \"AppAddress\"))\n| where isnotempty(New)\n| extend Added = set_difference(extract_all(@'\"Address\":\\s*\"([^\"]+)\"', New), coalesce(extract_all(@'\"Address\":\\s*\"([^\"]+)\"', Old), dynamic([])))\n| mv-expand Address = Added to typeof(string)\n| where (Address startswith \"http://\" and not(Address matches regex @\"^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])\")) or Address contains \"*\"\n| summarize Count=count(), Addresses=make_set(Address, 10), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=Target, By\n| extend Finding = strcat_array(Addresses, \", \"), Detail = strcat(\"Added by \", By), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR56 = () {\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| where OperationName == \"Consent to application\"\n| extend By = iff(isnotempty(InitiatedBy.user.userPrincipalName), tolower(tostring(InitiatedBy.user.userPrincipalName)), tostring(InitiatedBy.app.displayName)), Target = iff(isnotempty(TargetResources[0].userPrincipalName), tolower(tostring(TargetResources[0].userPrincipalName)), tostring(TargetResources[0].displayName)), FromAddress = tostring(InitiatedBy.user.ipAddress)\n| mv-apply target = TargetResources on (\nmv-apply property = iff(array_length(target.modifiedProperties) > 0, target.modifiedProperties, dynamic([{}])) on (\nextend Name=tostring(property.displayName), Value=trim('\"', tostring(property.newValue))\n| summarize Granted=make_set_if(Value, Name in (\"ConsentAction.Permissions\", \"AppRole.Value\", \"DelegatedPermissionGrant.Scope\") and isnotempty(Value)), Receiver=take_anyif(Value, Name == \"ServicePrincipal.DisplayName\"), Admin=take_anyif(Value, Name == \"ConsentContext.IsAdminConsent\"))\n| summarize Granted=make_set(Granted), Receiver=take_anyif(Receiver, isnotempty(Receiver)), Admin=take_anyif(Admin, isnotempty(Admin)))\n| extend App = iff(isnotempty(Receiver), Receiver, Target)\n| where Admin =~ \"True\"\n| extend Text = trim(\" \", replace_regex(strcat_array(Granted, \" \"), @\"\\[\\] => \\[\\]; ?\", \"\"))\n| summarize Count=count(), Texts=make_set_if(Text, isnotempty(Text), 5), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), FromAddress=take_any(FromAddress), Ids=make_set(Id, 10) by Account=App, By\n| extend Finding = strcat(\"Consent by \", By), Detail = iff(array_length(Texts) == 0, \"The record lists no new permissions\", substring(strcat_array(Texts, \" \"), 0, 300)), IPAddress = FromAddress, CountryCode = \"\"\n| extend Evidence = bag_pack(\"Permissions\", Texts, \"AuditIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR57 = () {\nlet historyDays = 7d;              // history needed before the time range\nlet enoughHistory = toscalar(AADServicePrincipalSignInLogs | summarize min(TimeGenerated)) < ago(lookback) - historyDays;\nlet known = AADServicePrincipalSignInLogs | where TimeGenerated between (ago(30d) .. ago(lookback)) and ResultType == \"0\" and isnotempty(IPAddress) | summarize Addresses=make_set(IPAddress, 500) by Account=ServicePrincipalName;\nAADServicePrincipalSignInLogs\n| where enoughHistory and TimeGenerated > ago(lookback) and ResultType == \"0\" and isnotempty(IPAddress)\n| summarize Count=count(), FirstSeen=min(TimeGenerated), LastSeen=max(TimeGenerated), CountryCode=take_anyif(Location, isnotempty(Location)), Services=make_set(ResourceDisplayName, 10), Ids=make_set(Id, 10) by Account=ServicePrincipalName, IPAddress\n| join kind=inner known on Account\n| where not(set_has_element(Addresses, IPAddress))\n| extend Finding = strcat(\"New address \", IPAddress), Detail = strcat(\"Used \", array_length(Addresses), \" addresses before. Services: \", strcat_array(Services, \", \"))\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR58 = () {\nAADServicePrincipalSignInLogs\n| where TimeGenerated > ago(lookback) and ResultType in (\"7000215\", \"7000222\", \"700027\")\n| summarize Count=count(), FirstSeen=min(TimeGenerated), arg_max(TimeGenerated, IPAddress, Location, ResultType), Ids=make_set(Id, 10) by Account=ServicePrincipalName\n| where Count >= 3\n| extend LastSeen = TimeGenerated, CountryCode = Location, Finding = case(ResultType == \"7000222\", \"Secret expired\", ResultType == \"7000215\", \"Wrong secret\", \"Wrong or expired certificate\"), Detail = strcat(\"Failed \", Count, \"x, last error \", ResultType)\n| extend Evidence = bag_pack(\"SignInIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR61 = () {\nAADUserRiskEvents\n| where TimeGenerated > ago(lookback)\n| extend Open = RiskState in~ (\"atRisk\", \"confirmedCompromised\")\n| summarize Latest=max(LastUpdatedDateTime), arg_max(TimeGenerated, RiskLevel, UserPrincipalName, IpAddress, Location, ActivityDateTime, RiskEventType), Closed=countif(not(Open)), Level=take_any(RiskLevel) by Id\n| where Closed == 0\n| summarize Count=count(), Types=make_set(RiskEventType, 10), Levels=make_set(RiskLevel, 5), FirstSeen=min(ActivityDateTime), arg_max(ActivityDateTime, IpAddress, Location), Ids=make_set(Id, 10) by Account=tolower(UserPrincipalName)\n| extend LastSeen = ActivityDateTime, Finding = strcat_array(Types, \", \"), Detail = strcat(\"Risk level: \", strcat_array(Levels, \", \")), IPAddress = IpAddress, CountryCode = tostring(Location.countryOrRegion)\n| extend Evidence = bag_pack(\"DetectionIds\", Ids)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR62 = () {\nAADRiskyServicePrincipals\n| where TimeGenerated > ago(lookback)\n| summarize arg_max(TimeGenerated, *) by Id\n| where RiskState in~ (\"atRisk\", \"confirmedCompromised\")\n| extend LastSeen = TimeGenerated, FirstSeen = TimeGenerated, Account = DisplayName, Count = long(1), Finding = RiskState, Detail = strcat(\"Risk level: \", RiskLevel, iff(isempty(RiskDetail), \"\", strcat(\", \", RiskDetail))), IPAddress = \"\", CountryCode = \"\"\n| extend Evidence = bag_pack(\"Id\", Id)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet THR63 = () {\nAADRiskyAgents\n| where TimeGenerated > ago(lookback)\n| summarize arg_max(TimeGenerated, *) by Id\n| where RiskState in~ (\"atRisk\", \"confirmedCompromised\")\n| extend LastSeen = TimeGenerated, FirstSeen = TimeGenerated, Account = AgentDisplayName, Count = long(1), Finding = RiskState, Detail = strcat(\"Risk level: \", RiskLevel, iff(isempty(RiskDetail), \"\", strcat(\", \", RiskDetail))), IPAddress = \"\", CountryCode = \"\"\n| extend Evidence = bag_pack(\"Id\", Id)\n| project LastSeen, Account, Finding, Detail, IPAddress, CountryCode, Count, FirstSeen, Evidence\n};\nlet findings = materialize(union isfuzzy=true\n(THR11() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-11\"),\n(THR12() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-12\"),\n(THR13() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-13\"),\n(THR14() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-14\"),\n(THR15() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-15\"),\n(THR16() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-16\"),\n(THR21() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-21\"),\n(THR22() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-22\"),\n(THR23() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-23\"),\n(THR24() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-24\"),\n(THR25() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-25\"),\n(THR26() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-26\"),\n(THR27() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-27\"),\n(THR28() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-28\"),\n(THR31() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-31\"),\n(THR32() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-32\"),\n(THR33() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-33\"),\n(THR34() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-34\"),\n(THR35() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-35\"),\n(THR36() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-36\"),\n(THR37() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-37\"),\n(THR38() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-38\"),\n(THR41() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-41\"),\n(THR42() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-42\"),\n(THR43() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-43\"),\n(THR44() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-44\"),\n(THR45() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-45\"),\n(THR46() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-46\"),\n(THR47() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-47\"),\n(THR48() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-48\"),\n(THR49() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-49\"),\n(THR51() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-51\"),\n(THR52() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-52\"),\n(THR53() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-53\"),\n(THR54() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-54\"),\n(THR55() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-55\"),\n(THR56() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-56\"),\n(THR57() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-57\"),\n(THR58() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-58\"),\n(THR61() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-61\"),\n(THR62() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-62\"),\n(THR63() | project LastSeen, Account=tostring(Account), Finding=tostring(Finding), Detail=tostring(Detail), IPAddress=tostring(IPAddress), CountryCode=tostring(CountryCode), Count=tolong(Count), FirstSeen, Evidence=todynamic(Evidence), RuleId=\"THR-63\"));\nfindings\n| where (rule == \"all\" or RuleId == rule) and (object == \"all\" or Account =~ object)\n| lookup kind=inner rules on RuleId\n| extend Level = case(Severity == \"Critical\", 1, Severity == \"High\", 2, Severity == \"Medium\", 3, 4)\n| order by Level asc, LastSeen desc\n| project Severity, LastSeen, Rule, Account, Finding, Detail, Country=flag(CountryCode), IPAddress, Count, FirstSeen, WhatToDo, Evidence, RuleId",
+"size": 0,
+"title": "2. Findings, the most severe first. Select one to choose its account.",
+"noDataMessage": "This rule found nothing, or it could not run. See its status in list 1.",
+"timeContext": {
+"durationMs": 2592000000
+},
+"queryType": 0,
+"resourceType": "microsoft.operationalinsights/workspaces",
+"visualization": "table",
+"gridSettings": {
+"formatters": [
+{
+"columnMatch": "^Severity$",
+"formatter": 18,
+"formatOptions": {
+"thresholdsOptions": "icons",
+"thresholdsGrid": [
+{
+"operator": "==",
+"thresholdValue": "Critical",
+"representation": "Sev0",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "High",
+"representation": "Sev1",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Medium",
+"representation": "Sev2",
+"text": "{0}{1}"
+},
+{
+"operator": "==",
+"thresholdValue": "Low",
+"representation": "Sev3",
+"text": "{0}{1}"
+},
+{
+"operator": "Default",
+"representation": "unknown",
+"text": "{0}{1}"
+}
+],
+"customColumnWidthSettings": "13ch"
+}
+},
+{
+"columnMatch": "^LastSeen$",
+"formatter": 6,
+"formatOptions": {
+"customColumnWidthSettings": "19ch"
+}
+},
+{
+"columnMatch": "^Rule$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "38ch"
+}
+},
+{
+"columnMatch": "^Count$",
+"formatter": 4,
+"formatOptions": {
+"min": 0,
+"palette": "blue",
+"customColumnWidthSettings": "14ch"
+}
+},
+{
+"columnMatch": "^FirstSeen$",
+"formatter": 6,
+"formatOptions": {
+"customColumnWidthSettings": "19ch"
+}
+},
+{
+"columnMatch": "^WhatToDo$",
+"formatter": 0,
+"formatOptions": {
+"customColumnWidthSettings": "60ch"
+}
+},
+{
+"columnMatch": "^Evidence$",
+"formatter": 7,
+"formatOptions": {
+"linkTarget": "CellDetails",
+"linkLabel": "Record IDs",
+"linkIsContextBlade": true,
+"customColumnWidthSettings": "14ch"
+}
+},
+{
+"columnMatch": "^RuleId$",
+"formatter": 5
+}
+],
+"filter": true,
+"labelSettings": [
+{
+"columnId": "TimeGenerated",
+"label": "Time"
+},
+{
+"columnId": "IPAddress",
+"label": "IP address"
+},
+{
+"columnId": "IPAddresses",
+"label": "IPs"
+},
+{
+"columnId": "ChangedBy",
+"label": "Changed by"
+},
+{
+"columnId": "FirstSeen",
+"label": "First seen"
+},
+{
+"columnId": "LastSeen",
+"label": "Last seen"
+},
+{
+"columnId": "PlaceSource",
+"label": "Place found from"
+},
+{
+"columnId": "Kind",
+"label": "Source"
+},
+{
+"columnId": "SignIns",
+"label": "Successful sign-ins"
+},
+{
+"columnId": "NeedsStep",
+"label": "Needed a step"
+},
+{
+"columnId": "MfaPasswords",
+"label": "MFA and passwords"
+},
+{
+"columnId": "AuditChanges",
+"label": "Audit changes"
+},
+{
+"columnId": "Latest",
+"label": "Latest event"
+},
+{
+"columnId": "LatestDetail",
+"label": "Latest detail"
+},
+{
+"columnId": "LastAction",
+"label": "Last action"
+},
+{
+"columnId": "Last",
+"label": "Last event"
+},
+{
+"columnId": "More",
+"label": "Everything in the log"
+},
+{
+"columnId": "Accounts",
+"label": "Accounts"
+},
+{
+"columnId": "WhatToDo",
+"label": "What to do"
+},
+{
+"columnId": "Evidence",
+"label": "Evidence"
+},
+{
+"columnId": "LastRecord",
+"label": "Last record"
+},
+{
+"columnId": "HistoryDays",
+"label": "Days of history"
+},
+{
+"columnId": "LogTable",
+"label": "Table"
+},
+{
+"columnId": "Findings",
+"label": "Findings"
+},
+{
+"columnId": "Contains",
+"label": "What it has"
+},
+{
+"columnId": "AppSignIns",
+"label": "App sign-ins"
+},
+{
+"columnId": "WithoutMfa",
+"label": "Without MFA"
+},
+{
+"columnId": "UsersNotMet",
+"label": "Users who did not pass"
+},
+{
+"columnId": "NotMet",
+"label": "Not passed"
+},
+{
+"columnId": "WouldPass",
+"label": "Would pass"
+},
+{
+"columnId": "WouldBlock",
+"label": "Would block"
+},
+{
+"columnId": "WouldAsk",
+"label": "Would ask for a step"
+},
+{
+"columnId": "NotApplied",
+"label": "Did not apply"
+},
+{
+"columnId": "LatestResult",
+"label": "Latest result"
+},
+{
+"columnId": "Rules",
+"label": "Different rules"
+},
+{
+"columnId": "Finding",
+"label": "What was found"
+},
+{
+"columnId": "Meaning",
+"label": "What it means"
+},
+{
+"columnId": "Board",
+"label": "Rules"
+},
+{
+"columnId": "Ran",
+"label": "Rules that ran"
+},
+{
+"columnId": "WhatWasFound",
+"label": "What was found"
+},
+{
+"columnId": "CouldNotRun",
+"label": "Why some could not run"
+},
+{
+"columnId": "Activity",
+"label": "Activity, oldest on the left"
+},
+{
+"columnId": "Story",
+"label": "Story, times in UTC"
+},
+{
+"columnId": "Signals",
+"label": "Kinds of events"
+},
+{
+"columnId": "Reasons",
+"label": "Rules that found it"
+},
+{
+"columnId": "What",
+"label": "What"
+},
+{
+"columnId": "Busiest",
+"label": "Busiest moment"
+},
+{
+"columnId": "Behind",
+"label": "Mostly behind it"
+},
+{
+"columnId": "Together",
+"label": "Also busiest then"
+},
+{
+"columnId": "People",
+"label": "Accounts"
+},
+{
+"columnId": "Check",
+"label": "Protection"
+},
+{
+"columnId": "UsersNot",
+"label": "Users without it"
+},
+{
+"columnId": "Who",
+"label": "Who"
+},
+{
+"columnId": "InPeriod",
+"label": "Seen in the period"
+},
+{
+"columnId": "LastNew",
+"label": "Last new"
+}
+]
+},
+"showExportToExcel": true,
+"noDataMessageStyle": 1
+},
+"name": "findings",
+"styleSettings": {
+"margin": "0",
+"padding": "0"
+},
+"conditionalVisibility": {
+"parameterName": "selectedTab",
+"comparison": "isEqualTo",
+"value": "threats"
+}
+}
+],
+"$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

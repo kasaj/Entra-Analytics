@@ -1,0 +1,33 @@
+// OVR-13: How well are sign-ins protected?
+// Tables: SigninLogs
+// Counts successful interactive sign-ins of users. Trend shows the share in time, a gap keeps the previous value.
+// Strong method counts only sign-ins where the log names the method. Most sign-ins reuse an earlier MFA and do not name it.
+let lookback = 7d;
+let firstRecord = toscalar(union (SigninLogs | summarize T=min(TimeGenerated)), (AuditLogs | summarize T=min(TimeGenerated)) | summarize min(T));
+let start = max_of(ago(lookback), coalesce(firstRecord, ago(lookback)));
+let slot = (now() - start) / 24;
+let checks = datatable(Order:int, Check:string, Meaning:string)[
+    1, "🔑 With MFA", "The sign-in needed MFA, now or earlier in the same session. Aim for 100 %.",
+    2, "🛡️ With a strong method", "Passkey, security key, Windows Hello or certificate. Fake sign-in pages cannot steal these. Counts only sign-ins where the log names the method.",
+    3, "🚦 Checked by Conditional Access", "At least one enabled policy applied and passed. Security defaults do not count here, so 0 % is normal if you use them instead.",
+    4, "💻 From a managed device", "Your organization manages the device or it meets your rules. 0 % is normal if you do not manage devices.",
+    5, "🧱 Without a risky protocol", "No old protocol, device code or password sent by the app. Aim for 100 %."];
+let base = materialize(SigninLogs
+    | where TimeGenerated > ago(2 * lookback) and ResultType == "0"
+    | extend Methods = extract_all(@'"authenticationMethod"\s*:\s*"([^"]+)"', tostring(AuthenticationDetails))
+    | extend Methods = set_difference(coalesce(Methods, dynamic([])), dynamic(["Previously satisfied"]))
+    | extend Strong = tostring(Methods) has_any ("Passkey", "FIDO2", "Windows Hello", "X.509", "Certificate")
+    | project TimeGenerated, Current = TimeGenerated > ago(lookback), User=tolower(UserPrincipalName), Results = pack_array(
+        toint(AuthenticationRequirement == "multiFactorAuthentication"), iff(array_length(Methods) == 0, -1, toint(Strong)), toint(ConditionalAccessStatus == "success"),
+        toint(tostring(DeviceDetail.isManaged) =~ "true" or tostring(DeviceDetail.isCompliant) =~ "true"),
+        toint(ClientAppUsed in ("Browser", "Mobile Apps and Desktop clients", "", "Unknown") and AuthenticationProtocol !in~ ("deviceCode", "ropc")))
+    | mv-expand with_itemindex=Index Good = Results to typeof(int)
+    | where Good >= 0
+    | extend Order = Index + 1);
+checks
+| join kind=leftouter (base | summarize Good1=countif(Current and Good == 1), All=countif(Current), Good0=countif(not(Current) and Good == 1), All0=countif(not(Current)), Users=dcountif(User, Current and Good == 0), Names=make_set_if(User, Current and Good == 0, 5) by Order) on Order
+| join kind=leftouter (base | where Current | make-series Share=avg(Good) default=real(null) on TimeGenerated from start to start + 23.5 * slot step slot by Order | project Order, Trend=series_fill_backward(series_fill_forward(Share))) on Order
+| extend Share = iff(coalesce(All, 0) == 0, real(null), round(100.0 * Good1 / All, 0)), Share0 = iff(coalesce(All0, 0) == 0, real(null), round(100.0 * Good0 / All0, 0))
+| order by Order asc
+| project Check, Share, Trend, Change=case(isnull(Share), "No sign-ins to count", isnull(Share0) or firstRecord > ago(2 * lookback), "No earlier data", Share > Share0, strcat("▲ ", toint(Share - Share0), " points"), Share < Share0, strcat("▼ ", toint(Share0 - Share), " points"), "Same"),
+    SignIns=iff(isnull(Share), "", strcat(Good1, " of ", All)), UsersNot=Users, Who=strcat(strcat_array(Names, ", "), iff(Users > 5, " and more", "")), Meaning

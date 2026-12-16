@@ -74,12 +74,14 @@ What this project monitors, what it does not, and why. Use it to decide what to 
 | Account takeover after a help desk reset | ✅ | THR-23 |
 | Account takeover from a new country | ✅ | THR-24 |
 | App backdoor, misuse of a new role | ✅ | THR-53, THR-49 |
+| Events of one account in order, across logs | ✅ | Overview, [THR-03](../queries/threats/THR-03-accounts-to-review.kql) |
 | Malicious app that reads data in bulk | ❌ | Needs Microsoft Graph activity and a normal volume |
 | Alerts by email or chat | ❌ | A workbook only shows data. Create alert rules in Azure Monitor from the [rules](rules.md). |
 
 ## Limits
 
 - **An empty list is not proof.** Check the status of the rule and whether the log arrives.
+- **Same time is not the same cause.** Stories and the pulse put events next to each other. A person has to decide if they belong together.
 - **Places are approximate.** VPNs, mobile networks and cloud services change them.
 - **Audit records often have the IP address of a Microsoft service**, not of the person.
 - **Personal data.** The workbook shows where people sign in and what they do. Limit who can open the workspace.

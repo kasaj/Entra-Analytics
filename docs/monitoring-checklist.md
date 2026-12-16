@@ -7,15 +7,15 @@ The frequencies are a suggestion. Check more often if you have many users or adm
 ## Every day: Overview tab
 
 1. **Do the logs arrive?** The last list, or [OVR-01](../queries/overview/OVR-01-log-health.kql), should show **OK** for the logs you use. If a log has **No data**, its lists prove nothing. Fix that first.
-2. **What needs attention?** Look at every rule with the status **Found** in the first list, or in [THR-01](../queries/threats/THR-01-rule-status.kql). Start with Critical and High. The list says what the rule means and what to do.
-3. **Who is affected?** Select an account in the second list and open it in Insights.
+2. **Any red or orange square?** Open the rule on the Threats tab, or run [THR-01](../queries/threats/THR-01-rule-status.kql). The list says what the rule means and what to do.
+3. **Who is affected?** Read the story of each account in the list, or run [THR-03](../queries/threats/THR-03-accounts-to-review.kql). Select the account and open it in Insights.
 4. **Any alerts?** Open each alert in [M365-41](../queries/microsoft-365/M365-41-microsoft-365-alerts.kql) **[C]** in the [Microsoft Defender portal](https://security.microsoft.com/alerts).
 
 A finding is a reason to look, not a proof. Write down harmless findings too, so that the next person does not check them again.
 
 ## Every week
 
-Set the time range to 7 days.
+Set the time range to 7 days. On the Overview tab, look at **Pulse** for unusual peaks, at **How well are sign-ins protected?** for a share that drops, and at **What appeared for the first time?**
 
 | Area | Query | Look for | If you find it |
 | --- | --- | --- | --- |

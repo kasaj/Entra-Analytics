@@ -1,0 +1,34 @@
+// OVR-11: Six numbers to start with
+// Tables: SigninLogs, AuditLogs
+// Note compares with the period before, if the log is old enough.
+let lookback = 7d;
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+let firstRecord = toscalar(union (SigninLogs | summarize T=min(TimeGenerated)), (AuditLogs | summarize T=min(TimeGenerated)) | summarize min(T));
+let start = max_of(ago(lookback), coalesce(firstRecord, ago(lookback)));
+let slot = (now() - start) / 24;
+let hasBefore = firstRecord < ago(2 * lookback);
+let signins = materialize(SigninLogs | where TimeGenerated > ago(2 * lookback)
+    | project TimeGenerated, Current = TimeGenerated > ago(lookback), User=UserPrincipalName, Location, Ok = ResultType == "0", Bad = ResultType != "0" and ResultType !in (interruptions), Mfa = AuthenticationRequirement == "multiFactorAuthentication");
+let people = materialize(AuditLogs | where TimeGenerated > ago(2 * lookback) and isnotempty(InitiatedBy.user.userPrincipalName)
+    | project TimeGenerated, Current = TimeGenerated > ago(lookback), User=tolower(tostring(InitiatedBy.user.userPrincipalName)));
+let share = (part:long, whole:long) { iff(whole == 0, real(null), 100.0 * part / whole) };
+let difference = (now_:real, before:real, unit:string) { case(not(hasBefore) or isnull(now_) or isnull(before), "no earlier data", abs(now_ - before) < 0.5, "same as before", strcat(iff(now_ > before, "▲ ", "▼ "), toint(round(abs(now_ - before))), unit, " vs before")) };
+let s = signins | summarize Users=dcountif(User, Ok and Current), Users0=dcountif(User, Ok and not(Current)), Ok1=countif(Ok and Current), Ok0=countif(Ok and not(Current)), Bad1=countif(Bad and Current), Bad0=countif(Bad and not(Current)), Mfa1=countif(Ok and Mfa and Current), Mfa0=countif(Ok and Mfa and not(Current)), Places=dcountif(Location, Ok and Current and isnotempty(Location)), Places0=dcountif(Location, Ok and not(Current) and isnotempty(Location)), Names=make_set_if(Location, Ok and Current and isnotempty(Location), 6), Last=max(TimeGenerated);
+let a = people | summarize Changes=countif(Current), Changes0=countif(not(Current)), Who=dcountif(User, Current);
+let age = toscalar(union (SigninLogs | summarize T=max(TimeGenerated)), (AuditLogs | summarize T=max(TimeGenerated)), (AADNonInteractiveUserSignInLogs | summarize T=max(TimeGenerated)) | summarize now() - max(T));
+let trends = union
+    (signins | where Current and Ok | make-series Trend=dcount(User) default=0 on TimeGenerated from start to start + 23.5 * slot step slot | extend Order=1),
+    (signins | where Current and Ok and Mfa | make-series Trend=count() default=0 on TimeGenerated from start to start + 23.5 * slot step slot | extend Order=2),
+    (signins | where Current and Bad | make-series Trend=count() default=0 on TimeGenerated from start to start + 23.5 * slot step slot | extend Order=3),
+    (people | where Current | make-series Trend=count() default=0 on TimeGenerated from start to start + 23.5 * slot step slot | extend Order=5)
+    | project Order, Trend;
+union
+    (s | project Order=1, Title="👥 Users signed in", Value=tostring(Users), Note=difference(toreal(Users), toreal(Users0), "")),
+    (s | project Order=2, Title="🔑 Sign-ins with MFA", Value=iff(Ok1 == 0, "–", strcat(toint(round(share(Mfa1, Ok1))), " %")), Note=strcat(Ok1 - Mfa1, " without, ", difference(share(Mfa1, Ok1), share(Mfa0, Ok0), " points"))),
+    (s | project Order=3, Title="⛔ Failed sign-ins", Value=tostring(Bad1), Note=strcat(iff(Ok1 + Bad1 == 0, "", strcat(toint(round(share(Bad1, Ok1 + Bad1))), " % of all, ")), difference(toreal(Bad1), toreal(Bad0), ""))),
+    (s | project Order=4, Title="🌍 Countries", Value=tostring(Places), Note=strcat_array(Names, ", ")),
+    (a | project Order=5, Title="✏️ Changes made by people", Value=tostring(Changes), Note=strcat("by ", Who, iff(Who == 1, " person, ", " people, "), difference(toreal(Changes), toreal(Changes0), ""))),
+    (print Order=6, Title="📡 Last log record", Value=case(isnull(age), "–", age < 1h, strcat(toint(age / 1m), " min ago"), age < 2d, strcat(toint(age / 1h), " h ago"), strcat(toint(age / 1d), " d ago")), Note=case(isnull(age), "no logs arrive", age > 24h, "logs may have stopped", strcat("history: ", toint((now() - firstRecord) / 1d), " days")))
+| lookup kind=leftouter trends on Order
+| order by Order asc
+| project Title, Value, Note, Trend, Order
