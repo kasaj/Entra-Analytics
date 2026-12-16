@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entra ID report</title>
+<style>
+:root { color-scheme: light; --page:#f9f9f9; --card:#fff; --ink:#191919; --soft:#666; --line:#e7e7e7; --axis:#c2c2c2; --blue:#257de0; --link:#1b64be; --tint:#eef5fe; --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --bad:#dc3c3d; --none:#e7e7e7 }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#0b0b0b; --card:#191919; --ink:#efefef; --soft:#9c9c9c; --line:#303030; --axis:#474747; --blue:#338ced; --link:#6aabf1; --tint:#16263a; --none:#303030 } }
+* { box-sizing: border-box }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif }
+header, nav, main { max-width:1280px; margin:0 auto; padding:0 20px }
+header { padding-top:20px; display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline }
+h1 { font-size:22px; margin:0 } h2 { font-size:16px; margin:28px 0 4px } h3 { font-size:14px; margin:0 }
+p { margin:4px 0 10px; max-width:90ch } .soft { color:var(--soft) } small { font-size:12px }
+nav { position:sticky; top:0; z-index:3; background:var(--page); display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line); margin-top:12px }
+nav button { border:0; background:none; color:var(--soft); padding:10px 12px; font:inherit; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap }
+nav button[aria-selected=true] { color:var(--ink); border-color:var(--blue); font-weight:600 }
+main { padding-bottom:60px }
+button.link { border:0; background:none; padding:0; font:inherit; color:var(--link); cursor:pointer; text-align:left; overflow-wrap:anywhere } button.link:hover { text-decoration:underline }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0 }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; margin:8px 0 }
+.tile { display:flex; flex-direction:column; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; text-align:left; font:inherit; color:inherit; cursor:pointer } .tile:hover { border-color:var(--blue) }
+.tile b { display:block; font-size:24px; line-height:1.25; font-weight:600 } .tile b.long { font-size:17px; line-height:30px } .tile svg { display:block; width:100%; height:22px; margin-top:auto; padding-top:0 }
+.board { display:flex; flex-wrap:wrap; gap:6px 18px; padding:12px } .board div { display:flex; gap:4px; align-items:center; flex-wrap:wrap } .board span.name { width:100%; color:var(--soft); font-size:12px }
+.sq { min-width:30px; height:24px; border:1px solid transparent; border-radius:4px; font:600 11px/22px system-ui,sans-serif; padding:0 4px; cursor:pointer; background:var(--none); color:var(--ink) }
+.sq.l1,.sq.l2 { background:var(--bad); color:#fff } .sq.l3 { background:var(--serious); color:#0b0b0b } .sq.l4 { background:var(--warn); color:#0b0b0b } .sq.ok { background:none; border-color:var(--good) } .sq.na { background:none; border:1px dashed var(--axis); color:var(--soft) }
+.key { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12px; color:var(--soft); margin:4px 0 } .key i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px }
+.tag { display:inline-block; font-size:12px; white-space:nowrap } .tag::before { content:"●"; margin-right:5px } .tag.l1::before,.tag.l2::before { color:var(--bad) } .tag.l3::before { color:var(--serious) } .tag.l4::before { color:var(--warn) } .tag.ok::before { color:var(--good) } .tag.na::before { content:"○"; color:var(--soft) }
+.scroll { overflow:auto; max-height:560px }
+table { border-collapse:collapse; width:100%; font-size:13px } th,td { text-align:left; padding:5px 10px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; min-width:60px } td.t,td.n,th.n { white-space:nowrap } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums } td.t { font-variant-numeric:tabular-nums } td.w { min-width:170px }
+th { position:sticky; top:0; background:var(--card); border-top:0; box-shadow:0 1px 0 var(--line); white-space:nowrap; z-index:1 } th button { border:0; background:none; font:inherit; font-size:12px; color:var(--soft); padding:0; cursor:pointer }
+details > summary { cursor:pointer; padding:10px 12px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; list-style:none } details > summary::-webkit-details-marker { display:none } details > summary::before { content:"▸"; color:var(--soft) } details[open] > summary::before { content:"▾" }
+.count { font-weight:600; font-variant-numeric:tabular-nums } .id { color:var(--soft); font-size:12px; margin-left:auto } .body { padding:0 12px 10px } .body > p { margin-top:0 }
+.tools { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap } input,select { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--axis); border-radius:6px; background:var(--card); color:var(--ink) } input[type=search] { min-width:260px }
+.more { border:1px solid var(--axis); background:none; color:var(--ink); border-radius:6px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer }
+.marks { display:grid; grid-template-columns:repeat(24,minmax(4px,1fr)); gap:2px; width:100%; min-width:190px } .marks i { height:14px; border-radius:2px; background:var(--none) } .marks .m1 { background:var(--blue); opacity:.45 } .marks .m2 { background:var(--blue) } .marks .m3 { background:var(--serious) } .marks .m4 { background:var(--bad) }
+.story { padding:10px 12px; border-top:1px solid var(--line) } .story:first-child { border-top:0 } .story .top { display:grid; grid-template-columns:minmax(220px,1fr) minmax(200px,420px); gap:4px 20px; align-items:center } .steps { font-size:13px; color:var(--soft); margin-top:4px } .steps b { color:var(--ink); font-weight:400 }
+.bars { display:grid; grid-template-columns:repeat(24,minmax(4px,1fr)); gap:2px; height:34px; align-items:end; border-bottom:1px solid var(--axis); min-width:220px } .bars span { height:100%; display:flex; align-items:end } .bars i { width:100%; background:var(--blue); border-radius:3px 3px 0 0 } .bars.bad i { background:var(--serious) }
+.meter { height:8px; border-radius:4px; background:var(--none); min-width:140px; margin-top:6px } .meter i { display:block; height:100%; border-radius:4px; background:var(--blue) }
+#tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--page); font-size:12px; padding:5px 8px; border-radius:5px; max-width:320px; white-space:pre-line; display:none; z-index:9 }
+.notice { border-left:3px solid var(--warn); padding:6px 12px; background:var(--card); margin:10px 0 }
+@media (max-width:700px) { .story .top { grid-template-columns:1fr } .id { margin-left:0 } input[type=search] { min-width:0; width:100% } }
+@media print { nav, .tools, .more { display:none } .scroll { max-height:none; overflow:visible } }
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><span class="soft" id="about"></span></header>
+<nav role="tablist" id="tabs"></nav>
+<main id="main"></main>
+<div id="tip" role="tooltip"></div>
+<noscript>This report needs JavaScript.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('data').textContent), $ = id => document.getElementById(id);
+const FROM = Date.parse(D.meta.from), UNTIL = Date.parse(D.meta.until), SLOT = (UNTIL - FROM) / 24;
+const LEVEL = { Critical: 1, High: 2, Medium: 3, Low: 4 }, LEVELS = ['', 'Critical', 'High', 'Medium', 'Low'];
+const list = v => v == null ? [] : Array.isArray(v) ? v : [v];
+let utc = false;
+// Everything from the logs goes in as text, never as HTML
+function h(tag, props, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'tip') e.dataset.tip = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v); }
+  for (const c of children.flat(3)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+}
+const pad = n => String(n).padStart(2, '0');
+function time(v, short) {
+  if (!v) return ''; const d = new Date(v); if (isNaN(d)) return String(v);
+  const g = utc ? ['getUTCFullYear', 'getUTCMonth', 'getUTCDate', 'getUTCHours', 'getUTCMinutes', 'getUTCSeconds'] : ['getFullYear', 'getMonth', 'getDate', 'getHours', 'getMinutes', 'getSeconds'], p = g.map(f => d[f]());
+  return short ? `${pad(p[3])}:${pad(p[4])}` : `${p[0]}-${pad(p[1] + 1)}-${pad(p[2])} ${pad(p[3])}:${pad(p[4])}:${pad(p[5])}`;
+}
+const slotText = i => (D.meta.hours > 24 ? time(FROM + i * SLOT).slice(0, 16) + ' – ' + time(FROM + (i + 1) * SLOT).slice(0, 16) : time(FROM + i * SLOT, 1) + ' – ' + time(FROM + (i + 1) * SLOT, 1));
+const number = n => Number(n).toLocaleString('en-US');
+const who = name => name ? h('button', { class: 'link', onclick: e => { e.stopPropagation(); investigate(name); } }, name) : '';
+const state = (text, cls) => h('span', { class: 'tag ' + cls }, text);
+const ruleClass = r => r.status === 'Found' ? 'l' + LEVEL[r.severity] : r.status === 'Nothing found' ? 'ok' : 'na';
+
+// One table for everything: filter, sort, show more
+function table(columns, rows, { search = true, page = 50 } = {}) {
+  let sort = -1, up = true, shown = page, text = '';
+  const body = h('tbody'), info = h('span', { class: 'soft' }), more = h('button', { class: 'more', onclick: () => { shown += 200; draw(); } }, 'Show more');
+  const heads = columns.map((c, i) => h('th', { class: c.type === 'num' ? 'n' : null, 'aria-sort': 'none' }, h('button', { onclick: () => { if (sort === i) up = !up; else { sort = i; up = c.type !== 'num' && c.type !== 'time'; } draw(); } }, c.label)));
+  const cell = (c, v) => {
+    if (c.type === 'time') return h('td', { class: 't' }, time(v));
+    if (c.type === 'num') return h('td', { class: 'n' }, v == null ? '' : number(v));
+    if (c.type === 'account') return h('td', { class: 'w' }, who(v));
+    if (c.type === 'level') return h('td', {}, v ? state(v, 'l3') : '');
+    if (c.type === 'node') return h('td', { class: 'w' }, v.node);
+    const size = String(v ?? '').length; return h('td', { class: size > 24 ? 'w' : size <= 18 ? 't' : null }, v ?? '');
+  };
+  const plain = v => v && v.node ? v.text : String(v ?? '');
+  function draw() {
+    let r = text ? rows.filter(x => x.some(v => plain(v).toLowerCase().includes(text))) : rows;
+    if (sort >= 0) { const num = columns[sort].type === 'num'; r = [...r].sort((a, b) => { const x = a[sort], y = b[sort], d = num ? (x ?? -Infinity) - (y ?? -Infinity) || 0 : plain(x).localeCompare(plain(y)); return up ? d : -d; }); }
+    body.replaceChildren(...r.slice(0, shown).map(x => h('tr', {}, columns.map((c, i) => cell(c, x[i])))));
+    heads.forEach((t, i) => { t.setAttribute('aria-sort', i === sort ? (up ? 'ascending' : 'descending') : 'none'); t.firstChild.textContent = columns[i].label + (i === sort ? (up ? ' ↑' : ' ↓') : ''); });
+    info.textContent = r.length > shown || text ? `${number(Math.min(shown, r.length))} of ${number(r.length)} rows` : ''; more.hidden = r.length <= shown;
+  }
+  draw();
+  return h('div', {}, search && rows.length > 8 ? h('div', { class: 'tools' }, h('input', { type: 'search', placeholder: 'Filter this table', 'aria-label': 'Filter this table', oninput: e => { text = e.target.value.toLowerCase(); shown = page; draw(); } })) : null,
+    h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads)), body)), h('div', { class: 'tools' }, info, more));
+}
+// Closed cards are filled only when somebody opens them
+function fold(id, open, head, fill) {
+  const d = h('details', { class: 'card', id }, h('summary', {}, head)); let done = false;
+  const go = () => { if (d.open && !done) { done = true; d.append(h('div', { class: 'body' }, fill())); } };
+  d.addEventListener('toggle', go); d.open = open; go(); return d;
+}
+function caseCard(c) {
+  const rows = list(c.rows), off = c.state === 'Not available';
+  return fold('case-' + c.id, rows.length > 0 && rows.length <= 300, [h('h3', {}, c.title), off ? state('Not available', 'na') : h('span', { class: 'count' }, number(c.total)), c.state === 'Incomplete' ? state('Incomplete', 'l4') : null, h('span', { class: 'id' }, c.id.replace('*', ''))],
+    () => [h('p', { class: 'soft' }, c.meaning), c.note ? h('p', {}, c.note) : null, c.reason ? h('p', {}, c.reason) : null, rows.length ? table(c.columns, rows) : off ? null : h('p', {}, c.state === 'Incomplete' ? 'No records in the part that could be read.' : 'No records.')]);
+}
+function marks(values) { return h('div', { class: 'marks' }, list(values).map((v, i) => h('i', { class: 'm' + v, tip: `${slotText(i)}\n${['Nothing', 'Sign-in', 'Change', 'Failure or risk', 'Rule matched'][v]}` }))); }
+const key = items => h('div', { class: 'key' }, items.map(([c, t, o]) => h('span', {}, h('i', { style: `background:var(--${c})${o ? ';opacity:.45' : ''}` }), t)));
+
+function overview() {
+  const found = list(D.rules).filter(r => r.status === 'Found'), quiet = D.rules.filter(r => r.status === 'Nothing found').length, rest = D.rules.length - found.length - quiet, out = [];
+  const missing = list(D.sources).filter(s => !['OK', 'Empty'].includes(s.status));
+  if (missing.length) out.push(h('div', { class: 'notice' }, `${missing.length} of ${D.sources.length} logs and settings are missing or incomplete: ${missing.map(s => s.title).join(', ')}. `, h('button', { class: 'link', onclick: () => show('logs') }, 'See why')));
+  const tile = t => { const tr = list(t.trend), top = Math.max(...tr, 1);
+    let spark = null; if (tr.length) { spark = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); spark.setAttribute('viewBox', '0 0 240 22'); spark.setAttribute('preserveAspectRatio', 'none'); spark.setAttribute('aria-hidden', 'true'); tr.forEach((v, i) => { const r = document.createElementNS(spark.namespaceURI, 'rect'), y = v ? Math.max(2, v / top * 22) : 1; for (const [k, x] of Object.entries({ x: i * 10, y: 22 - y, width: 8, height: y, fill: v ? 'var(--blue)' : 'var(--axis)' })) r.setAttribute(k, x); r.dataset.tip = `${slotText(i)}\n${number(v)}`; spark.append(r); }); }
+    return h('button', { class: 'tile', onclick: () => t.go === 'logs' ? show('logs') : openCase(t.go) }, h('span', {}, t.title), h('b', { class: t.value.length > 10 ? 'long' : null }, /^\d+$/.test(t.value) ? number(t.value) : t.value), t.warn ? state(t.note, 'l3') : h('small', { class: 'soft' }, t.note), spark); };
+  const tiles = g => h('div', { class: 'tiles' }, D.tiles.filter(t => t.group === g).map(tile));
+  out.push(h('h2', {}, `Last ${D.meta.hours} hours`), tiles('period'));
+  if (D.tiles.some(t => t.group === 'now')) out.push(h('h2', {}, 'Right now'), tiles('now'));
+
+  out.push(h('h2', {}, 'Detection rules'), h('p', { class: 'soft' }, `${found.length} rules found something, ${quiet} found nothing, ${rest} could not give a full answer. Select a square to see why.`));
+  out.push(h('div', { class: 'card board' }, [...new Set(D.rules.map(r => r.section))].map(s => h('div', {}, h('span', { class: 'name' }, s), D.rules.filter(r => r.section === s).map(r => h('button', { class: 'sq ' + ruleClass(r), tip: `${r.title}\n${r.status === 'Found' ? `${r.severity}, ${r.count} found` : r.status}${r.note ? '\n' + r.note : ''}`, 'aria-label': `${r.title}: ${r.status}`, onclick: () => openRule(r.id) }, r.status === 'Found' ? number(r.count) : r.status === 'Nothing found' ? '✓' : '?'))))));
+  out.push(key([['bad', 'Critical or high'], ['serious', 'Medium'], ['warn', 'Low'], ['good', '✓ Nothing found'], ['none', '? No full answer']]));
+
+  const st = list(D.stories);
+  out.push(h('h2', {}, 'Accounts to look at'), h('p', { class: 'soft' }, 'Accounts with a finding, or with three or more kinds of events. Each strip is the whole period, each step shows what happened, oldest first. Select a name to see all records.'));
+  const story = s => h('div', { class: 'story' }, h('div', { class: 'top' }, h('div', {}, s.level < 9 ? [state(LEVELS[s.level], 'l' + s.level), ' '] : null, who(s.account), s.rules && list(s.rules).length ? h('div', { class: 'soft' }, list(s.rules).join(', ')) : null), marks(s.marks)),
+    h('div', { class: 'steps' }, s.skipped ? `… ${s.skipped} earlier → ` : null, list(s.steps).map((x, i) => [i ? ' → ' : null, time(x.t, D.meta.hours <= 24), ' ', h('b', {}, x.x + (x.n > 1 ? ` (${x.n}×)` : ''))])));
+  if (st.length) { out.push(key([['blue', 'Sign-in', 1], ['blue', 'Change'], ['serious', 'Failure or risk'], ['bad', 'Rule matched']]), h('div', { class: 'card' }, st.slice(0, 15).map(story))); if (st.length > 15) out.push(fold('more-stories', false, [h('h3', {}, `${st.length - 15} more accounts`)], () => st.slice(15).map(story))); }
+  else out.push(h('div', { class: 'card body' }, h('p', { style: 'padding-top:10px;margin:0' }, 'No account stands out.')));
+
+  out.push(h('h2', {}, 'When things happened'), h('p', { class: 'soft' }, 'Every row has its own scale. The account behind the highest bar is named on the right.'),
+    h('div', { class: 'card scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['What', 'Events', 'Accounts', `${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`, 'Behind the highest bar'].map((t, i) => h('th', { class: i === 1 || i === 2 ? 'n' : null }, h('small', { class: 'soft' }, t))))),
+      h('tbody', {}, D.pulse.map(p => { const c = list(p.counts), top = Math.max(...c, 1); return h('tr', {}, h('td', { class: 'w' }, p.lane), h('td', { class: 'n' }, number(p.number)), h('td', { class: 'n' }, number(p.people)), h('td', { style: 'width:45%' }, h('div', { class: 'bars' + (p.bad ? ' bad' : '') }, c.map((v, i) => h('span', { tip: `${slotText(i)}\n${number(v)}` }, v ? h('i', { style: `height:${Math.max(6, v / top * 100)}%` }) : null)))), h('td', { class: 'w' }, p.behind)); })))));
+
+  out.push(h('h2', {}, 'How well sign-ins are protected'), h('p', { class: 'soft' }, 'Successful sign-ins of users in this period.'),
+    h('div', { class: 'card scroll' }, h('table', {}, h('tbody', {}, list(D.protection).map(p => h('tr', {}, h('td', { class: 'w' }, p.check, h('br'), h('small', { class: 'soft' }, p.meaning)), h('td', { class: 'n' }, p.share == null ? '–' : p.share + ' %'), h('td', { style: 'width:30%' }, p.share == null ? h('small', { class: 'soft' }, 'No sign-ins to measure') : [h('div', { class: 'meter', tip: `${number(p.good)} of ${number(p.all)} sign-ins` }, h('i', { style: `width:${p.share}%` })), h('small', { class: 'soft' }, `${number(p.good)} of ${number(p.all)}`)]), h('td', { class: 'w' }, list(p.who).length ? [h('small', { class: 'soft' }, `${number(p.users)} ${p.users === 1 ? 'user' : 'users'} without it: `), list(p.who).map((w, i) => [i ? ', ' : null, who(w)]), p.users > 5 ? ' …' : null] : '')))))));
+  return out;
+}
+function threats() {
+  const rank = r => r.status === 'Found' ? LEVEL[r.severity] : r.status === 'Nothing found' ? 9 : 8;
+  const card = r => fold('rule-' + r.id, r.status === 'Found', [state(r.status === 'Found' ? r.severity : r.status, ruleClass(r)), h('h3', {}, r.title), r.count ? h('span', { class: 'count' }, number(r.count)) : null, h('span', { class: 'id' }, `${r.section} · ${r.id}`)], () => {
+    const f = list(D.findings).filter(x => x.rule === r.id);
+    return [h('p', { class: 'soft' }, r.meaning), h('p', {}, h('strong', {}, 'What to do: '), r.action), r.note ? h('p', {}, r.note) : null,
+      f.length ? table([{ label: 'Last seen', type: 'time' }, { label: 'Account', type: 'account' }, { label: 'Finding' }, { label: 'Detail' }, { label: 'IP address' }, { label: 'Country' }, { label: 'Count', type: 'num' }, { label: 'First seen', type: 'time' }, { label: 'Records', type: 'node' }], f.map(x => [x.last, x.account, x.finding, x.detail, x.ip, x.country, x.count, x.first, { text: list(x.ids).join(' '), node: h('button', { class: 'link', onclick: () => investigate('', list(x.ids)) }, 'Show') }])) : null];
+  });
+  const groups = [['Found', r => r.status === 'Found'], ['No full answer', r => !['Found', 'Nothing found'].includes(r.status)], ['Nothing found', r => r.status === 'Nothing found']];
+  return [h('p', { class: 'soft', style: 'margin-top:16px' }, 'A finding is a reason to ask, not proof of an attack. "Nothing found" is valid only for the time and the logs in this report.'),
+    groups.map(([t, f]) => { const r = D.rules.filter(f).sort((a, b) => rank(a) - rank(b)); return r.length ? [h('h2', {}, `${t} (${r.length})`), r.map(card)] : null; })];
+}
+const look = { account: '', ids: null, source: '', status: '', text: '' };
+function timeline() {
+  const out = h('div'), pick = (label, k, values) => h('select', { 'aria-label': label, onchange: e => { look[k] = e.target.value; draw(); } }, h('option', { value: '' }, label), values.map(v => h('option', { value: v, selected: look[k] === v }, v)));
+  const uniq = i => [...new Set(D.records.map(r => r[i]))].filter(Boolean).sort();
+  const names = [...new Set(D.records.flatMap(r => [r[3], r[8]]).filter(Boolean))].sort();
+  const search = h('input', { type: 'search', list: 'names', value: look.ids ? '' : look.account || look.text, placeholder: 'Account, app, IP address, country or text', 'aria-label': 'Search in all records', oninput: e => { look.account = ''; look.ids = null; look.text = e.target.value; clearTimeout(timeline.wait); timeline.wait = setTimeout(draw, 200); } });
+  function draw() {
+    const a = look.account.toLowerCase(), t = look.text.toLowerCase();
+    const f = r => (!look.ids || look.ids.includes(r[10])) && (!look.source || r[1] === look.source) && (!look.status || r[2] === look.status) && (!a || (r[3] || '').toLowerCase() === a || (r[8] || '').toLowerCase() === a || (r[9] || '').toLowerCase().includes(a)) && (!t || r.some(v => String(v ?? '').toLowerCase().includes(t)));
+    const rows = D.records.filter(f).reverse(), mine = a ? list(D.findings).filter(x => (x.account || '').toLowerCase() === a) : [];
+    out.replaceChildren(...[
+      look.ids ? h('p', {}, rows.length ? 'Records behind one finding. ' : 'The records behind this finding are background sign-ins or technical records, which are not in this list. Find them by ID in the data folder: ' + look.ids.join(', ') + '. ', h('button', { class: 'link', onclick: () => { look.ids = null; draw(); } }, 'Show all records')) : null,
+      mine.length ? h('div', { class: 'card' }, mine.map(x => { const r = D.rules.find(y => y.id === x.rule); return h('div', { class: 'story' }, state(r.severity, ruleClass(r)), ' ', h('button', { class: 'link', onclick: () => openRule(r.id) }, r.title), `: ${x.finding}. ${x.detail}`); })) : null,
+      table([{ label: 'Time', type: 'time' }, { label: 'Log' }, { label: 'Status', type: 'node' }, { label: 'Account', type: 'account' }, { label: 'What' }, { label: 'Result' }, { label: 'Country' }, { label: 'IP address' }, { label: 'Done by', type: 'account' }, { label: 'Detail' }, { label: 'Record ID' }], rows.map(r => [r[0], r[1], { text: r[2], node: state(r[2], r[2] === 'Success' ? 'ok' : r[2] === 'Failed' ? 'l3' : r[2] === 'Check' ? 'l2' : 'na') }, ...r.slice(3)]), { search: false, page: 100 })].filter(Boolean));
+    if (!rows.length && !look.ids) out.append(h('p', {}, 'No records match.'));
+  }
+  draw();
+  return [h('p', { class: 'soft', style: 'margin-top:16px' }, `All events except background sign-ins, newest first.${D.meta.records > D.meta.shown ? ` Shows the last ${number(D.meta.shown)} of ${number(D.meta.records)} records. The older ones are only in the data folder.` : ''}`),
+    h('div', { class: 'tools' }, search, pick('All logs', 'source', uniq(1)), pick('Every status', 'status', uniq(2)), h('button', { class: 'more', onclick: () => { Object.assign(look, { account: '', ids: null, source: '', status: '', text: '' }); show('investigate'); } }, 'Clear'), h('datalist', { id: 'names' }, names.slice(0, 2000).map(n => h('option', { value: n })))), out];
+}
+function logs() {
+  return [h('h2', {}, 'What was read'), h('p', { class: 'soft' }, 'Empty means that the log has no records in this time. Not available means that the report does not know.'),
+    table([{ label: 'Log or setting' }, { label: 'Status', type: 'node' }, { label: 'Records', type: 'num' }, { label: 'Reason' }], list(D.sources).map(s => [s.title, { text: s.status, node: state(s.status, s.status === 'OK' ? 'ok' : s.status === 'Empty' ? 'na' : 'l4') }, s.records, s.reason]), { search: false }),
+    h('h2', {}, 'About this report'), table([{ label: '' }, { label: '' }], [['Organization', D.meta.tenant], ['Tenant ID', D.meta.tenantId], ['Read by', D.meta.account], ['Period', `${time(FROM)} – ${time(UNTIL)}`], ['Earlier days for comparison', String(D.meta.historyDays)]], { search: false }),
+    h('p', {}, 'Microsoft writes some records with a delay, so the last minutes can be incomplete. The report does not read mail, files or Teams. It contains personal data: share it only with people who need it.')];
+}
+const group = tab => () => [h('p', { class: 'soft', style: 'margin-top:16px' }, { users: 'People: passwords, MFA and accounts in this period.', locations: 'Places, networks and devices in this period.', apps: 'Apps, their permissions and secrets in this period.', changes: 'Changes of roles, policies and settings in this period.', now: 'The settings at the time when the report was made, not only the changes.' }[tab]), D.cases.filter(c => c.tab === tab).map(caseCard)];
+const TABS = { overview: ['Overview', overview], threats: ['Threats', threats], users: ['Users', group('users')], locations: ['Locations', group('locations')], apps: ['Apps', group('apps')], changes: ['Changes', group('changes')], now: ['Right now', group('now')], investigate: ['Investigate', timeline], logs: ['Logs', logs] };
+let current = 'overview';
+function show(tab, push = true) {
+  current = tab; if (push) history.pushState({ tab, look: { ...look } }, '', '#' + tab);
+  $('tabs').replaceChildren(...Object.entries(TABS).map(([k, [t]]) => h('button', { role: 'tab', 'aria-selected': String(k === tab), onclick: () => show(k) }, t)), h('button', { style: 'margin-left:auto', onclick: () => { utc = !utc; show(current, false); }, title: 'Switch between local time and UTC' }, utc ? 'Times in UTC' : 'Times: local'));
+  $('main').replaceChildren(...[TABS[tab][1]()].flat(4).filter(Boolean)); $('about').textContent = `${D.meta.tenant && D.meta.tenant !== D.meta.name ? D.meta.tenant + ' · ' : ''}${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`; window.scrollTo(0, 0);
+}
+function jump(id) { const e = $(id); if (e) { e.open = true; e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -56); } }
+function openCase(id) { const c = D.cases.find(x => x.id === id); if (c) { show(c.tab); jump('case-' + id); } }
+function openRule(id) { show('threats'); jump('rule-' + id); }
+function investigate(account, ids = null) { Object.assign(look, { account, ids, source: '', status: '', text: '' }); show('investigate'); }
+addEventListener('popstate', e => { if (e.state) { Object.assign(look, e.state.look); show(e.state.tab, false); } });
+const tip = $('tip'); addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tip.style.display = 'none'; return; } tip.textContent = t.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + 'px'; });
+$('name').textContent = D.meta.name; document.title = `${D.meta.name} – Entra ID report`;
+const start = location.hash.slice(1); show(TABS[start] ? start : 'overview', false); history.replaceState({ tab: current, look: { ...look } }, '');
+</script>
+</body>
+</html>

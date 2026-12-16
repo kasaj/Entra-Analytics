@@ -216,6 +216,11 @@ for folder, title in folders:
         lines.append(f"| THR-11 to 63 | {len(rules)} rules, one file each | See [Rules](../docs/rules.md) |")
 fill_block(root / "queries/README.md", "queries", lines + [""])
 
+# 5. Manual report: the same texts of the rules
+write(root / "manual-report/src/texts.json", json.dumps({
+    "rules": [{"id": rule["RuleId"], "severity": rule["Severity"], "section": rule["Section"], "title": rule["Rule"], "meaning": rule["Meaning"], "action": rule["What to do"], "needs": rule["Needs"]} for rule in rules]},
+    ensure_ascii=False, indent=1) + "\n")
+
 for folder in (template, root / "collector"):
     subprocess.run(["az", "bicep", "build", "-f", str(folder / "main.bicep"), "--outfile", str(folder / "azuredeploy.json")], check=True)
 print(f"Built entra-analytics {version} with {len(rules)} rules")

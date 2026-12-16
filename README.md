@@ -1,6 +1,15 @@
 # Entra analytics
 
-Ready-to-use KQL queries, an Azure Workbook and a log collector for checking Microsoft Entra ID and Microsoft 365 in Log Analytics.
+Ready-to-use tools for checking sign-ins, changes and threats in Microsoft Entra ID and Microsoft 365. Two ways, the same detection rules:
+
+| | [Workbook](templates) | [Manual report](manual-report) |
+| --- | --- | --- |
+| **Best for** | Continuous monitoring | A one-time check, or an organization without Log Analytics |
+| **You need** | Entra ID logs in a Log Analytics workspace | PowerShell 7 and the role Security Reader |
+| **Result** | An interactive workbook in Azure | An HTML file and CSV tables on your computer |
+| **Time covered** | As long as the workspace keeps the logs | The last 24 hours, or up to 30 days |
+| **Current state** (admins, users without MFA, policies) | Partly, with the log collector | Yes |
+| **Files, Teams, email** | Yes, with the log collector | No |
 
 | I want to... | Go to |
 | --- | --- |
@@ -8,12 +17,15 @@ Ready-to-use KQL queries, an Azure Workbook and a log collector for checking Mic
 | See every detection rule | [Rules](docs/rules.md) |
 | Do a daily, weekly or monthly check | [Monitoring checklist](docs/monitoring-checklist.md) |
 | Run a single query | [Queries](queries) |
+| Make a report without Log Analytics | [Manual report](#manual-report) |
 | Deploy the workbook | [Templates](templates) |
 | Add files, Teams, email and user posture | [Log collector](collector) |
 | Check which logs I need | [Required logs](docs/required-logs.md) |
 | See what is covered and what is not | [Coverage](docs/coverage.md) |
 
 ## Quick start
+
+These steps need Log Analytics. Without it, go to [Manual report](#manual-report).
 
 1. **Check your data.** You need Entra ID logs in a Log Analytics workspace. See [Required logs](docs/required-logs.md).
 2. **Try a query.** Open your workspace > **Logs**, paste [USR-41](queries/users/USR-41-new-users-and-groups.kql) and select **Run**. It lists new users and groups, newest first.
@@ -48,7 +60,23 @@ Until you do, the two rules that use them show **Not set up**.
 
 For the Azure CLI and updates, see [Templates](templates/README.md). The [log collector](collector/README.md) is optional and has its own steps.
 
+## Manual report
+
+Reads the logs once through Microsoft Graph and builds a local HTML report. Nothing is installed or changed in the organization, except that an administrator approves read-only permissions once.
+
+```powershell
+cd manual-report
+./New-EntraReport.ps1 -Demo     # made-up data, no sign-in
+./New-EntraReport.ps1           # asks for a name, then you sign in
+```
+
+![Overview of the manual report with made-up data](docs/images/manual-report.png)
+
+Roles, permissions, options and limits are in the [guide](manual-report/README.md).
+
 ## What is monitored
+
+This section describes the workbook. The manual report has its own [list of tabs](manual-report/README.md#what-you-get).
 
 The workbook **Entra Analytics** has seven tabs. Lists filter each other, and buttons open the selected account, place or rule on another tab.
 
@@ -184,6 +212,17 @@ Everything about one user, group or service principal. Select it in the list, or
 
 The lists show what happened in the selected time range, not the full current state.
 
+## What is in this repository
+
+| Folder | Content |
+| --- | --- |
+| [collector](collector) | Optional app in Azure Automation that adds files, Teams, email and user posture |
+| [docs](docs) | Rules, coverage, required logs and the monitoring checklist |
+| [manual-report](manual-report) | PowerShell script for a local HTML report |
+| [queries](queries) | KQL queries, one file per use case. The workbook is built from them. |
+| [scripts](scripts) | `build.py` builds the workbook, its templates and the generated texts |
+| [templates](templates) | The workbook, ready to import or deploy |
+
 ## Test status
 
 | What | Made-up data | Real events |
@@ -192,11 +231,14 @@ The lists show what happened in the selected time range, not the full current st
 | Workbook | Every number matches its records | Every query and every click-through matches, with Entra ID logs only |
 | Queries for Entra ID logs | Passed | Run without errors. Not all events have occurred yet. |
 | Queries marked **[C]** | Passed | Not yet |
+| Manual report | 40 of 42 rules are included. Each one finds its case, with no false finding in the similar harmless cases. | One run in the small test tenant. The findings match the queries for the same 24 hours. |
 | Log collector | Passed | Local dry run of AppCredentials, Users and MfaMethods only |
 
 ## Contributing
 
-Never commit query results, user names, IP addresses, or tenant, subscription or workspace IDs.
+- Change a query in [queries](queries), then run `python3 scripts/build.py`.
+- When you change the logic of a rule, change it in [Rules.ps1](manual-report/src/Rules.ps1) too. The texts of the rules are copied automatically.
+- Never commit query results, user names, IP addresses, or tenant, subscription or workspace IDs.
 
 ## License
 

@@ -1,0 +1,108 @@
+# Signs in and saves the logs and settings. Only reads: every request is a GET.
+
+$script:Scopes = 'AuditLog.Read.All', 'Directory.Read.All', 'Policy.Read.All', 'RoleManagement.Read.Directory', 'IdentityRiskEvent.Read.All', 'IdentityRiskyUser.Read.All'
+
+function Connect-EntraReport {
+    param([string]$TenantId, [switch]$UseDeviceCode, [switch]$UseCurrentConnection)
+    if (-not (Get-Module -ListAvailable Microsoft.Graph.Authentication)) {
+        throw 'The module Microsoft.Graph.Authentication is missing. Install it with: Install-Module Microsoft.Graph.Authentication -Scope CurrentUser'
+    }
+    Import-Module Microsoft.Graph.Authentication
+    if (-not $UseCurrentConnection) {
+        Write-Host 'Sign in with an account that has the role Security Reader.'
+        $options = @{ Scopes = $script:Scopes; ContextScope = 'Process'; NoWelcome = $true }   # Process: the sign-in is not saved on this computer
+        if ($TenantId) { $options.TenantId = $TenantId }
+        if ($UseDeviceCode) { $options.UseDeviceCode = $true }
+        Connect-MgGraph @options
+    }
+    $context = Get-MgContext
+    if (-not $context) { throw 'Not signed in.' }
+    $tenant = $null
+    try { $tenant = (Invoke-MgGraphRequest -Uri 'v1.0/organization?$select=id,displayName' -OutputType PSObject).value[0] } catch { Write-Verbose $_ }
+    Write-Host "Organization: $($tenant.displayName)  Account: $($context.Account)" -ForegroundColor Cyan
+    [ordered]@{ tenantName = "$($tenant.displayName)"; tenantId = "$($tenant.id ?? $context.TenantId)"; account = "$($context.Account)" }
+}
+
+function Get-GraphError($ErrorRecord) {
+    $text = "$($ErrorRecord.ErrorDetails.Message) $($ErrorRecord.Exception.Message)"
+    $code = [int]($ErrorRecord.Exception.Response.StatusCode ?? 0)
+    if ($text -match 'NonPremiumTenant|premium license|not licensed|AadPremiumLicenseRequired') { return 'Needs a license the organization does not have, usually Entra ID P1 or P2' }
+    if ($text -match 'scopes are missing|Insufficient privileges|Authorization_RequestDenied|UnknownError|Authorization failed|AccessDenied' -or $code -in 401, 403) { return 'No access. Check the role of the account and the approved permissions.' }
+    $short = if ($text -match '"message"\s*:\s*"([^"]+)"') { $Matches[1] } else { $ErrorRecord.Exception.Message }
+    return $short.Substring(0, [Math]::Min(200, $short.Length))
+}
+
+function Save-GraphList {
+    # Reads all pages and saves one record per line
+    param([string]$Key, [string]$Title, [string]$Uri, [string]$Folder, [int]$Max, [switch]$Single)
+    $path = Join-Path $Folder 'data' "$Key.jsonl"
+    $writer = [IO.StreamWriter]::new($path, $false, [Text.UTF8Encoding]::new($false))
+    $count = 0; $status = 'OK'; $reason = ''
+    try {
+        $next = $Uri
+        while ($next) {
+            $page = Invoke-MgGraphRequest -Method GET -Uri $next -OutputType Json | ConvertFrom-Json -Depth 100
+            $items = if ($Single) { , $page } else { $page.value }
+            foreach ($item in $items) {
+                if ($count -ge $Max) { $status = 'Cut short'; $reason = "Stopped after $Max records. Use a shorter time or a higher -MaxRecords."; break }
+                $writer.WriteLine(($item | ConvertTo-Json -Depth 100 -Compress)); $count++
+            }
+            if ($status -eq 'Cut short') { break }
+            $next = $page.'@odata.nextLink'
+            Write-Progress -Activity 'Reading from Microsoft Graph' -Status "$Title`: $count"
+        }
+        if ($count -eq 0) { $status = 'Empty' }
+    }
+    catch {
+        $reason = Get-GraphError $_
+        $status = if ($count) { 'Cut short' } else { 'Not available' }
+        Write-Verbose "$Key`: $_"
+    }
+    finally { $writer.Dispose() }
+    $color = switch ($status) { 'OK' { 'Gray' } 'Empty' { 'Gray' } default { 'Yellow' } }
+    Write-Host ('  {0,-34} {1,8}  {2} {3}' -f $Title, $count, $status, $reason) -ForegroundColor $color
+    [ordered]@{ key = $Key; title = $Title; status = $status; records = $count; reason = $reason }
+}
+
+function Export-EntraData {
+    param([string]$Folder, $Run, [string]$Name, [int]$Hours, [int]$HistoryDays, [int]$MaxRecords, [switch]$SkipBackground)
+    $until = [datetime]::UtcNow; $from = $until.AddHours(-$Hours); $first = $from.AddDays(-$HistoryDays)
+    $iso = { param($t) $t.ToString('yyyy-MM-ddTHH:mm:ssZ') }
+    $signIns = { param($type, $start) "beta/auditLogs/signIns?`$top=1000&`$filter=createdDateTime ge $(& $iso $start) and createdDateTime le $(& $iso $until) and signInEventTypes/any(t: t eq '$type')" }
+    $user = 'id,displayName,userPrincipalName,accountEnabled,userType,createdDateTime,lastPasswordChangeDateTime'
+    Write-Host "Reading $Hours hours$(if ($HistoryDays) { " and $HistoryDays earlier days" }):"
+    $sources = [Collections.Generic.List[object]]::new()
+    $save = { param($key, $title, $uri, [switch]$single) $sources.Add((Save-GraphList -Key $key -Title $title -Uri $uri -Folder $Folder -Max $MaxRecords -Single:$single)) }
+    & $save 'signins' 'Sign-ins of users' (& $signIns 'interactiveUser' $first)
+    if ($SkipBackground) { $sources.Add([ordered]@{ key = 'background'; title = 'Background sign-ins'; status = 'Skipped'; records = 0; reason = 'Left out with -SkipBackground' }) }
+    else { & $save 'background' 'Background sign-ins' (& $signIns 'nonInteractiveUser' $from) }
+    & $save 'appsignins' 'Sign-ins of apps' (& $signIns 'servicePrincipal' $first)
+    & $save 'identitysignins' 'Sign-ins of managed identities' (& $signIns 'managedIdentity' $first)
+    & $save 'audits' 'Changes (audit log)' "v1.0/auditLogs/directoryAudits?`$top=999&`$filter=activityDateTime ge $(& $iso $first) and activityDateTime le $(& $iso $until)"
+    & $save 'riskdetections' 'Risks detected by Microsoft' "v1.0/identityProtection/riskDetections?`$filter=detectedDateTime ge $(& $iso $from)"
+    & $save 'riskyusers' 'Risky users' "v1.0/identityProtection/riskyUsers?`$filter=riskState eq 'atRisk' or riskState eq 'confirmedCompromised'"
+    & $save 'users' 'Users' "v1.0/users?`$top=500&`$select=$user,signInActivity"
+    if ($sources[-1].status -eq 'Not available') {   # the last sign-in needs a license, the rest does not
+        $why = $sources[-1].reason; $sources.RemoveAt($sources.Count - 1)
+        & $save 'users' 'Users' "v1.0/users?`$top=999&`$select=$user"
+        $sources[-1].reason = "Without the last sign-in: $why"
+    }
+    & $save 'mfa' 'MFA registration' 'v1.0/reports/authenticationMethods/userRegistrationDetails'
+    & $save 'roledefinitions' 'Admin roles' 'v1.0/roleManagement/directory/roleDefinitions?$select=id,displayName,isPrivileged'
+    & $save 'roles' 'Active admins' 'v1.0/roleManagement/directory/roleAssignments?$expand=principal'
+    & $save 'eligible' 'Eligible admins (PIM)' 'v1.0/roleManagement/directory/roleEligibilityScheduleInstances?$expand=principal'
+    & $save 'policies' 'Conditional Access policies' 'v1.0/identity/conditionalAccess/policies'
+    & $save 'locations' 'Named locations' 'v1.0/identity/conditionalAccess/namedLocations'
+    & $save 'defaults' 'Security defaults' 'v1.0/policies/identitySecurityDefaultsEnforcementPolicy' -single
+    & $save 'authorization' 'Rights of users and guests' 'v1.0/policies/authorizationPolicy' -single
+    & $save 'methods' 'Allowed sign-in methods' 'v1.0/policies/authenticationMethodsPolicy' -single
+    & $save 'domains' 'Domains' 'v1.0/domains'
+    & $save 'applications' 'App registrations' 'v1.0/applications?$top=999&$select=id,appId,displayName,createdDateTime,passwordCredentials,keyCredentials&$expand=owners($select=id,displayName)'
+    & $save 'principals' 'Enterprise apps' 'v1.0/servicePrincipals?$top=999&$select=id,appId,displayName,accountEnabled,servicePrincipalType,appOwnerOrganizationId'
+    & $save 'graphroles' 'Microsoft Graph permissions' "v1.0/servicePrincipals(appId='00000003-0000-0000-c000-000000000000')?`$select=id,appRoles" -single
+    & $save 'appgrants' 'App permissions for Graph' "v1.0/servicePrincipals(appId='00000003-0000-0000-c000-000000000000')/appRoleAssignedTo?`$top=999"
+    & $save 'usergrants' 'Consents' 'v1.0/oauth2PermissionGrants?$top=999'
+    Write-Progress -Activity 'Reading from Microsoft Graph' -Completed
+    $info = [ordered]@{ name = $Name } + $Run + [ordered]@{ from = & $iso $from; until = & $iso $until; first = & $iso $first; hours = $Hours; historyDays = $HistoryDays; sources = $sources }
+    $info | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Folder 'data/run.json') -Encoding utf8
+}

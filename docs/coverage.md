@@ -78,6 +78,20 @@ What this project monitors, what it does not, and why. Use it to decide what to 
 | Malicious app that reads data in bulk | ❌ | Needs Microsoft Graph activity and a normal volume |
 | Alerts by email or chat | ❌ | A workbook only shows data. Create alert rules in Azure Monitor from the [rules](rules.md). |
 
+## Manual report
+
+The [manual report](../manual-report) uses the same rules, except THR-62 and THR-63. It reads the current state directly, so it also shows what the workbook does not have or needs the collector for:
+
+| What | Where |
+| --- | --- |
+| Who is an admin, number of Global Administrators | Right now |
+| Accounts excluded from policies | Right now. Groups are shown by ID. |
+| Users without MFA, unused accounts | Right now |
+| Expiring secrets, number of owners of every app | Right now |
+| What every app is allowed to do | Right now. Application permissions for Microsoft Graph only. |
+
+It does not read files, Teams, email or calls to Microsoft Graph.
+
 ## Limits
 
 - **An empty list is not proof.** Check the status of the rule and whether the log arrives.
