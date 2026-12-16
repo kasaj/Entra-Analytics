@@ -1,27 +1,9 @@
 #!/usr/bin/env python3
-"""Rebuilds both workbook.json files and all azuredeploy.json files.
+"""Rebuilds workbook.json and all azuredeploy.json files.
 Run after any change to queries/, layout.json or a main.bicep file. Requires the Azure CLI with Bicep."""
 import json, pathlib, re, shlex, subprocess
 
 root = pathlib.Path(__file__).resolve().parent.parent
-template = root / "templates/entra-overview"
-bicep = template / "main.bicep"
-version = re.search(r"var version = '([^']+)'", bicep.read_text(encoding="utf-8")).group(1)
-marker = "let lookback = 7d;"
-
-workbook = json.loads((template / "layout.json").read_text(encoding="utf-8"))
-for item in workbook["items"]:
-    if item["type"] == 3:
-        files = list((root / "queries").glob(item["name"] + "-*.kql"))
-        assert len(files) == 1, f"{item['name']}: expected one query file, found {len(files)}"
-        query = files[0].read_text(encoding="utf-8")
-        assert query.count(marker) == 1, f"{files[0].name}: missing '{marker}'"
-        item["content"]["query"] = query.replace(marker, "let lookback = {Lookback};").replace('let user = "";', 'let user = "{User}";')
-    elif "json" in item["content"]:
-        item["content"]["json"] = item["content"]["json"].replace("__VERSION__", version)
-(template / "workbook.json").write_text(
-    json.dumps(workbook, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
 # Entra Analytics: copy the shared parts to the other INSIGHTS queries, then {{ID name=value}} in layout.json becomes the query.
 def query_file(name):
     files = list((root / "queries").glob(name + "-*.kql"))
@@ -57,14 +39,14 @@ def fill_items(items):
         elif item["type"] == 12:
             fill_items(content["items"])
         elif "json" in content:
-            content["json"] = content["json"].replace("__VERSION__", insights_version)
+            content["json"] = content["json"].replace("__VERSION__", version)
 
-insights = root / "templates/entra-analytics"
-insights_version = re.search(r"var version = '([^']+)'", (insights / "main.bicep").read_text(encoding="utf-8")).group(1)
-workbook = json.loads((insights / "layout.json").read_text(encoding="utf-8"))
+template = root / "templates/entra-analytics"
+version = re.search(r"var version = '([^']+)'", (template / "main.bicep").read_text(encoding="utf-8")).group(1)
+workbook = json.loads((template / "layout.json").read_text(encoding="utf-8"))
 fill_items(workbook["items"])
-(insights / "workbook.json").write_text(json.dumps(workbook, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+(template / "workbook.json").write_text(json.dumps(workbook, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-for folder in (template, insights, root / "collector"):
+for folder in (template, root / "collector"):
     subprocess.run(["az", "bicep", "build", "-f", str(folder / "main.bicep"), "--outfile", str(folder / "azuredeploy.json")], check=True)
-print("Built entra-overview", version, "and entra-analytics", insights_version)
+print("Built entra-analytics", version)

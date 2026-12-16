@@ -1,10 +1,10 @@
 # Monitoring checklist
 
-Manual checks for Entra ID and Microsoft 365. Use the [workbook](../templates) or run the linked [queries](../queries) one by one. Queries marked **[C]** need the [log collector](../collector).
+Manual checks for Entra ID and Microsoft 365. Run the linked [queries](../queries) in Log Analytics. The [workbook](../templates) covers many of the same topics and is the quickest way to look into one account. Queries marked **[C]** need the [log collector](../collector).
 
 The frequencies are a suggestion. Check more often if you have many users or admins.
 
-## Every day: Overview tab
+## Every day
 
 1. **Is data arriving?** [OVERVIEW-02](../queries/OVERVIEW-02-data-freshness.kql) should show **OK** for the logs you use. If a log is **Silent** or has **No data**, its checks prove nothing. Fix that first.
 2. **What needs attention?** Read the Attention column in [OVERVIEW-01](../queries/OVERVIEW-01-control-summary.kql):
@@ -19,7 +19,7 @@ The frequencies are a suggestion. Check more often if you have many users or adm
 
 3. **Any alerts?** Open each alert in [ALERT-01](../queries/ALERT-01-microsoft-365-alerts.kql) **[C]** in the [Microsoft Defender portal](https://security.microsoft.com/alerts).
 
-## Every week: one tab at a time
+## Every week
 
 Set the time range to 7 days.
 
@@ -44,7 +44,7 @@ Set the time range to 7 days.
 | Files | [DATA-01](../queries/DATA-01-file-downloads.kql), [DATA-02](../queries/DATA-02-file-deletions.kql) **[C]** | One user far above the others | Check for a sync, a leaving employee or ransomware |
 | Teams | [TEAMS-01](../queries/TEAMS-01-teams-changes.kql) **[C]** | HasGuest = Yes in an internal team, or unknown apps | Confirm with the team owner |
 
-## Every month: Posture tab
+## Every month
 
 | Query | Look for | What to do |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Outside this kit, also check:
 
 Made-up case: [AUTH-02](../queries/AUTH-02-password-spray.kql) shows a possible spray from 203.0.113.10 with one successful sign-in by anna@contoso.com.
 
-1. Open the **Investigate an account** tab and choose `anna@contoso.com`. Without the workbook, set `user` in [USER-01](../queries/USER-01-user-timeline.kql).
+1. Set `user` to `anna@contoso.com` in [USER-01](../queries/USER-01-user-timeline.kql). For sign-ins and Entra changes, you can also use the **Insights** tab of the workbook.
 2. Read the timeline from the first sign-in from that IP:
 
    | Time | Source | Event | Detail |

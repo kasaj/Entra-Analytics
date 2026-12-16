@@ -1,13 +1,13 @@
 # Entra analytics
 
-Ready-to-use KQL queries, two Azure Workbooks and a log collector for checking Microsoft Entra ID and Microsoft 365 in Log Analytics.
+Ready-to-use KQL queries, an Azure Workbook and a log collector for checking Microsoft Entra ID and Microsoft 365 in Log Analytics.
 
 | I want to... | Go to |
 | --- | --- |
 | See what is monitored | [What is monitored](#what-is-monitored) |
 | Do a daily, weekly or monthly check | [Monitoring checklist](docs/monitoring-checklist.md) |
 | Run a single query | [Queries](queries) |
-| Deploy a workbook | [Templates](templates) |
+| Deploy the workbook | [Templates](templates) |
 | Add files, Teams, email and user posture | [Log collector](collector) |
 | Check which logs I need | [Required logs](docs/required-logs.md) |
 | See what else can be monitored | [Scenario catalog](docs/scenario-catalog.md) |
@@ -16,18 +16,15 @@ Ready-to-use KQL queries, two Azure Workbooks and a log collector for checking M
 
 1. **Check your data.** You need Entra ID logs in a Log Analytics workspace. See [Required logs](docs/required-logs.md).
 2. **Try a query.** Open your workspace > **Logs**, paste [ACCOUNT-08](queries/ACCOUNT-08-new-users-and-groups.kql) and select **Run**. It lists new users and groups, newest first.
-3. **Deploy a workbook.** Start with Entra Analytics. The second one is optional. See [what is monitored](#what-is-monitored).
+3. **Deploy the workbook.** See [what is monitored](#what-is-monitored).
 
-   | Workbook | Use it to | Deploy |
-   | --- | --- | --- |
-   | Entra Analytics | See what happened with accounts, changes and places, and investigate one user, group or service principal | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json) |
-   | Entra ID and Microsoft 365 overview (optional) | Work through the [monitoring checklist](docs/monitoring-checklist.md) topic by topic | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-overview%2Fazuredeploy.json) |
+   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
 
-### Deploy a workbook manually
+### Deploy the workbook manually
 
 Use this if you cannot use the button. You only need the Azure portal.
 
-1. Open the workbook file and copy all of its content: [Entra Analytics](templates/entra-analytics/workbook.json), or the optional [Entra ID and Microsoft 365 overview](templates/entra-overview/workbook.json). The **Copy raw file** button on GitHub does this.
+1. Open [workbook.json](templates/entra-analytics/workbook.json) and copy all of its content. The **Copy raw file** button on GitHub does this.
 2. In the Azure portal, open your Log Analytics workspace > **Workbooks** > **New**.
 3. Open the **Advanced Editor** (`</>`).
 4. On the **Gallery Template** tab, replace everything with the content you copied.
@@ -37,11 +34,11 @@ For the Azure CLI and updates, see [Templates](templates/README.md). The [log co
 
 ## What is monitored
 
-**Entra Analytics** is the main workbook. Start with it. **Entra ID and Microsoft 365 overview** is an optional second workbook with one table per check. Use it for the [monitoring checklist](docs/monitoring-checklist.md), and for checks that Entra Analytics does not have, such as users without MFA, inactive accounts and expiring app secrets.
+The workbook **Entra Analytics** has four tabs. Other checks, such as users without MFA, inactive accounts and expiring app secrets, are separate [queries](queries).
 
 **[C]** needs the [log collector](collector). Everything else works with Entra ID logs only.
 
-### Entra Analytics: Identity
+### Identity
 
 What happened with accounts. Select a topic to see its accounts, then the records.
 
@@ -62,7 +59,7 @@ What happened with accounts. Select a topic to see its accounts, then the record
 | ➖ Deleted or disabled | Users or groups that were deleted, and accounts that were disabled. |
 | ✉️ Guest invitations | Invitations sent to guests and invitations accepted. |
 
-### Entra Analytics: Audit
+### Audit
 
 What changed in the organization. Select a topic to see its events, then the records with who made the change.
 
@@ -82,7 +79,7 @@ What changed in the organization. Select a topic to see its events, then the rec
 | 📧 Email **[C]** | Mailbox and mail rule activity in Exchange. |
 | 💬 Teams and other services **[C]** | Activity in Teams and other Microsoft 365 services. |
 
-### Entra Analytics: Locations
+### Locations
 
 Where events came from. Select a place to see its records.
 
@@ -92,7 +89,7 @@ Where events came from. Select a place to see its records.
 | Records of a place | Every event, with **Place found from**. Only sign-ins log a place. Others get it from a sign-in with the same IP address, or from the last sign-in of that person. |
 | Map | The same places on a map, shown on request |
 
-### Entra Analytics: Insights
+### Insights
 
 Everything about one user, group or service principal. Select it in the list, or open it from another tab.
 
@@ -103,18 +100,6 @@ Everything about one user, group or service principal. Select it in the list, or
 | Service principal | Its sign-ins and the services it uses, users who signed in to it, permissions added or removed, secrets and certificates, owners |
 
 The lists show what happened in the selected time range, not the full current state.
-
-### Entra ID and Microsoft 365 overview
-
-| Tab | What it shows |
-| --- | --- |
-| Overview | All checks compared with the previous period, sign-ins over time, whether data still arrives, Microsoft 365 alerts **[C]** |
-| Identity changes | Admin roles, Conditional Access and named locations, tenant settings, app permissions, new apps, new and deleted accounts, guests, groups, licenses, devices |
-| Sign-ins | Failed sign-ins, password spray, several countries or IP addresses in one day, sign-ins without MFA, blocks by policy, MFA and password changes, methods used |
-| Files and Teams **[C]** | File downloads and deletions, external sharing, changes in Teams |
-| Email **[C]** | Inbox rules and forwarding, mailbox access, mail flow rules, message trace |
-| Posture **[C]** | Users without MFA, registered MFA methods, inactive accounts, expiring app secrets and certificates |
-| Investigate an account | Timeline of one user or app |
 
 ## Test status
 

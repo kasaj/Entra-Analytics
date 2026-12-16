@@ -122,5 +122,5 @@ Either nothing matched or the table has no data. Run the check in [Required logs
 ## Add a query
 
 1. Pick an ID from the [scenario catalog](../docs/scenario-catalog.md) and name the file `<ID>-<short-name>.kql`.
-2. Include the line `let lookback = 7d;`. The workbook replaces it with its time range picker.
-3. To show it in the workbook, see [Templates](../templates#add-a-query-to-the-workbook).
+2. Include the line `let lookback = 7d;`. It is the time range.
+3. Add it to the table above. To change the workbook, see [Templates](../templates/README.md#change-the-workbook).
