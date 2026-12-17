@@ -71,7 +71,7 @@ Select any name, app or IP address to open its details at the side: short answer
 ### From time to time
 
 1. Open **Overview**. The first sentence says how many people signed in, how many checks need work and how many cases wait. The [diagram](#the-diagram-on-the-overview) shows who signed in, who changed something and whose settings need work. Look at **All three** first.
-2. Open **Regular checks**. The three boxes at the top show how many checks need a look every day, week and month. Below them, every check that found something has a tile: the number, when it happened and the first names. Red means look first, yellow means look. Checks that found nothing are in one line under the tiles. Select a tile to see the whole list.
+2. Open **Regular checks**. The three boxes at the top show how many checks need a look every day, week and month. Below them, every check that found something has a tile: the number, when it happened and the first names. Red means look first, sand means look. The bars show when it happened. Checks that found nothing are in one line under the tiles. Select a tile to see the whole list.
 3. Once a week and once a month, make a report with more time, for example `-Hours 168`, and go through the other two parts.
 4. Open **Baseline**. Start with **Fix first**. Select a check to see what to do, which attacks it helps against and the related advice from Microsoft.
 
