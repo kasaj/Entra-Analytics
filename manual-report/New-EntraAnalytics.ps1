@@ -1,4 +1,5 @@
 #Requires -Version 7.2
+
 <#
 .SYNOPSIS
 Creates a local HTML report from Microsoft Entra ID logs. No Log Analytics needed.
@@ -8,19 +9,19 @@ You name the report, sign in, and the script reads the logs and settings through
 It only reads. Everything stays in the folder reports/<name>/<date> on this computer.
 
 .EXAMPLE
-./New-EntraReport.ps1
+./New-EntraAnalytics.ps1
 Asks for a name and reports the last 24 hours.
 
 .EXAMPLE
-./New-EntraReport.ps1 -Name Contoso -TenantId contoso.onmicrosoft.com -Hours 24 -HistoryDays 14
+./New-EntraAnalytics.ps1 -Name Contoso -TenantId contoso.onmicrosoft.com -Hours 24 -HistoryDays 14
 Also reads 14 earlier days, so that rules about new countries and new addresses can work.
 
 .EXAMPLE
-./New-EntraReport.ps1 -FromFolder ./reports/Contoso/2026-01-15_093000
+./New-EntraAnalytics.ps1 -FromFolder ./reports/Contoso/2026-01-15_093000
 Builds the report again from saved data, without signing in.
 
 .EXAMPLE
-./New-EntraReport.ps1 -Demo
+./New-EntraAnalytics.ps1 -Demo
 Shows the report with made-up data.
 #>
 [CmdletBinding(DefaultParameterSetName = 'Online')]
@@ -79,7 +80,7 @@ else {
         New-DemoData -Folder $folder
     }
     else {
-        $run = Connect-EntraReport -TenantId $TenantId -ClientId $ClientId -UseDeviceCode:$UseDeviceCode -UseCurrentConnection:$UseCurrentConnection
+        $run = Connect-EntraAnalytics -TenantId $TenantId -ClientId $ClientId -UseDeviceCode:$UseDeviceCode -UseCurrentConnection:$UseCurrentConnection
         try { Export-EntraData -Folder $folder -Run $run -Name $Name -Hours $Hours -HistoryDays $HistoryDays -MaxRecords $MaxRecords -SkipBackground:$SkipBackground }
         finally { if (-not $UseCurrentConnection) { $null = Disconnect-MgGraph -ErrorAction SilentlyContinue } }
     }

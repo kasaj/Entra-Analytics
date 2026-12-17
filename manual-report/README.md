@@ -32,13 +32,13 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 2. Try it with made-up data first. You do not need to sign in:
 
    ```powershell
-   ./New-EntraReport.ps1 -Demo
+   ./New-EntraAnalytics.ps1 -Demo
    ```
 
 3. Make the real report. The 14 earlier days are for trends:
 
    ```powershell
-   ./New-EntraReport.ps1 -HistoryDays 14
+   ./New-EntraAnalytics.ps1 -HistoryDays 14
    ```
 
    Leave out `-HistoryDays` if you need only the last 24 hours quickly.
@@ -260,7 +260,7 @@ The script asks for these six permissions. All of them only read.
 These permissions cover data about the whole organization, so a normal user cannot approve them. An administrator does it once:
 
 1. Sign in with the role **Cloud Application Administrator**, **Application Administrator**, **Privileged Role Administrator** or **Global Administrator**.
-2. Run `./New-EntraReport.ps1`. The sign-in page lists the permissions.
+2. Run `./New-EntraAnalytics.ps1`. The sign-in page lists the permissions.
 3. Check the list, select **Consent on behalf of your organization** and then **Accept**.
 
 After that, people with the role Security Reader can make reports and are not asked again. If the administrator does not select the box, the approval is valid only for the administrator's own account.
@@ -294,7 +294,7 @@ You do this once per organization. For step 4 you need one of the roles listed i
 5. Copy **Application (client) ID** from **Overview** and run:
 
    ```powershell
-   ./New-EntraReport.ps1 -TenantId contoso.onmicrosoft.com -ClientId <application ID>
+   ./New-EntraAnalytics.ps1 -TenantId contoso.onmicrosoft.com -ClientId <application ID>
    ```
 
 The app has no secret, so there is nothing to store or leak. To limit who can use it, open it in **Enterprise applications** > **Properties**, set **Assignment required** to **Yes** and assign the people. For `-UseDeviceCode`, also turn on **Allow public client flows** in **Authentication**.
@@ -318,7 +318,7 @@ Approvals stay in the organization after the report. To review them, open **Ente
 
 | File | What it does |
 | --- | --- |
-| [New-EntraReport.ps1](New-EntraReport.ps1) | Asks for the name and runs the steps below |
+| [New-EntraAnalytics.ps1](New-EntraAnalytics.ps1) | Asks for the name and runs the steps below |
 | [Collect.ps1](src/Collect.ps1) | Signs in and saves the records. Every request only reads. |
 | [Model.ps1](src/Model.ps1) | Turns the records into simple rows |
 | [Rules.ps1](src/Rules.ps1) | The detection rules, the same as in [queries/threats](../queries/threats) |
@@ -346,4 +346,4 @@ The report loads nothing from the internet and sends nothing. The sign-in is not
 | The script **cannot be loaded** or is **not digitally signed** | Read the script, then run `Unblock-File` on the files in this folder |
 | The wrong organization opens | Add `-TenantId` |
 | A check says that the **data was saved before the check existed** | Make a new report. Old data cannot answer it. |
-| An old report has the old design | Run `./New-EntraReport.ps1 -FromFolder reports/<name>/<date>` |
+| An old report has the old design | Run `./New-EntraAnalytics.ps1 -FromFolder reports/<name>/<date>` |

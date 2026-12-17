@@ -14,7 +14,7 @@ function Compare-Permissions([string[]]$Granted, [string[]]$Needed = $script:Sco
     }
 }
 
-function Connect-EntraReport {
+function Connect-EntraAnalytics {
     param([string]$TenantId, [string]$ClientId, [switch]$UseDeviceCode, [switch]$UseCurrentConnection)
     if (-not (Get-Module -ListAvailable Microsoft.Graph.Authentication)) {
         throw 'The module Microsoft.Graph.Authentication is missing. Install it with: Install-Module Microsoft.Graph.Authentication -Scope CurrentUser'

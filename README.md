@@ -88,8 +88,8 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 | 5 | Run the script, type a name for the report and sign in. The report opens in the browser. | Security Reader |
 
 ```powershell
-./New-EntraReport.ps1 -Demo               # step 3: made-up data, no sign-in
-./New-EntraReport.ps1 -HistoryDays 14     # step 5: the last 24 hours, and 14 earlier days to compare with
+./New-EntraAnalytics.ps1 -Demo               # step 3: made-up data, no sign-in
+./New-EntraAnalytics.ps1 -HistoryDays 14     # step 5: the last 24 hours, and 14 earlier days to compare with
 ```
 
 **What the consent means:** you sign in through an app from Microsoft, **Microsoft Graph Command Line Tools**. The administrator allows this app to read logs and settings for the person who is signed in. The app cannot do more than that person's role allows. The approval stays in Entra ID until somebody removes it. You can also [use your own app](manual-report/README.md#use-your-own-app-with-only-these-permissions).
