@@ -130,14 +130,18 @@ reports/<name>/<date>/
   data/         the records from Microsoft Graph
 ```
 
-The search field at the top finds a user, an app or an IP address from any page.
+The search field at the top finds a user, an app or an IP address from any page. Press `/` to go to it. Select a name anywhere to open its details at the side: short answers, findings and the last events. Press `Esc` to close them.
+
+The report is dark on the screen and light on paper.
 
 **Operations**
 
 | Page | What it shows |
 | --- | --- |
-| **Summary** | The state in one sentence, [what to fix](#how-the-checks-work), the main trends and how well sign-ins are protected |
-| **Trends** | 14 numbers compared with earlier days, what was seen for the first time, when people sign in, and when things happened |
+| **Overview** | The state in one sentence, the main numbers, when things happened, what to investigate and what to fix |
+| **What to fix** | [28 checks of settings](#how-the-checks-work) by area, with the next step |
+| **Regular checks** | What to look at every day, week and month, with the answer from this report. Ticks are saved only in your browser. |
+| **Trends** | 14 numbers compared with earlier days, what was seen for the first time and when people sign in |
 | **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
 | **Locations** | Countries, IP addresses, devices and protocols |
 | **Apps** | Permissions, secrets, apps that signed in without a user |
@@ -148,12 +152,19 @@ The search field at the top finds a user, an app or an IP address from any page.
 
 | Page | What it shows |
 | --- | --- |
-| **Cases** | [Connected findings](#how-findings-are-connected), what is still open and what to do |
+| **Start here** | Seven common situations, for example "An account may be stolen", with the steps, matching findings and missing protection |
+| **Cases** | [Connected findings](#how-findings-are-connected), what is still open, what to do, missing protection and the records behind. **Copy summary** makes a text for a ticket. |
+| **Timeline** | All events by account, address or app. Drag in the upper chart to choose a time. |
+| **Connections** | Which address was used by whom, and what they opened or changed. Below it are [records that belong together](#how-records-are-connected). |
 | **Rules** | All [detection rules](../docs/rules.md): what was checked, what was found, what it means and what to do |
 | **Profiles** | Everything about one user, app or IP address |
 | **Records** | All events in one list with filters |
 
-**About the data**, at the top right, shows what was read, what is missing and which permissions the sign-in had.
+![Timeline with made-up data](../docs/images/report-timeline.png)
+
+![Connections with made-up data](../docs/images/report-connections.png)
+
+**About the data** shows what was read, what is missing and which permissions the sign-in had.
 
 ### What a profile shows
 
@@ -169,7 +180,7 @@ The search field at the top finds a user, an app or an IP address from any page.
 
 ### How the checks work
 
-The Summary compares 16 settings with common advice from Microsoft, for example: admins without MFA, old protocols not blocked, app secrets that expire soon, unused accounts. Each check ends as:
+The report compares 28 settings with common advice, for example: admins without MFA, device code sign-in not blocked, app secrets that expire soon, unused accounts. Each check ends as:
 
 | Result | Meaning |
 | --- | --- |
@@ -177,7 +188,11 @@ The Summary compares 16 settings with common advice from Microsoft, for example:
 | Fine | The setting was read and it is in order |
 | Unknown | The setting could not be read completely. It never counts as fine. |
 
-A check reads settings, not intentions. Some exceptions are right, for example an emergency account that a policy leaves out.
+A check reads settings, not intentions. Some exceptions are right, for example an emergency account that a policy leaves out. A check of a policy wants one policy for everybody, or for admin roles. Several smaller policies can give the same protection, and the check does not see it.
+
+Some checks show the number of a related control in the CIS Microsoft 365 Foundations Benchmark 6.0.1, so that you can find more about it. The report covers only a small part of the benchmark and the conditions are not always the same. It is not a CIS audit and does not prove compliance.
+
+**Users can ask an admin for an app** needs a role that can read this setting, for example Global Reader. With only Security Reader it can end as Unknown. Risk checks need Entra ID P2.
 
 ### How trends are compared
 
@@ -196,6 +211,22 @@ The page Cases shows findings that belong together as one case: where it started
 "Possible takeover" means that a suspicious sign-in came first and a sensitive change followed. It is a reason to ask, not proof.
 
 The marks compare the case with the settings when the report was made: **!** is still open, **✓** is already fixed. No mark means that the report could not check it.
+
+**Missing protection** lists the checks that need work and make such a finding easier. It does not mean that they were the cause.
+
+### How records are connected
+
+**What belongs together** shows simple facts, also when no rule found anything:
+
+| Fact | When it appears |
+| --- | --- |
+| One address tried many accounts | Failed sign-ins of at least three accounts from one address |
+| Failed first, then signed in | At least two failures, then a success of the same account from the same address |
+| New address, then changes | The first sign-in from an address and a change from it within 2 hours. Needs `-HistoryDays`. |
+| One account, more countries | Sign-ins from at least two countries |
+| An app and a person share an address | An app works on its own from an address where also a person signed in |
+
+They are a place to start. A shared office address or a VPN often explains them.
 
 IDs such as `USR-23` match the files in [queries](../queries).
 

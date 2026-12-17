@@ -133,7 +133,7 @@ function Import-EntraData {
     $allChanges = @(Read-Records $Folder 'audits' | ForEach-Object { ConvertTo-Change $_ } | Sort-Object T)
     $m.Changes = @($allChanges | Where-Object T -ge $from); $m.ChangesBefore = @($allChanges | Where-Object T -lt $from)
     $m.Risks = @(Read-Records $Folder 'riskdetections')
-    foreach ($key in 'riskyusers', 'users', 'mfa', 'roledefinitions', 'roles', 'eligible', 'policies', 'locations', 'defaults', 'authorization', 'methods', 'domains', 'applications', 'principals', 'graphroles', 'appgrants', 'usergrants') { $m[$key] = @(Read-Records $Folder $key) }
+    foreach ($key in 'riskyusers', 'users', 'mfa', 'roledefinitions', 'roles', 'eligible', 'policies', 'locations', 'defaults', 'authorization', 'methods', 'consentrequests', 'deviceregistration', 'groupsettings', 'domains', 'applications', 'principals', 'graphroles', 'appgrants', 'usergrants') { $m[$key] = @(Read-Records $Folder $key) }
 
     # Every event has one or more views, the same as in the workbook
     $events = [Collections.Generic.List[object]]::new()

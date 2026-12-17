@@ -6,60 +6,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entra ID report</title>
 <style>
-:root { color-scheme: light; --page:#f9f9f9; --card:#fff; --ink:#191919; --soft:#666; --line:#e7e7e7; --axis:#c2c2c2; --blue:#257de0; --link:#1b64be; --tint:#eef5fe; --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --bad:#dc3c3d; --none:#e7e7e7; --inv:#6d4bd0 }
-@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#0b0b0b; --card:#191919; --ink:#efefef; --soft:#9c9c9c; --line:#303030; --axis:#474747; --blue:#338ced; --link:#6aabf1; --tint:#16263a; --none:#303030; --inv:#a78bf6 } }
-* { box-sizing: border-box } [hidden] { display:none !important }
-body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif }
-header, nav, main { max-width:1440px; margin:0 auto; padding:0 20px }
-header { padding-top:20px; display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline }
-h1 { font-size:22px; margin:0 } h2 { font-size:16px; margin:28px 0 4px } h3 { font-size:14px; margin:0 }
-p { margin:4px 0 10px; max-width:90ch } .soft { color:var(--soft) } small { font-size:12px }
-header { align-items:center; padding-bottom:12px } header .grow { flex:1 } header .small { border:0; background:none; font:inherit; font-size:13px; color:var(--link); cursor:pointer; padding:4px 0 }
-.modes { max-width:1440px; margin:0 auto; padding:0 20px; display:grid; grid-template-columns:1fr 1fr; gap:10px }
-.modes button { text-align:left; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; cursor:pointer; border-top:3px solid var(--line) } .modes button:hover { border-color:var(--axis) }
-.modes b { font-size:17px; font-weight:600; margin-right:10px } .modes small { display:block; color:var(--soft); font-size:13px } .modes .n { font-size:13px; white-space:nowrap }
-.modes [aria-pressed=true].ops { border-top-color:var(--blue) } .modes [aria-pressed=true].inv { border-top-color:var(--inv) } .modes [aria-pressed=false] { background:none } .modes [aria-pressed=false] b { color:var(--soft) }
-nav { position:sticky; top:0; z-index:3; background:var(--page); display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--line); margin-top:8px }
-nav button { border:0; background:none; color:var(--soft); padding:10px 12px; font:inherit; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap }
-nav button[aria-selected=true] { color:var(--ink); border-color:var(--blue); font-weight:600 } nav.inv button[aria-selected=true] { border-color:var(--inv) }
-.lead { font-size:19px; line-height:1.5; margin:22px 0 6px; max-width:70ch } .lead button.link { font-weight:600 }
-.check { display:grid; grid-template-columns:92px 1fr auto; gap:2px 14px; padding:10px 14px; border-top:1px solid var(--line) } .check:first-child { border-top:0 } .check p { margin:2px 0; font-size:13px } .check .more { align-self:center }
-.trends { display:grid; grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); gap:10px; margin:8px 0 } .trend { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; text-align:left; font:inherit; color:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:stretch } .trend:hover { border-color:var(--blue) } .trend b { font-size:24px; line-height:1.3; font-weight:600 } .trend small { color:var(--soft) } .trend small strong { color:var(--ink); font-weight:600 } .trend .spark { margin-top:auto; padding-top:8px }
-.spark { display:flex; align-items:end; gap:2px; height:44px } .spark span { flex:1; height:100%; display:flex; align-items:end } .spark i { width:100%; border-radius:3px 3px 0 0; background:var(--axis) } .spark i.on { background:var(--blue) } .spark i.no { height:0; border-bottom:2px dotted var(--axis); border-radius:0 }
-.heat { display:grid; grid-template-columns:34px repeat(24,minmax(8px,1fr)); gap:2px; font-size:11px; color:var(--soft); max-width:640px } .heat i { display:block; height:15px; border-radius:2px; background:var(--none) } .heat i.on { background:var(--blue) }
-.split { display:grid; grid-template-columns:1fr 1fr; gap:8px } .split > .card { margin:0; padding:12px 14px } dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:6px 0 0; font-size:13px } dt { color:var(--soft) } dd { margin:0; overflow-wrap:anywhere }
-.who { display:flex; gap:6px 14px; align-items:center; flex-wrap:wrap; margin:20px 0 4px } .who h2 { margin:0; font-size:21px; overflow-wrap:anywhere } .flow { margin:6px 0 0; padding:0; list-style:none; font-size:13px; max-height:420px; overflow:auto } .flow li { display:grid; grid-template-columns:14px 92px 1fr; gap:6px; padding:3px 0 } .flow li::before { content:"●"; color:var(--axis); font-size:10px; line-height:19px } .flow li.bad::before { color:var(--serious) } .flow li.change::before { color:var(--blue) } .flow time { color:var(--soft); font-variant-numeric:tabular-nums } .key { display:inline-flex; gap:5px; align-items:center; margin-right:14px } .key i { width:10px; height:10px; border-radius:2px; background:var(--axis) } .key i.on { background:var(--blue) }
-main { padding-bottom:60px }
+:root { color-scheme: dark; --page:#0e1116; --card:#161a20; --up:#1d222a; --ink:#e7ebf1; --soft:#9aa5b4; --line:#272e38; --axis:#3d4653; --blue:#3987e5; --link:#7db4f5; --tint:#1b2532; --good:#2fb457; --warn:#fab219; --serious:#ec835a; --bad:#f0605f; --none:#2b323d; --change:#9085e9; --failed:#d95926; --rail:212px }
+* { box-sizing:border-box } [hidden] { display:none !important }
+body { margin:0; background:var(--page); color:var(--ink); font:13.5px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif }
+h1 { font-size:15px; margin:0; overflow-wrap:anywhere } h2 { font-size:15px; margin:26px 0 4px } h3 { font-size:13.5px; margin:0; font-weight:600 }
+p { margin:4px 0 10px; max-width:95ch } .soft { color:var(--soft) } small { font-size:12px } .grow { flex:1 }
+/* Frame: rail, top bar, page, side panel */
+#rail { position:fixed; inset:0 auto 0 0; width:var(--rail); background:var(--card); border-right:1px solid var(--line); padding:14px 10px; overflow-y:auto; display:flex; flex-direction:column; z-index:5 }
+#rail .org { padding:0 8px 12px } #rail .org small { display:block; color:var(--soft) } #rail h4 { margin:14px 8px 4px; font-size:11.5px; font-weight:600; color:var(--soft) }
+#rail button { display:flex; width:100%; gap:8px; align-items:center; border:0; background:none; color:var(--ink); font:inherit; text-align:left; padding:5px 8px; border-radius:6px; cursor:pointer } #rail button:hover { background:var(--up) } #rail button[aria-current] { background:var(--tint); font-weight:600; box-shadow:inset 2px 0 0 var(--blue) }
+#rail .n { margin-left:auto; font-size:11.5px; color:var(--soft); font-variant-numeric:tabular-nums } #rail .n.hot { color:var(--bad); font-weight:600 }
+#top { position:sticky; top:0; z-index:4; margin-left:var(--rail); background:var(--page); border-bottom:1px solid var(--line); padding:8px 24px; display:flex; gap:14px; align-items:center } #top h1 { font-size:16px } #find { width:min(380px,40vw) }
+main { margin-left:var(--rail); padding:0 24px 60px; max-width:1560px } .lead { font-size:17px; line-height:1.5; margin:18px 0 8px; max-width:85ch } .lead button.link { font-weight:600 }
+#peek { position:fixed; inset:0 0 0 auto; width:min(440px,100vw); background:var(--card); border-left:1px solid var(--axis); box-shadow:-18px 0 40px #0008; z-index:8; overflow-y:auto; padding:14px 18px 30px } #peek h2 { margin:0; font-size:17px; overflow-wrap:anywhere } #peek h3 { margin:18px 0 4px } #peek .bar { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 } #peek .close { float:right; margin-left:8px }
 button.link { border:0; background:none; padding:0; font:inherit; color:var(--link); cursor:pointer; text-align:left; overflow-wrap:anywhere } button.link:hover { text-decoration:underline }
-button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
-.card { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0 }
-.tag { display:inline-block; font-size:12px; white-space:nowrap } .tag::before { content:"●"; margin-right:5px } .tag.l1::before,.tag.l2::before { color:var(--bad) } .tag.l3::before { color:var(--serious) } .tag.l4::before { color:var(--warn) } .tag.ok::before { color:var(--good) } .tag.na::before { content:"○"; color:var(--soft) }
-.scroll { overflow:auto; max-height:560px }
-table { border-collapse:collapse; width:100%; font-size:12px; line-height:1.35 } tbody tr:hover { background:var(--tint) } th.s { width:1% } th,td { text-align:left; padding:3px 8px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; min-width:44px } td.t,td.n,th.n { white-space:nowrap } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums } td.t { font-variant-numeric:tabular-nums } td.w { min-width:150px }
-th { position:sticky; top:0; background:var(--card); border-top:0; box-shadow:0 1px 0 var(--line); white-space:nowrap; z-index:1 } th button { border:0; background:none; font:inherit; font-size:11px; color:var(--soft); padding:0; cursor:pointer } table .tag, table small { font-size:inherit }
-details > summary { cursor:pointer; padding:10px 12px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; list-style:none } details > summary::-webkit-details-marker { display:none } details > summary::before { content:"▸"; color:var(--soft) } details[open] > summary::before { content:"▾" }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--blue); outline-offset:1px }
+input,select { font:inherit; font-size:13px; padding:5px 9px; border:1px solid var(--axis); border-radius:6px; background:var(--up); color:var(--ink) } input[type=search] { min-width:240px } input[type=checkbox] { accent-color:var(--blue); width:15px; height:15px; margin:0 }
+.more { border:1px solid var(--axis); background:var(--up); color:var(--ink); border-radius:6px; padding:3px 10px; font:inherit; font-size:12.5px; cursor:pointer; white-space:nowrap } .more:hover { border-color:var(--blue) } .more[aria-pressed=true] { background:var(--tint); border-color:var(--blue); font-weight:600 }
+.tools { display:flex; gap:6px; align-items:center; margin:8px 0; flex-wrap:wrap } .card > div > .tools { margin:8px 12px }
+.card { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0 } .pad { padding:12px 14px } .cols { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:12px; align-items:start } .cols.even { grid-template-columns:repeat(2,minmax(0,1fr)) } .cols > * > h2:first-child { margin-top:14px }
+.headline { display:flex; align-items:baseline; gap:10px } .headline .link { margin-left:auto; font-size:12.5px }
+.tag { display:inline-block; font-size:12px; white-space:nowrap } .tag::before { content:"●"; margin-right:5px } .tag.l1::before,.tag.l2::before { color:var(--bad) } .tag.l3::before { color:var(--serious) } .tag.l4::before { color:var(--warn) } .tag.ok::before { content:"✓"; color:var(--good) } .tag.na::before { content:"○"; color:var(--soft) }
+/* Tables and folds */
+.scroll { overflow:auto; max-height:560px } table { border-collapse:collapse; width:100%; font-size:12px; line-height:1.35 } tbody tr:hover { background:var(--tint) } th.s { width:1% } th,td { text-align:left; padding:3px 8px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; min-width:44px } td.t,td.n,th.n { white-space:nowrap } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums } td.t { font-variant-numeric:tabular-nums } td.w { min-width:150px }
+th { position:sticky; top:0; background:var(--card); border-top:0; box-shadow:0 1px 0 var(--line); white-space:nowrap; z-index:1 } th button { border:0; background:none; font:inherit; font-size:11.5px; color:var(--soft); padding:0; cursor:pointer } table .tag, table small { font-size:inherit }
+details > summary { cursor:pointer; padding:9px 12px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; list-style:none } details > summary::-webkit-details-marker { display:none } details > summary::before { content:"▸"; color:var(--soft) } details[open] > summary::before { content:"▾" } details > summary:hover { background:var(--up) }
 .count { font-weight:600; font-variant-numeric:tabular-nums } .id { color:var(--soft); font-size:12px; margin-left:auto } .body { padding:0 12px 10px } .body > p { margin-top:0 }
-.tools { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap } input,select { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--axis); border-radius:6px; background:var(--card); color:var(--ink) } input[type=search] { min-width:260px }
-.card > div > .tools { margin:8px 12px } .more { border:1px solid var(--axis); background:none; color:var(--ink); border-radius:6px; padding:4px 10px; font:inherit; font-size:13px; cursor:pointer }
-.case { scroll-margin-top:56px } .alert { border-left:4px solid var(--warn) } .alert.a1,.alert.a2 { border-left-color:var(--bad) } .alert.a3 { border-left-color:var(--serious) } .alert .head { display:flex; gap:6px 16px; align-items:baseline; flex-wrap:wrap; padding:12px 14px 0 } .title { font-size:16px; overflow-wrap:anywhere } .path { padding:4px 14px 0; font-size:13px } .path b { font-weight:400; color:var(--soft) }
-.now { font-size:12px; color:var(--soft) } .now.open { color:var(--ink) } .now.open b { color:var(--bad) } .now.done b { color:var(--good) }
-.chain { padding:12px 14px; overflow-x:auto } .link-row { display:flex; align-items:center } .node { flex:0 0 auto; width:230px; border:1px solid var(--axis); border-radius:8px; padding:7px 10px; font-size:13px; margin:4px 0; background:var(--page); overflow-wrap:anywhere } .node.open { border-color:var(--bad) } .node .type { font-size:11px; color:var(--soft) } .node .how { font-size:12px; color:var(--soft) } .node .how b { color:var(--ink); font-weight:600 }
+.rows > details { border-top:1px solid var(--line) } .rows > details:first-child { border-top:0 } .rows summary { flex-wrap:nowrap } .rows summary > div { flex:1; min-width:0 } .rows summary .tag { flex:0 0 78px } .rows .body { padding-left:120px }
+dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:6px 0 0; font-size:13px } dt { color:var(--soft) } dd { margin:0; overflow-wrap:anywhere } .notice { border:1px solid var(--line); border-radius:8px; padding:7px 12px; background:var(--card); margin:12px 0 } .notice::before { content:"!"; color:var(--warn); font-weight:700; margin-right:8px }
+/* Trends and small charts */
+.trends { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; margin:8px 0 } .trend { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; text-align:left; font:inherit; color:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:stretch } .trend:hover { border-color:var(--blue) } .trend b { font-size:22px; line-height:1.3; font-weight:600 } .trend small { color:var(--soft) } .trend small strong { color:var(--ink); font-weight:600 } .trend .spark { margin-top:auto; padding-top:8px }
+.six .trends { grid-template-columns:repeat(auto-fit,minmax(165px,1fr)) }
+.spark { display:flex; align-items:end; gap:2px; height:38px } .spark span { flex:1; height:100%; display:flex; align-items:end } .spark i { width:100%; border-radius:2px 2px 0 0; background:var(--axis) } .spark i.on { background:var(--blue) } .spark i.no { height:0; border-bottom:2px dotted var(--axis); border-radius:0 }
+.heat { display:grid; grid-template-columns:34px repeat(24,minmax(6px,1fr)); gap:2px; font-size:11px; color:var(--soft); max-width:640px } .heat i { display:block; height:15px; border-radius:2px; background:var(--none) } .heat i.on { background:var(--blue) }
+.key { display:inline-flex; gap:5px; align-items:center; margin-right:14px; font-size:12px; color:var(--soft) } .key i { width:10px; height:10px; border-radius:2px; background:var(--axis) } .key i.on,.key i.ok { background:var(--blue) } .key i.failed { background:var(--failed) } .key i.change { background:var(--change) } .key i.risk,.key i.flag { background:none; border:2px solid var(--bad); border-radius:50% }
+.bars { display:grid; grid-template-columns:repeat(24,minmax(4px,1fr)); gap:2px; height:26px; align-items:end; border-bottom:1px solid var(--axis); min-width:220px } .bars button { height:100%; display:flex; align-items:end; border:0; background:none; padding:0; cursor:pointer } .bars button:hover { background:var(--up) } .bars i { width:100%; background:var(--blue); border-radius:2px 2px 0 0 } .bars.bad i { background:var(--failed) }
+.meter { height:6px; border-radius:3px; background:var(--none); min-width:90px; overflow:hidden } .meter i { display:block; height:100%; border-radius:3px; background:var(--blue) } .mline { display:grid; grid-template-columns:minmax(0,1fr) 110px auto; gap:4px 12px; align-items:center; padding:6px 0; border-top:1px solid var(--line) } .mline:first-child { border-top:0 } .mline .n { font-variant-numeric:tabular-nums; text-align:right; min-width:52px }
+/* Questions with answers */
+.ask { list-style:none; margin:0; padding:0 } .ask li { display:grid; grid-template-columns:16px minmax(0,1fr) auto; gap:2px 8px; padding:7px 0; border-top:1px solid var(--line) } .ask li:first-child { border-top:0 } .ask li::before { content:"○"; color:var(--soft) } .ask li.bad::before { content:"●"; color:var(--bad) } .ask li.warn::before { content:"●"; color:var(--warn) } .ask li.ok::before { content:"✓"; color:var(--good) } .ask .a { grid-column:2; color:var(--soft); font-size:13px } .ask .more, .ask .link.go { grid-column:3; grid-row:1; align-self:start }
+.routine { display:grid; grid-template-columns:18px minmax(170px,1fr) minmax(200px,1.5fr) auto; gap:4px 12px; align-items:center; padding:8px 14px; border-top:1px solid var(--line) } .routine:first-child { border-top:0 } .routine.seen h3 { color:var(--soft); text-decoration:line-through }
+/* Timeline */
+.strip { position:relative; display:flex; align-items:end; gap:1px; height:54px; margin:6px 0 2px 230px; border-bottom:1px solid var(--axis); cursor:crosshair; touch-action:none } .strip i { flex:1; background:var(--axis); min-height:0; pointer-events:none } .strip u { position:absolute; top:0; bottom:0; background:#3987e533; border:solid var(--blue); border-width:0 1px; pointer-events:none } .ticks { position:relative; height:17px; margin-left:230px; font-size:11px; color:var(--soft) } .ticks span { position:absolute; white-space:nowrap } .ticks span:not(:first-child) { transform:translateX(-50%) }
+.lane { display:grid; grid-template-columns:222px 1fr; gap:8px; align-items:center; border-top:1px solid var(--line); min-height:26px } .lane .name { display:flex; gap:6px; min-width:0; font-size:12.5px } .lane .name .link { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .lane .name small { margin-left:auto; color:var(--soft) } .track { position:relative; height:24px } .track button { position:absolute; width:8px; height:7px; padding:0; border:0; border-radius:2px; cursor:pointer; background:var(--blue); top:9px } .track button.change { background:var(--change); top:16px } .track button.failed { background:var(--failed); top:1px } .track button.risk { background:var(--bad); border-radius:50%; top:1px; height:8px } .track button.flag { box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--bad); z-index:1 } .track button:hover { transform:scale(1.4); z-index:2 }
+.flow { margin:6px 0 0; padding:0; list-style:none; font-size:13px; max-height:420px; overflow:auto } .flow li { display:grid; grid-template-columns:12px 78px 1fr; gap:6px; padding:3px 0 } .flow li::before { content:"●"; color:var(--blue); font-size:10px; line-height:19px } .flow li.bad::before { color:var(--failed) } .flow li.change::before { color:var(--change) } .flow time { color:var(--soft); font-variant-numeric:tabular-nums }
+/* Connections */
+.net { display:grid; grid-template-columns:minmax(150px,1.1fr) minmax(40px,.8fr) minmax(170px,1.3fr) minmax(40px,.8fr) minmax(170px,1.3fr); padding:8px 14px 14px } .net svg { width:100%; display:block; margin-top:26px } .net path { fill:none; stroke:var(--axis); vector-effect:non-scaling-stroke; opacity:.75 } .net path.failed { stroke:var(--failed) } .net path.change { stroke:var(--change) } .net path.on { opacity:1; stroke-width:3px } .net path.ok.on { stroke:var(--soft) } .net.hover path:not(.on) { opacity:.1 } .net.hover .dot:not(.on) { opacity:.25 } .net .t { height:26px; font-size:12px; color:var(--soft) }
+.dot { display:flex; width:100%; height:28px; margin-bottom:6px; align-items:center; gap:6px; border:1px solid var(--axis); background:var(--up); color:var(--ink); border-radius:6px; font:inherit; font-size:12.5px; padding:0 8px; cursor:pointer } .dot span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap } .dot small { margin-left:auto; color:var(--soft); font-variant-numeric:tabular-nums } .dot.hit { border-color:var(--bad) } .dot.focus { background:var(--tint); border-color:var(--blue); font-weight:600 } .dot:hover { border-color:var(--ink) }
+/* Cases */
+.desk { display:grid; grid-template-columns:300px minmax(0,1fr); gap:14px; align-items:start; margin-top:8px } .queue { position:sticky; top:56px; max-height:calc(100vh - 70px); overflow:auto } .queue h3 { margin:12px 2px 6px; color:var(--soft); font-size:12px } .queue button { display:block; width:100%; text-align:left; border:1px solid var(--line); background:var(--card); color:inherit; font:inherit; border-radius:8px; padding:8px 11px; margin-bottom:6px; cursor:pointer } .queue button:hover { border-color:var(--axis) } .queue button[aria-current] { border-color:var(--blue); background:var(--tint) } .queue small { display:block; color:var(--soft) } .queue b { font-weight:600; overflow-wrap:anywhere }
+.title { font-size:18px; overflow-wrap:anywhere } .head { display:flex; gap:6px 14px; align-items:baseline; flex-wrap:wrap } .path { font-size:13px; margin:8px 0 } .path b { font-weight:400; color:var(--soft) }
+.now { font-size:12px; color:var(--soft) } .now.open { color:var(--ink) } .now.open b { color:var(--bad) } .now.done b { color:var(--good) } .chain { overflow-x:auto; padding:6px 0 } .link-row { display:flex; align-items:center } .node { flex:0 0 auto; width:220px; border:1px solid var(--axis); border-radius:8px; padding:7px 10px; font-size:13px; margin:4px 0; background:var(--up); overflow-wrap:anywhere } .node.open { border-color:var(--bad) } .node .type { font-size:11px; color:var(--soft) } .node .how { font-size:12px; color:var(--soft) } .node .how b { color:var(--ink); font-weight:600 }
 .kids { position:relative; margin-left:22px; padding-left:22px } .kids::before { content:""; position:absolute; left:-22px; top:50%; width:22px; border-top:2px solid var(--axis) } .kids > .link-row { position:relative } .kids > .link-row::before { content:""; position:absolute; left:-22px; top:50%; width:22px; border-top:2px solid var(--axis) } .kids > .link-row::after { content:""; position:absolute; left:-22px; top:0; bottom:0; border-left:2px solid var(--axis) } .kids > .link-row:first-child::after { top:50% } .kids > .link-row:last-child::after { bottom:50% }
-.two { display:grid; grid-template-columns:1fr 1fr; gap:4px 28px; padding:10px 14px 12px; border-top:1px solid var(--line); font-size:13px } .two ol,.two ul { margin:4px 0 10px; padding-left:20px } .two p { margin:4px 0 }
-.inner { border-top:1px solid var(--line) } .inner > summary { padding:7px 12px; font-size:13px; color:var(--soft) } .steps { width:auto } .steps td { border:0; padding:2px 12px }
-.bars { display:grid; grid-template-columns:repeat(24,minmax(4px,1fr)); gap:2px; height:34px; align-items:end; border-bottom:1px solid var(--axis); min-width:220px } .bars span { height:100%; display:flex; align-items:end } .bars i { width:100%; background:var(--blue); border-radius:3px 3px 0 0 } .bars.bad i { background:var(--serious) }
-.meter { height:8px; border-radius:4px; background:var(--none); min-width:140px; margin-top:6px } .meter i { display:block; height:100%; border-radius:4px; background:var(--blue) }
-#tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--page); font-size:12px; padding:5px 8px; border-radius:5px; max-width:320px; white-space:pre-line; display:none; z-index:9 }
-.notice { border-left:3px solid var(--warn); padding:6px 12px; background:var(--card); margin:10px 0 }
-@media (max-width:700px) { .two, .split, .modes { grid-template-columns:1fr } .check { grid-template-columns:1fr } .link-row { display:block } .node { width:auto } .kids { margin-left:8px; padding-left:14px } .kids::before, .kids > .link-row::before, .kids > .link-row::after { display:none } .kids { border-left:2px solid var(--axis) } .id { margin-left:0 } input[type=search] { min-width:0; width:100% } }
-@media print { nav, .modes, .tools, .more { display:none } .scroll { max-height:none; overflow:visible } }
+.plain { margin:4px 0 8px; padding-left:20px } .plain li { margin:3px 0 } .who { display:flex; gap:6px 14px; align-items:center; flex-wrap:wrap; margin:18px 0 4px } .who h2 { margin:0; font-size:20px; overflow-wrap:anywhere }
+#tip { position:fixed; pointer-events:none; background:#e7ebf1; color:#0e1116; font-size:12px; padding:5px 8px; border-radius:5px; max-width:320px; white-space:pre-line; display:none; z-index:9 }
+@media (max-width:1100px) { .cols, .cols.even, .desk { grid-template-columns:minmax(0,1fr) } .queue { position:static; max-height:none } }
+@media (max-width:760px) { #rail { position:static; width:auto; border-right:0; border-bottom:1px solid var(--line); flex-direction:row; overflow-x:auto; padding:8px } #rail h4, #rail .grow { display:none } #rail .org { white-space:nowrap } #rail button { width:auto; white-space:nowrap } #top, main { margin-left:0; padding-left:12px; padding-right:12px } #top { flex-wrap:wrap } input[type=search] { min-width:0; width:100% } .routine { grid-template-columns:18px 1fr auto } .routine > div { grid-column:2 } .strip, .ticks { margin-left:0 } .lane { grid-template-columns:1fr } .net { overflow-x:auto; grid-template-columns:150px 60px 170px 60px 170px } .link-row { display:block } .node { width:auto } .kids { margin-left:8px; padding-left:14px; border-left:2px solid var(--axis) } .kids::before, .kids > .link-row::before, .kids > .link-row::after { display:none } }
+@media print { :root { color-scheme:light; --page:#fff; --card:#fff; --up:#fff; --ink:#111; --soft:#555; --line:#ddd; --axis:#aaa; --link:#1b64be; --tint:#eef5fe; --none:#e7e7e7 } #rail, #top, #peek, .tools, .more { display:none !important } main { margin:0 } .scroll, .flow { max-height:none; overflow:visible } }
 </style>
 </head>
 <body>
-<header><h1 id="name"></h1><span class="soft" id="about"></span><span class="grow"></span><input type="search" id="find" list="everything" placeholder="Find a user, app or IP address" aria-label="Find a user, app or IP address"><datalist id="everything"></datalist><button class="small" id="clock"></button><button class="small" id="source"></button></header>
-<div class="modes" id="modes"></div>
-<nav role="tablist" id="tabs"></nav>
+<aside id="rail" aria-label="Pages"></aside>
+<header id="top"><h1 id="title"></h1><span class="soft" id="about"></span><span class="grow"></span><input type="search" id="find" list="everything" placeholder="Find a user, app or IP address  /" aria-label="Find a user, app or IP address"><datalist id="everything"></datalist><button class="more" id="clock"></button></header>
 <main id="main"></main>
+<aside id="peek" aria-label="Details" hidden></aside>
 <div id="tip" role="tooltip"></div>
 <noscript>This report needs JavaScript.</noscript>
 <script type="application/json" id="data">__DATA__</script>
@@ -74,7 +83,7 @@ let utc = false;
 function h(tag, props, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'tip') e.dataset.tip = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v); }
-  for (const c of children.flat(3)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  for (const c of children.flat(6)) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
   return e;
 }
 const pad = n => String(n).padStart(2, '0');
@@ -99,7 +108,7 @@ const caseRows = id => { const c = D.cases.find(x => x.id === id); return c ? li
 const APPS = new Set([...USES.map(u => u.kind === 2 ? u.account : u.app), ...caseRows('INV-31').map(r => r.App), ...caseRows('INV-32*').map(r => r.App)].filter(Boolean));
 const isIp = s => IPS.has(s) || /^(\d{1,3}\.){3}\d{1,3}$/.test(s) || /^[0-9a-f]*:[0-9a-f:.]+$/i.test(s);
 const kindOf = name => isIp(name) ? 'ip' : PEOPLE.has(low(name)) || String(name).includes('@') ? 'user' : APPS.has(name) ? 'app' : 'other';
-const who = name => name ? go(name, () => openProfile(name)) : '';
+const who = name => name ? go(name, () => peek(name)) : '';   // opens the side panel
 const known = name => name && kindOf(name) !== 'other' ? who(name) : name;
 const many = text => String(text ?? '').split(', ').map((x, i) => [i ? ', ' : null, known(x)]);
 // One table for everything: filter, sort, show more
@@ -126,7 +135,7 @@ function table(columns, rows, { search = true, page = 50 } = {}) {
     if (c.type === 'node') return h('td', { class: fits(v.text) }, v.node);
     const size = String(v ?? '').length;
     if (size > 170) { const td = h('td', { class: 'w' }, String(v).slice(0, 140) + '… ', go('more', () => { td.textContent = v; })); return td; }
-    return h('td', { class: size > 24 ? 'w' : size <= 18 ? 't' : null }, v ?? '');
+    return h('td', { class: size > 28 ? 'w' : 't' }, v ?? '');
   };
   function draw() {
     let r = text ? rows.filter(x => x.some(v => plain(v).toLowerCase().includes(text))) : rows;
@@ -183,84 +192,6 @@ function heat(pairs) {
 }
 const readDays = () => `${D.meta.hours} hours${D.meta.historyDays ? ` and ${D.meta.historyDays} earlier days` : ''}`;
 
-// ---------- Operations: is it healthy, and what should we fix? ----------
-const CHECKS = list(D.checks), FIX = CHECKS.filter(c => c.state === 'fix').sort((a, b) => a.level - b.level), CASES = list(D.incidents);
-const missing = list(D.sources).filter(s => !['OK', 'Empty'].includes(s.status));
-const notice = () => missing.length ? h('div', { class: 'notice' }, `${missing.length} of ${D.sources.length} logs and settings are missing or incomplete: ${missing.map(s => s.title).join(', ')}. `, go('See why', () => show('data'))) : null;
-const checkRow = c => h('div', { class: 'check' }, c.state === 'fix' ? state(['', 'Fix first', 'Fix soon', 'Improve'][c.level], ['', 'l1', 'l3', 'l4'][c.level]) : c.state === 'fine' ? state('Fine', 'ok') : state('Unknown', 'na'),
-  h('div', {}, h('h3', {}, c.title), h('p', {}, c.text, list(c.who).length ? [' ', list(c.who).map((w, i) => [i ? ', ' : null, known(w)]), c.more ? ` and ${number(c.more)} more` : null] : null), c.state === 'fix' ? h('p', { class: 'soft' }, c.action) : null), h('button', { class: 'more', onclick: () => openCase(c.go) }, 'Open list'));
-function summary() {
-  const u = card('users'), s = card('signins'), ch = card('changes'), mk = card('makers'), urgent = FIX.filter(c => c.level === 1).length, fine = CHECKS.filter(c => c.state === 'fine'), open = CHECKS.filter(c => c.state === 'unknown');
-  return [notice(), h('p', { class: 'lead' }, `In the last ${D.meta.hours === 1 ? 'hour' : D.meta.hours + ' hours'}, `, u.off ? 'the sign-ins are not known' : [go(plural(u.value, 'person', 'people'), () => show('profiles')), ' signed in ', go(plural(s.value, 'time', 'times'), () => openCase('LOC-12*'))], ch.off ? '. ' : [' and ', plural(mk.value, 'person', 'people'), ' made ', go(plural(ch.value, 'change', 'changes'), () => show('changes')), '. '],
-      FIX.length ? [h('strong', {}, `${FIX.length} of ${CHECKS.length} checks`), ' need work', urgent ? `, ${urgent} of them first. ` : '. '] : open.length ? 'No check needs work, but some could not be done. ' : 'All checks are fine. ', CASES.length ? [go(plural(CASES.length, 'case', 'cases'), () => show('cases')), CASES.length === 1 ? ' waits in Investigation.' : ' wait in Investigation.'] : 'The rules found nothing to investigate.'),
-    h('h2', {}, 'What to fix'), h('p', { class: 'soft' }, 'The settings at the time of the report, checked against common advice. Most important first.'),
-    FIX.length ? h('div', { class: 'card' }, FIX.slice(0, 6).map(checkRow)) : h('p', {}, 'Nothing.'), FIX.length > 6 ? fold('fix-more', false, [h('h3', {}, 'Less urgent'), h('span', { class: 'count' }, FIX.length - 6)], () => FIX.slice(6).map(checkRow)) : null,
-    fine.length ? fold('fine', false, [h('h3', {}, 'Already fine'), h('span', { class: 'count' }, fine.length)], () => fine.map(checkRow)) : null, open.length ? fold('unknown', false, [h('h3', {}, 'Could not be checked'), h('span', { class: 'count' }, open.length)], () => open.map(checkRow)) : null,
-    h('h2', {}, 'Compared with earlier days'), legend(), trends(['users', 'mfa', 'failed', 'countries', 'changes', 'appbad'].map(card)), h('p', {}, go('All trends', () => show('trends'))), protection()];
-}
-function protection() {
-  const out = [];
-  out.push(h('h2', {}, 'How well sign-ins are protected'), h('p', { class: 'soft' }, 'Successful sign-ins of users in this period.'),
-    h('div', { class: 'card scroll' }, h('table', {}, h('tbody', {}, list(D.protection).map(p => h('tr', {}, h('td', { class: 'w' }, p.check, h('br'), h('small', { class: 'soft' }, p.meaning)), h('td', { class: 'n' }, p.share == null ? '–' : p.share + ' %'), h('td', { style: 'width:30%' }, p.share == null ? h('small', { class: 'soft' }, 'No sign-ins to measure') : [h('div', { class: 'meter', tip: `${number(p.good)} of ${number(p.all)} sign-ins` }, h('i', { style: `width:${p.share}%` })), h('small', { class: 'soft' }, `${number(p.good)} of ${number(p.all)}`)]), h('td', { class: 'w' }, list(p.who).length ? [h('small', { class: 'soft' }, `${number(p.users)} ${p.users === 1 ? 'user' : 'users'} without it: `), list(p.who).map((w, i) => [i ? ', ' : null, who(w)]), p.users > 5 ? ' …' : null] : '')))))));
-  return out;
-}
-function trendPage() {
-  const out = [h('p', { class: 'lead' }, 'What is different from a normal day?'), legend()];
-  for (const [area, title] of Object.entries({ users: 'Users', locations: 'Locations', apps: 'Apps', changes: 'Changes' })) out.push(h('h2', {}, title), trends(T.cards.filter(c => c.area === area)));
-  out.push(h('h2', {}, 'What is new'), D.cases.filter(c => c.tab === 'trends').map(caseCard));
-  out.push(h('h2', {}, 'When people sign in'), h('p', { class: 'soft' }, `Successful sign-ins of all users by day and hour, from ${readDays()}.`), h('div', { class: 'card', style: 'padding:12px 14px' }, heat([...HOURS.values()].flatMap(x => list(x)))));
-  out.push(h('h2', {}, 'When things happened'), h('p', { class: 'soft' }, 'Every row has its own scale. The account behind the highest bar is named on the right.'),
-    h('div', { class: 'card scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['What', 'Events', 'Accounts', `${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`, 'Behind the highest bar'].map((t, i) => h('th', { class: i === 1 || i === 2 ? 'n' : null }, h('small', { class: 'soft' }, t))))),
-      h('tbody', {}, D.pulse.map(p => { const c = list(p.counts), top = Math.max(...c, 1); return h('tr', {}, h('td', { class: 'w' }, p.lane), h('td', { class: 'n' }, number(p.number)), h('td', { class: 'n' }, number(p.people)), h('td', { style: 'width:45%' }, h('div', { class: 'bars' + (p.bad ? ' bad' : '') }, c.map((v, i) => h('span', { tip: `${slotText(i)}\n${number(v)}` }, v ? h('i', { style: `height:${Math.max(6, v / top * 100)}%` }) : null)))), h('td', { class: 'w' }, p.behind)); })))));
-  return out;
-}
-const area = tab => () => [h('p', { class: 'lead' }, { users: 'Passwords, MFA and accounts', locations: 'Places, networks and devices', apps: 'Apps, their permissions and secrets', changes: 'Roles, policies, settings and groups', now: 'The settings when the report was made, not only the changes' }[tab]),
-  tab === 'now' ? null : [legend(), trends(T.cards.filter(c => c.area === tab))], tab === 'now' ? null : h('h2', {}, 'In this period'), D.cases.filter(c => c.tab === tab).map(caseCard)];
-
-// ---------- Investigation: what happened, who and from where? ----------
-function cases() {
-  const out = [notice()];
-  const tone = { open: '!', done: '✓', info: '' };
-  const status = s => h('div', { class: 'now ' + s.tone }, tone[s.tone] ? h('b', {}, tone[s.tone] + ' ') : null, s.text);
-  const chain = (nodes, i) => { const n = nodes[i], kids = nodes.map((x, k) => [x, k]).filter(([x]) => x.parent === i).sort((x, y) => x[0].t < y[0].t ? -1 : 1);
-    const open = ['Account', 'App', 'IP address'].includes(n.type);
-    return h('div', { class: 'link-row' }, h('div', { class: 'node' + (list(n.state).some(s => s.tone === 'open') ? ' open' : '') }, n.text ? h('div', { class: 'how' }, n.t ? h('b', {}, day(n.t) + ' ') : null, n.text) : h('div', { class: 'how' }, 'Start'), h('div', { class: 'type' }, n.type), open ? who(n.name) : h('div', {}, n.name), list(n.state).map(status), list(n.also).map(x => h('div', { class: 'how' }, '+ ' + x))),
-      kids.length ? h('div', { class: 'kids' }, kids.slice(0, 6).map(([, k]) => chain(nodes, k)), kids.length > 6 ? h('div', { class: 'link-row' }, h('div', { class: 'node' }, `${kids.length - 6} more objects, see Rules`)) : null) : null); };
-  const caseOf = c => { const nodes = list(c.nodes), fs = list(c.findings).sort((x, y) => x.t < y.t ? -1 : 1), todo = list(c.actions), ask = c.kind !== 'other';
-    return h('div', { class: 'card case alert a' + c.level, id: 'inc-' + CASES.indexOf(c) }, h('div', { class: 'head' }, h('strong', { class: 'title' }, c.title), state(LEVELS[c.level], 'l' + c.level), c.open ? h('span', { class: 'now open' }, h('b', {}, '! '), `${c.open} still open`) : null, c.done ? h('span', { class: 'now done' }, h('b', {}, '✓ '), `${c.done} already fixed`) : null),
-      list(c.stages).length ? h('div', { class: 'path' }, list(c.stages).map((s, i) => [i ? h('span', { class: 'soft' }, ' → ') : null, h('b', {}, day(s.t) + ' '), s.name])) : null,
-      h('div', { class: 'chain' }, nodes.map((n, i) => n.parent < 0 ? chain(nodes, i) : null)),
-      h('div', { class: 'two' }, h('div', {}, h('h3', {}, 'What to do'), ask ? h('p', {}, todo[0]) : null, h('ol', {}, (ask ? todo.slice(1) : todo).map(x => h('li', {}, x)))),
-        h('div', {}, h('h3', {}, `Based on ${fs.length} findings`), h('ul', {}, fs.map(f => h('li', {}, day(f.t) + ' ', h('button', { class: 'link', tip: f.finding, onclick: () => openRule(f.rule) }, rule(f.rule).title)))), list(c.why).length ? [h('h3', {}, 'Why they belong together'), h('ul', {}, list(c.why).map(x => h('li', {}, x)))] : null))); };
-  const big = CASES.filter(c => list(c.findings).length > 1), one = CASES.filter(c => list(c.findings).length === 1), rest = D.rules.filter(r => !['Found', 'Nothing found'].includes(r.status)).length, worst = CASES[0];
-  out.push(h('p', { class: 'lead' }, !CASES.length ? (rest ? `No rule found anything, but ${rest} of ${D.rules.length} could not give a full answer.` : 'No rule found anything in this time.') : [plural(D.findings.length, 'finding', 'findings'), ' of ', go(`${D.rules.length} rules`, () => show('rules')), ` make ${plural(CASES.length, 'case', 'cases')}. Start with `, h('strong', {}, worst.title), worst.open ? `: ${worst.open} ${worst.open === 1 ? 'thing is' : 'things are'} still open.` : '.']));
-  if (big.length) { out.push(h('h2', {}, 'Connected findings'), h('p', { class: 'soft' }, 'Read a case from left to right: where it started, who it went through and what it touched. The marks compare it with the settings when the report was made. A case is a reason to ask, not proof of an attack.'), big.slice(0, 5).map(caseOf));
-    if (big.length > 5) out.push(fold('more-cases', false, [h('h3', {}, `${big.length - 5} more cases`)], () => big.slice(5).map(caseOf))); }
-  if (one.length) { out.push(h('h2', {}, 'Single findings'), h('p', { class: 'soft' }, 'Nothing in the logs connects them with anything else.'),
-    h('div', { class: 'card' }, table([{ label: 'Severity', type: 'node' }, { label: 'Account', type: 'account' }, { label: 'What', type: 'node' }, { label: 'Right now', type: 'node' }, { label: 'What to do' }], one.map(c => { const f = list(c.findings)[0], states = list(c.nodes).filter(n => n.found || n.type === 'Protection').flatMap(n => list(n.state));
-      return [{ text: String(c.level), node: state(LEVELS[c.level], 'l' + c.level) }, f.account || c.main, { text: c.title + f.finding, node: h('div', {}, h('button', { class: 'link', onclick: () => openRule(f.rule) }, rule(f.rule).title), h('div', { class: 'soft' }, `${day(f.t)} ${f.finding}`)) }, { text: states.map(s => s.text).join(), node: h('div', {}, states.map(status)) }, rule(f.rule).action]; }), { page: 15 }))); }
-  return out;
-}
-function checked(out) {
-  out.push(h('p', { class: 'soft' }, `${D.rules.length} rules look for known signs of an attack or a mistake.`),
-    h('div', { class: 'card scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Area', 'Rules', 'Found something', 'Found nothing', 'No full answer'].map((x, i) => h('th', { class: i && i < 4 ? 'n' : null }, h('small', { class: 'soft' }, x))))),
-      h('tbody', {}, [...new Set(D.rules.map(r => r.section))].map(s => { const g = D.rules.filter(r => r.section === s), n = x => g.filter(r => r.status === x).length, open = g.filter(r => !['Found', 'Nothing found'].includes(r.status));
-        return h('tr', {}, h('td', { class: 'w' }, h('button', { class: 'link', onclick: () => openRule(g[0].id) }, s)), h('td', { class: 'n' }, g.length), h('td', { class: 'n' }, n('Found') ? h('strong', {}, n('Found')) : '–'), h('td', { class: 'n' }, n('Nothing found') || '–'), h('td', {}, open.map(r => h('div', {}, h('button', { class: 'link', onclick: () => openRule(r.id) }, r.title), h('span', { class: 'soft' }, `: ${r.status.toLowerCase()}`))))); })))));
-
-}
-function rules() {
-  const rank = r => r.status === 'Found' ? LEVEL[r.severity] : r.status === 'Nothing found' ? 9 : 8;
-  const card = r => fold('rule-' + r.id, r.status === 'Found', [state(r.status === 'Found' ? r.severity : r.status, ruleClass(r)), h('h3', {}, r.title), r.count ? h('span', { class: 'count' }, number(r.count)) : null, h('span', { class: 'id' }, `${r.section} · ${r.id}`)], () => {
-    const f = list(D.findings).filter(x => x.rule === r.id);
-    return [h('p', { class: 'soft' }, r.meaning), h('p', {}, h('strong', {}, 'What to do: '), r.action), r.note ? h('p', {}, r.note) : null,
-      f.length ? table([{ label: 'Last seen', type: 'time' }, { label: 'Account', type: 'account' }, { label: 'Finding' }, { label: 'Detail' }, { label: 'IP address', type: 'names' }, { label: 'Country', type: 'country' }, { label: 'Count', type: 'num' }, { label: 'First seen', type: 'time' }, { label: 'Records', type: 'node' }], f.map(x => [x.last, x.account, x.finding, x.detail, x.ip, x.country, x.count, x.first, { text: list(x.ids).join(' '), node: h('button', { class: 'link', onclick: () => records({ ids: list(x.ids) }) }, 'Show') }])) : null];
-  });
-  const groups = [['Found', r => r.status === 'Found'], ['No full answer', r => !['Found', 'Nothing found'].includes(r.status)], ['Nothing found', r => r.status === 'Nothing found']];
-  const out = []; checked(out);
-  return [h('p', { class: 'lead' }, 'What was checked, and what was found?'), out, h('p', { class: 'soft', style: 'margin-top:16px' }, 'A finding is a reason to ask, not proof of an attack. "Nothing found" is valid only for the time and the logs in this report.'),
-    groups.map(([t, f]) => { const r = D.rules.filter(f).sort((a, b) => rank(a) - rank(b)); return r.length ? [h('h2', {}, `${t} (${r.length})`), r.map(card)] : null; })];
-}
-
 // ---------- Profiles ----------
 let profile = '', people = 'user';
 const sum = (rows, f) => rows.reduce((n, u) => n + f(u), 0), all = u => u.now + u.before, good = u => u.result < 2;
@@ -282,7 +213,7 @@ const bodyCard = (c, r) => r.length ? h('div', { class: 'card' }, table(c, r, { 
 const tooMany = () => P.left ? h('div', { class: 'notice' }, `There is too much data for complete profiles. ${number(P.left)} combinations of account, app, address and device are left out, the oldest first, so numbers can be too low. All records are in the data folder.`) : null;
 function profiles() {
   if (profile) return one(profile);
-  const tab = (k, t) => h('button', { class: 'more', 'aria-pressed': String(people === k), style: people === k ? 'border-color:var(--inv);font-weight:600' : null, onclick: () => { people = k; show('profiles'); } }, t);
+  const tab = (k, t) => button(t, () => { people = k; show('profiles'); }, { 'aria-pressed': String(people === k) });
   const f = new Map(); for (const x of list(D.findings)) for (const k of people === 'ip' ? String(x.ip || '').split(', ') : [low(x.account)]) f.set(k, (f.get(k) || 0) + 1);
   const groups = new Map(groupBy(people === 'ip' ? USES.filter(u => u.ip) : people === 'app' ? USES : USES.filter(u => u.kind !== 2), u => people === 'ip' ? u.ip : people === 'app' ? (u.kind === 2 ? u.account : u.app) : u.account));
   if (people === 'user') for (const n of PEOPLE.keys()) groups.has(n) || groups.set(n, []); if (people === 'app') for (const n of APPS) groups.has(n) || groups.set(n, []);
@@ -300,7 +231,6 @@ function badges(name) {
   return { list: out, roles, text: out.map(x => x[0]).join(', ') };
 }
 // The records of one name in order. The same event many times in a row is one step.
-const about = (r, name) => r[1] === 'Change' && String(r[9] || '').split(': ')[0] === name;
 function steps(name) {
   const mine = D.records.filter(r => same(r[3], name) || same(r[8], name) || r[7] === name || about(r, name)), out = [];
   for (const r of mine) {
@@ -327,13 +257,13 @@ function one(name) {
   } else if (kind === 'ip') { const x = IPS.get(name) || []; fact('Place', x.slice(0, 2).filter(Boolean).join(', ') || 'Unknown'); fact('Network (ASN)', x[2] || 'Unknown'); fact('Accounts', String(uniq(uses.map(u => u.account)).length)); }
   if (kind !== 'other') { fact('Last sign-in', seen(lastGood)); fact('Last failed sign-in', seen(lastBad)); }
   const related = CASES.filter(x => list(x.nodes).some(n => same(n.name, name))), hours = HOURS.get(low(name)), out = [];
-  out.push(h('div', { class: 'who' }, h('h2', {}, name), b.list.map(([t, k]) => state(t, k)), h('span', { class: 'grow', style: 'flex:1' }), h('button', { class: 'more', onclick: () => records(kind === 'ip' ? { text: name } : { account: name }) }, 'All records'), h('button', { class: 'more', onclick: () => { profile = ''; show('profiles'); } }, 'All profiles')));
+  out.push(h('div', { class: 'who' }, h('h2', {}, name), b.list.map(([t, k]) => state(t, k)), h('span', { class: 'grow', style: 'flex:1' }), button('Timeline', () => openTimeline(name)), button('Connections', () => openLinks(name)), button('All records', () => records(kind === 'ip' ? { text: name } : { account: name })), h('button', { class: 'more', onclick: () => { profile = ''; show('profiles'); } }, 'All profiles')));
   if (kind !== 'other') out.push(h('p', { class: 'lead', style: 'margin-top:6px' }, `In this period: ${plural(c[0], 'sign-in', 'sign-ins')}${c[1] ? `, ${number(c[1])} without MFA` : ''}${c[2] ? `, ${number(c[2])} failed` : ''}. `, related.length ? [go(related.length === 1 ? 'Part of a case' : `Part of ${related.length} cases`, () => openIncident(related[0])), '.'] : fs.length ? `${plural(fs.length, 'finding', 'findings')}.` : 'No rule found anything.'));
   out.push(tooMany());
   if (fs.length) out.push(h('div', { class: 'card' }, table([{ label: 'Severity', type: 'node' }, { label: 'Rule', type: 'node' }, { label: 'Finding' }, { label: 'Detail' }, kind === 'ip' ? { label: 'Account', type: 'account' } : { label: 'IP address', type: 'names' }, { label: 'Last seen', type: 'time' }], fs.map(f => { const r = rule(f.rule); return [{ text: String(LEVEL[r.severity]), node: state(r.severity, ruleClass(r)) }, { text: r.title, node: go(r.title, () => openRule(r.id)) }, f.finding, f.detail, kind === 'ip' ? f.account : f.ip, f.last]; }), { page: 10 })));
   const shown = st.steps.slice(-40).reverse();
-  out.push(h('div', { class: 'split' }, facts.length ? h('div', { class: 'card' }, h('h3', {}, 'Facts'), h('dl', {}, facts), hours ? [h('h3', { style: 'margin-top:16px' }, 'Usual time'), h('p', { class: 'soft' }, `Successful sign-ins from ${readDays()}`), heat(list(hours))] : null) : null,
-    h('div', { class: 'card' }, h('h3', {}, 'What happened, newest first'), shown.length ? h('ul', { class: 'flow' }, shown.map(s => h('li', { class: s.cls || null }, h('time', {}, day(s.t)), h('span', {}, kind === 'ip' && s.other ? [who(s.other), ': '] : null, s.text, kind !== 'ip' && s.other ? [' → ', known(s.other)] : null, s.by ? [' by ', known(s.by)] : null, s.n > 1 ? h('span', { class: 'soft' }, ` ${s.n}×`) : null)))) : h('p', {}, 'No records in this period.'), st.steps.length > 40 ? h('p', { class: 'soft' }, `${number(st.steps.length - 40)} earlier steps are in All records.`) : null)));
+  out.push(h('div', { class: 'cols even' }, facts.length ? h('div', { class: 'card pad' }, h('h3', {}, 'Facts'), h('dl', {}, facts), hours ? [h('h3', { style: 'margin-top:16px' }, 'Usual time'), h('p', { class: 'soft' }, `Successful sign-ins from ${readDays()}`), heat(list(hours))] : null) : null,
+    h('div', { class: 'card pad' }, kind === 'other' ? null : [h('h3', {}, 'Quick answers'), answers(name)]), h('div', { class: 'card pad', style: 'grid-column:1/-1;margin:0' }, h('h3', {}, 'What happened, newest first'), shown.length ? flow(shown, kind) : h('p', {}, 'No records in this period.'), st.steps.length > 40 ? h('p', { class: 'soft' }, `${number(st.steps.length - 40)} earlier steps are in All records.`) : null)));
   const ACC = (label, type = 'account') => ({ label, type });
   if (kind === 'user' || kind === 'ip') out.push(...section('Apps', kind === 'user' ? 'Which apps does the user really use?' : 'What was opened from this address?', tableCard([NEW, ACC('App', 'app'), ...COUNTS], groupBy(uses, u => u.app).map(([k, r]) => [newCell(r, enough), k, ...tail(r)]).sort((x, y) => (y[8] || '') < (x[8] || '') ? -1 : 1))));
   if (kind === 'user' || own.length) { const rows = kind === 'user' ? uses : own, shared = ip => uniq(USES.filter(u => u.ip === ip && !same(u.account, name)).map(u => u.account));
@@ -346,6 +276,303 @@ function one(name) {
   else { if (changes.length) out.push(...section('Changes', null, tableCard(CH, changes.map(row)))); }
   return out;
 }
+// ---------- Shared: findings, protections and times ----------
+const CHECKS = list(D.checks), FIX = CHECKS.filter(c => c.state === 'fix').sort((a, b) => a.level - b.level), CASES = list(D.incidents), FINDINGS = list(D.findings);
+const missing = list(D.sources).filter(s => !['OK', 'Empty'].includes(s.status)), read = key => D.sources.some(s => s.key === key && ['OK', 'Empty'].includes(s.status));
+const notice = () => missing.length ? h('div', { class: 'notice' }, `${missing.length} of ${D.sources.length} logs and settings are missing or incomplete: ${missing.map(s => s.title).join(', ')}. `, go('See why', () => show('data'))) : null;
+const caseOf = id => D.cases.find(x => x.id === id), total = id => { const c = caseOf(id); return !c || c.state === 'Not available' ? null : c.total; };
+const flagged = id => caseRows(id).filter(r => r.Check).length;
+const button = (text, f, props) => h('button', { class: 'more', onclick: f, ...props }, text);
+const head = (title, text, f) => h('div', { class: 'headline' }, h('h2', {}, title), text ? go(text, f) : null);
+// Settings that need work and make this kind of finding easier
+const gaps = rules => FIX.filter(c => list(c.rules).some(r => rules.includes(r)));
+const checkTag = c => c.state === 'fix' ? state(['', 'Fix first', 'Fix soon', 'Improve'][c.level], ['', 'l1', 'l3', 'l4'][c.level]) : c.state === 'fine' ? state('Fine', 'ok') : state('Unknown', 'na');
+function checkRow(c) {
+  const hits = D.rules.filter(r => list(c.rules).includes(r.id));
+  const d = h('details', { id: 'check-' + c.id }, h('summary', {}, checkTag(c), h('div', {}, h('h3', {}, c.title + (c.state === 'unknown' ? '?' : '')), h('div', { class: 'now' }, c.text)), c.cis ? h('span', { class: 'id' }, `CIS ${c.cis}`) : null),
+    h('div', { class: 'body' }, c.state !== 'fine' ? h('p', {}, h('strong', {}, 'What to do: '), c.action) : null,
+      list(c.who).length ? h('p', {}, h('strong', {}, 'Who or what: '), list(c.who).map((w, i) => [i ? ', ' : null, known(w)]), c.more ? ` and ${number(c.more)} more` : null) : null,
+      hits.length ? h('p', {}, h('strong', {}, 'It helps against: '), hits.map((r, i) => [i ? ', ' : null, go(r.title, () => openRule(r.id)), r.status === 'Found' ? ` (${number(r.count)} found)` : null])) : null,
+      h('p', { class: 'soft' }, `${c.area}${c.cis ? ` · Related control in the CIS Microsoft 365 Benchmark 6.0.1: ${c.cis}` : ''}`), button('Open the list', () => openCase(c.go))));
+  return d;
+}
+const checkRows = rows => h('div', { class: 'card rows' }, rows.map(checkRow));
+const AREAS = [...new Set(CHECKS.map(c => c.area).filter(Boolean))];
+
+// ---------- Operations: is it healthy, and what should we look at? ----------
+function pulse() {
+  return h('div', { class: 'card scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['What', 'Events', 'Who', `${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`, 'Behind the highest bar'].map((t, i) => h('th', { class: i === 1 || i === 2 ? 'n' : null }, h('small', { class: 'soft' }, t))))),
+    h('tbody', {}, list(D.pulse).map(p => { const c = list(p.counts), top = Math.max(...c, 1); return h('tr', {}, h('td', { class: 'w' }, p.lane), h('td', { class: 'n' }, number(p.number)), h('td', { class: 'n' }, number(p.people)), h('td', { style: 'width:46%' }, h('div', { class: 'bars' + (p.bad ? ' bad' : '') }, c.map((v, i) => h('button', { tip: `${slotText(i)}\n${number(v)}`, 'aria-label': `${p.lane}, ${slotText(i)}: ${v}`, onclick: () => openTimeline('', FROM + i * SLOT, FROM + (i + 1) * SLOT) }, v ? h('i', { style: `height:${Math.max(8, v / top * 100)}%` }) : null)))), h('td', { class: 'w' }, p.behind)); }))));
+}
+const meters = () => h('div', { class: 'card pad' }, list(D.protection).map(p => h('div', { class: 'mline', tip: `${p.meaning}\n${number(p.good)} of ${number(p.all)} sign-ins` }, h('div', {}, p.check, list(p.who).length ? h('div', { class: 'now' }, 'Without it: ', list(p.who).slice(0, 2).map((w, i) => [i ? ', ' : null, who(w)]), p.users > 2 ? ` and ${number(p.users - 2)} more` : null) : null), h('div', { class: 'meter' }, h('i', { style: `width:${p.share ?? 0}%` })), h('div', { class: 'n' }, p.share == null ? '–' : p.share + ' %'))));
+function areaMeters() {
+  return h('div', { class: 'card pad' }, AREAS.map(a => { const all = CHECKS.filter(c => c.area === a), fine = all.filter(c => c.state === 'fine').length, unknown = all.filter(c => c.state === 'unknown').length;
+    return h('div', { class: 'mline' }, h('div', {}, go(a, () => { pick.area = a; show('fix'); }), unknown ? h('span', { class: 'now' }, ` ${unknown} unknown`) : null), h('div', { class: 'meter' }, h('i', { style: `width:${100 * fine / all.length}%` })), h('div', { class: 'n' }, `${fine} of ${all.length}`)); }));
+}
+const caseLine = c => h('li', { class: c.level <= 2 ? 'bad' : 'warn' }, go(c.title, () => openIncident(c)), h('div', { class: 'a' }, `${LEVELS[c.level]}, ${day(c.first)}`, c.open ? `, ${c.open} still open` : ''));
+function summary() {
+  const u = card('users'), s = card('signins'), ch = card('changes'), mk = card('makers'), news = total('NEW-01*');
+  return [notice(), h('p', { class: 'lead' }, `In the last ${D.meta.hours === 1 ? 'hour' : D.meta.hours + ' hours'}, `, u.off ? 'the sign-ins are not known' : [go(plural(u.value, 'person', 'people'), () => show('profiles')), ' signed in ', go(plural(s.value, 'time', 'times'), () => openCase('LOC-12*'))], ch.off ? '. ' : [' and ', plural(mk.value, 'person', 'people'), ' made ', go(plural(ch.value, 'change', 'changes'), () => show('changes')), '. '],
+      FIX.length ? [go(`${FIX.length} of ${CHECKS.length} checks`, () => show('fix')), ' need work. '] : 'No check needs work. ', CASES.length ? [go(plural(CASES.length, 'case', 'cases'), () => show('cases')), CASES.length === 1 ? ' waits for an answer.' : ' wait for an answer.'] : 'The rules found nothing to investigate.'),
+    h('div', { class: 'six' }, trends(['users', 'mfa', 'failed', 'countries', 'changes', 'appbad'].map(card))),
+    h('div', { class: 'cols' }, h('section', {}, head('When it happened', 'Open the timeline', () => openTimeline('')), h('p', { class: 'soft' }, 'Every row has its own scale. Select a bar to see the events of that time.'), pulse()),
+      h('section', {}, head('What to investigate', CASES.length > 6 ? `All ${CASES.length} cases` : 'All cases', () => show('cases')), h('p', { class: 'soft' }, 'Findings of the rules, the worst first.'), h('div', { class: 'card pad' }, CASES.length ? h('ul', { class: 'ask' }, CASES.slice(0, 6).map(caseLine)) : 'Nothing.'))),
+    h('div', { class: 'cols' }, h('section', {}, head('What to fix', `All ${CHECKS.length} checks`, () => { pick.area = ''; show('fix'); }), h('p', { class: 'soft' }, 'Settings at the time of the report. Select one to see what to do.'), FIX.length ? checkRows(FIX.slice(0, 7)) : h('p', {}, 'Nothing.')),
+      h('section', {}, head('Settings that are fine'), h('p', { class: 'soft' }, 'By area. Select one to see its checks.'), areaMeters(), head('How sign-ins were protected'), h('p', { class: 'soft' }, 'Successful sign-ins of users in this period.'), meters())),
+    news ? [head('What is new', null), h('p', { class: 'soft' }, 'Not seen in the earlier days that were read.'), caseCard(caseOf('NEW-01*'))] : null];
+}
+const pick = { area: '', state: '' };
+function fixPage() {
+  const chip = (k, v, t) => button(t, () => { pick[k] = v; show('fix', false); }, { 'aria-pressed': String(pick[k] === v) }), n = s => CHECKS.filter(c => c.state === s && (!pick.area || c.area === pick.area)).length;
+  const rows = CHECKS.filter(c => (!pick.area || c.area === pick.area) && (!pick.state || c.state === pick.state)), part = s => rows.filter(c => c.state === s).sort((a, b) => a.level - b.level);
+  return [h('p', { class: 'lead' }, 'Which settings should change, and in what order?'), h('p', { class: 'soft' }, 'The settings at the time of the report, compared with common advice from Microsoft and CIS. This is a selection, not an audit. A check that could not be read is Unknown, never Fine.'),
+    h('div', { class: 'tools' }, chip('area', '', 'All areas'), AREAS.map(a => chip('area', a, a))), h('div', { class: 'tools' }, chip('state', '', 'All'), chip('state', 'fix', `To fix ${n('fix')}`), chip('state', 'unknown', `Unknown ${n('unknown')}`), chip('state', 'fine', `Fine ${n('fine')}`)),
+    [['fix', 'To fix'], ['unknown', 'Unknown'], ['fine', 'Fine']].map(([s, t]) => part(s).length ? [h('h2', {}, t), checkRows(part(s))] : null)];
+}
+// What to look at from time to time. Ticks stay only in this browser.
+const seenKey = 'entra-report ' + D.meta.tenantId + D.meta.until; let seen = new Set(); try { seen = new Set(JSON.parse(localStorage.getItem(seenKey) || '[]')); } catch { /* storage is off */ }
+const tick = (id, on) => { on ? seen.add(id) : seen.delete(id); try { localStorage.setItem(seenKey, JSON.stringify([...seen])); } catch { /* storage is off */ } };
+const ROUTINE = [
+  ['Every day', 'Is anything going on?', [
+    ['Cases', null, 'Does somebody know about it?', () => CASES.length ? ['bad', `${plural(CASES.length, 'case', 'cases')}, worst: ${LEVELS[Math.min(...CASES.map(c => c.level))].toLowerCase()}`] : ['ok', 'No case'], () => show('cases')],
+    ['Accounts at risk', 'INV-13*', 'Reset the password if you are not sure.', n => [n ? 'bad' : 'ok', n ? plural(n, 'account', 'accounts') : 'Nobody']],
+    ['Failed sign-ins', 'USR-31', 'One account, or the same address for many?', n => [n ? 'warn' : 'ok', plural(n, 'account', 'accounts')]],
+    ['Admin roles given or removed', 'CHG-11', 'Is there a request for every change?', n => [n ? 'warn' : 'ok', plural(n, 'change', 'changes')]],
+    ['Policies and locations changed', 'CHG-31', 'Was it planned?', n => [n ? 'warn' : 'ok', plural(n, 'change', 'changes')]],
+    ['Apps that cannot sign in', 'APP-22', 'An expired secret stops a service.', () => { const n = caseRows('APP-22').filter(r => r.Bad).length; return [n ? 'warn' : 'ok', plural(n, 'app', 'apps')]; }],
+    ['New users, places and apps', 'NEW-01*', 'Is the new name expected?', n => [n ? 'warn' : 'ok', plural(n, 'new name', 'new names')]]]],
+  ['Every week', 'Is anything getting worse?', [
+    ['Sign-ins without MFA', 'USR-23', 'Why did no policy ask for it?', n => [n ? 'warn' : 'ok', plural(n, 'row', 'rows')]],
+    ['MFA methods added or removed', 'USR-21', 'New phone, or somebody else?', n => [n ? 'warn' : 'ok', plural(n, 'change', 'changes')]],
+    ['Permissions granted to apps', 'APP-31', 'Who uses the app, and does it need so much?', n => [n ? 'warn' : 'ok', plural(n, 'change', 'changes')]],
+    ['Secrets and owners of apps changed', 'APP-21', 'A new secret is a new key.', n => [n ? 'warn' : 'ok', plural(n, 'change', 'changes')]],
+    ['Devices and protocols', 'LOC-31', 'Old protocols and device codes are marked.', () => [flagged('LOC-31') ? 'warn' : 'ok', flagged('LOC-31') ? `${flagged('LOC-31')} marked` : 'Nothing marked']],
+    ['Accounts created, deleted or invited', 'USR-41', 'Do they match people who started or left?', n => [n ? 'warn' : 'ok', plural(n, 'change', 'changes')]],
+    ['Failed or denied changes', 'CHG-24*', 'Did somebody try more than they may?', n => [n ? 'warn' : 'ok', plural(n, 'try', 'tries')]]]],
+  ['Every month', 'Is it still right?', [
+    ['Who is an admin', 'INV-41*', 'Does everybody still need the role?', n => ['na', plural(n, 'role given', 'roles given')]],
+    ['Enabled users without MFA', 'INV-11', 'Ask them to register.', n => [n ? 'warn' : 'ok', plural(n, 'account', 'accounts')]],
+    ['Accounts nobody uses', 'INV-21', 'Disable them, ask first about service accounts.', n => [n ? 'warn' : 'ok', plural(n, 'account', 'accounts')]],
+    ['Secrets and certificates', 'INV-31', 'Renew before they expire, remove the old ones.', () => [flagged('INV-31') ? 'warn' : 'ok', flagged('INV-31') ? `${flagged('INV-31')} expired or soon` : 'Nothing expires soon']],
+    ['What apps are allowed to do', 'INV-32*', 'Powerful permissions need an owner and a reason.', () => [flagged('INV-32*') ? 'warn' : 'ok', flagged('INV-32*') ? `${flagged('INV-32*')} powerful` : 'Nothing powerful']],
+    ['Policies and their exceptions', 'INV-42*', 'Is every excluded account still justified?', n => ['na', plural(n, 'policy', 'policies')]],
+    ['Trusted locations', 'INV-43*', 'Trusted addresses can skip MFA.', n => ['na', plural(n, 'location', 'locations')]],
+    ['Settings of the organization', null, 'See the checks that need work.', () => [FIX.length ? 'warn' : 'ok', FIX.length ? `${FIX.length} to fix` : 'Nothing to fix'], () => show('fix')]]]];
+function routine() {
+  const cls = { bad: 'l1', warn: 'l4', ok: 'ok', na: 'na' };
+  const line = ([title, id, hint, answer, f]) => { const c = id && caseOf(id), off = id && (!c || c.state === 'Not available'), [tone, text] = off ? ['na', 'Not available'] : answer(c ? c.total : 0);
+    const row = h('div', { class: 'routine' + (seen.has(title) ? ' seen' : '') }, h('input', { type: 'checkbox', checked: seen.has(title), 'aria-label': 'Checked: ' + title, onchange: e => { tick(title, e.target.checked); row.classList.toggle('seen', e.target.checked); } }), h('h3', {}, title), h('div', {}, state(text, cls[tone]), h('span', { class: 'soft' }, ' ' + hint)), button('Open', f || (() => openCase(id)))); return row; };
+  return [h('p', { class: 'lead' }, 'What to look at from time to time'), h('p', { class: 'soft' }, `Every line shows the answer from this report, which covers ${D.meta.hours} hours. For the weekly and monthly part, make a report with a longer time, for example -Hours 168. Ticks are saved only in this browser.`),
+    ROUTINE.map(([t, q, rows]) => [h('h2', {}, t), h('p', { class: 'soft' }, q), h('div', { class: 'card' }, rows.map(line))])];
+}
+function trendPage() {
+  const out = [h('p', { class: 'lead' }, 'What is different from a normal day?'), legend()];
+  for (const [area, title] of Object.entries({ users: 'Users', locations: 'Locations', apps: 'Apps', changes: 'Changes' })) out.push(h('h2', {}, title), trends(T.cards.filter(c => c.area === area)));
+  out.push(h('h2', {}, 'What is new'), D.cases.filter(c => c.tab === 'trends').map(caseCard));
+  out.push(h('h2', {}, 'When people sign in'), h('p', { class: 'soft' }, `Successful sign-ins of all users by day and hour, from ${readDays()}.`), h('div', { class: 'card pad' }, heat([...HOURS.values()].flatMap(x => list(x)))));
+  return out;
+}
+const area = tab => () => [h('p', { class: 'lead' }, { users: 'Passwords, MFA and accounts', locations: 'Places, networks and devices', apps: 'Apps, their permissions and secrets', changes: 'Roles, policies, settings and groups', now: 'The settings when the report was made, not only the changes' }[tab]),
+  tab === 'now' ? null : [legend(), trends(T.cards.filter(c => c.area === tab))], tab === 'now' ? null : h('h2', {}, 'In this period'), D.cases.filter(c => c.tab === tab).map(caseCard)];
+
+// ---------- Investigation: events, links and questions ----------
+const EVENTS = D.records.map(r => ({ r, t: Date.parse(r[0]), cls: r[1] === 'Risk' ? 'risk' : r[1] === 'Change' ? (r[2] === 'Failed' ? 'failed' : 'change') : r[2] === 'Failed' ? 'failed' : 'ok' }));
+const FLAG = new Map(); for (const f of FINDINGS) for (const id of list(f.ids)) FLAG.has(id) ? FLAG.get(id).push(f.rule) : FLAG.set(id, [f.rule]);
+const CLASS = { ok: 'Sign-in', failed: 'Failed', change: 'Change', risk: 'Risk from Microsoft' };
+const actor = r => r[1] === 'Change' ? r[8] || r[3] : r[3], opened = r => r[1] === 'Sign-in' ? r[4].replace('Sign-in to ', '') : r[1] === 'App sign-in' ? r[3] : '';
+const touched = r => same(r[8], r[3]) || !r[3] ? String(r[9] || '').split(/: |, state:/)[0] || r[4] : r[3];
+const involves = (r, name) => same(r[3], name) || same(r[8], name) || r[7] === name || opened(r) === name || about(r, name);
+const about = (r, name) => r[1] === 'Change' && String(r[9] || '').split(': ')[0] === name;
+
+// Every address, who used it and what was opened or changed
+const LINKS = [...USES.filter(u => u.now).map(u => ({ ip: u.ip, who: u.account, what: u.app, n: u.now, cls: u.result === 2 ? 'failed' : 'ok', quiet: u.kind === 1 })),
+  ...groupBy(D.records.filter(r => r[1] === 'Change' && actor(r)), r => [r[7], low(actor(r)), touched(r), r[2] === 'Failed'].join('\n')).map(([, r]) => ({ ip: r[0][7], who: kindOf(actor(r[0])) === 'user' ? low(actor(r[0])) : actor(r[0]), what: touched(r[0]), n: r.length, cls: r[0][2] === 'Failed' ? 'failed' : 'change' }))].filter(l => l.who);
+
+// Simple facts that connect two or more records. They are not findings, only a place to start.
+function correlate() {
+  const out = [], people = USES.filter(u => u.kind !== 2 && u.now), byIp = new Map(groupBy(USES.filter(u => u.now && u.ip), u => u.ip)), byName = new Map(groupBy(USES, u => low(u.account)));
+  for (const [ip, r] of groupBy(people.filter(u => u.ip && u.kind === 0), u => u.ip)) {
+    const tried = uniq(r.filter(u => !good(u)).map(u => u.account)), inside = uniq(r.filter(good).map(u => u.account));
+    if (tried.length >= 3) out.push({ w: 100 + tried.length, title: 'One address tried many accounts', body: [who(ip), ` failed for ${tried.length} accounts. `, inside.length ? ['It also got in as ', inside.slice(0, 3).map((x, i) => [i ? ', ' : null, who(x)]), '.'] : 'It did not get in.'], name: ip });
+  }
+  for (const [key, r] of groupBy(EVENTS.filter(e => e.r[1] === 'Sign-in' && e.r[7] && e.r[3]), e => low(e.r[3]) + '\n' + e.r[7])) {
+    const [name, ip] = key.split('\n'), ok = r.find(e => e.r[2] === 'Success'), bad = ok ? r.filter(e => e.cls === 'failed' && e.t < ok.t) : [];
+    if (bad.length >= 2) out.push({ w: 90 + bad.length, title: 'Failed first, then signed in', body: [who(name), ` failed ${bad.length} times and then signed in from `, who(ip), ` at ${day(ok.r[0])}.`], name, from: bad[0].t, until: ok.t });
+  }
+  // A change soon after the first sign-in from an address that only this account used, or that is new for it
+  for (const [name, r] of groupBy(EVENTS.filter(e => actor(e.r)), e => low(actor(e.r)))) {
+    if (!r.some(e => e.cls === 'change')) continue; const uses = byName.get(name) || [], ins = new Map();
+    for (const e of r) if (e.r[1] === 'Sign-in' && e.r[2] === 'Success' && e.r[7] && !ins.has(e.r[7])) ins.set(e.r[7], e);
+    for (const [ip, e] of ins) { const mine = uses.filter(u => u.ip === ip), fresh = D.meta.newUsers && !mine.some(u => u.before), next = r.filter(x => x.cls === 'change' && x.t >= e.t && x.t - e.t < 72e5 && x.r[7] === ip);
+      if (fresh && next.length) out.push({ w: 95 + next.length, title: 'New address, then changes', body: [who(name), ' signed in from ', who(ip), ` for the first time at ${day(e.r[0])} and made ${plural(next.length, 'change', 'changes')} within 2 hours: `, uniq(next.map(x => x.r[4])).slice(0, 3).join(', ') + '.'], name, from: e.t, until: next[next.length - 1].t }); }
+  }
+  for (const [ip, r] of byIp) { const apps = uniq(r.filter(u => u.kind === 2).map(u => u.account)), users = uniq(r.filter(u => u.kind !== 2 && good(u)).map(u => u.account));
+    if (apps.length && users.length) out.push({ w: 40, title: 'An app and a person share an address', body: [who(apps[0]), ' works on its own from ', who(ip), ', where also ', users.slice(0, 2).map((x, i) => [i ? ', ' : null, who(x)]), users.length > 2 ? ` and ${users.length - 2} more` : null, ' signed in.'], name: ip }); }
+  for (const r of caseRows('LOC-11').filter(x => x.N > 1)) out.push({ w: 50 + r.N, title: 'One account, more countries', body: [who(r.Account), ` signed in from ${plural(r.N, 'country', 'countries')}: ${r.Countries}.`], name: low(r.Account) });
+  return out.sort((a, b) => b.w - a.w);
+}
+let links; const LINKED = () => links ||= correlate();
+const linkList = rows => rows.length ? h('div', { class: 'card pad' }, h('ul', { class: 'ask' }, rows.map(x => h('li', { class: x.w >= 90 ? 'bad' : 'warn' }, h('strong', {}, x.title), button('Timeline', () => x.from ? openTimeline(x.name, x.from - 6e5, x.until + 6e5) : openTimeline(x.name)), h('div', { class: 'a' }, x.body))))) : h('p', {}, 'Nothing stands out.');
+
+// The questions an investigator asks first, answered from the data
+function examine(name, kind = kindOf(name)) {
+  const uses = usesOf(name, kind), now = uses.filter(u => u.now), c = counts(uses), out = [], add = (tone, q, a, f) => out.push({ tone, q, a, f });
+  const names = (x, n = 3) => [x.slice(0, n).map((v, i) => [i ? ', ' : null, who(v)]), x.length > n ? ` and ${x.length - n} more` : null];
+  const fresh = (rows, key, enough) => enough ? groupBy(rows.filter(u => u[key]), u => u[key]).filter(([, r]) => isNew(r, true) && r.some(good)).map(([k]) => k) : null;
+  const made = EVENTS.filter(e => e.r[1] === 'Change' && (kind === 'ip' ? e.r[7] === name : same(e.r[8], name))), heavy = id => caseRows(id).filter(r => kind === 'ip' ? r.IP === name : same(r.By, name)).length;
+  if (kind === 'user') {
+    const fresh2 = fresh(now.filter(u => u.kind === 0), 'ip', D.meta.newUsers), others = uniq(now.filter(u => u.ip && u.kind === 0).flatMap(u => USES.filter(x => x.ip === u.ip && x.now && x.kind === 0 && !same(x.account, name)).map(x => x.account)));
+    add(fresh2 == null ? 'na' : fresh2.length ? 'warn' : 'ok', 'A new address?', fresh2 == null ? 'Not known. Make the report with -HistoryDays 14.' : fresh2.length ? names(fresh2) : 'No, only addresses from earlier days.', () => openLinks(name));
+    add(c[2] >= 5 ? 'bad' : c[2] ? 'warn' : 'ok', 'Failed attempts?', c[2] ? `${number(c[2])} failed sign-ins` : 'None', () => openTimeline(name));
+    add(c[1] ? 'warn' : c[0] ? 'ok' : 'na', 'Signed in without MFA?', c[1] ? `${number(c[1])} of ${number(c[0])} sign-ins` : c[0] ? 'No' : 'No sign-ins', () => openCase('USR-23'));
+    const keys = [...caseRows('USR-21'), ...caseRows('USR-11')].filter(r => same(r.Account, name)); add(!read('audits') ? 'na' : keys.length ? 'warn' : 'ok', 'Password or MFA changed?', !read('audits') ? 'Not known' : keys.length ? uniq(keys.map(r => r.What)).slice(0, 3).join(', ') : 'No', () => openCase(caseRows('USR-21').some(r => same(r.Account, name)) ? 'USR-21' : 'USR-11'));
+    const roles = badges(name).roles; add(!read('roles') ? 'na' : roles.length ? 'warn' : 'ok', 'An admin?', !read('roles') ? 'Not known' : roles.length ? roles.join(', ') : 'No role given directly', () => openCase('INV-41*'));
+    const n = heavy('CHG-11') + heavy('CHG-31') + heavy('APP-31') + heavy('APP-21'); add(!read('audits') ? 'na' : n ? 'bad' : made.length ? 'warn' : 'ok', 'What did the account change?', !read('audits') ? 'Not known' : made.length ? `${plural(made.length, 'change', 'changes')}${n ? `, ${n} of them roles, policies or apps` : ''}` : 'Nothing', () => openTimeline(name));
+    add(others.length ? 'na' : 'ok', 'Others on the same addresses?', others.length ? names(others) : 'Nobody', () => openLinks(name));
+    const risk = caseRows('INV-13*').some(r => same(r.Account, name)); add(risk ? 'bad' : read('riskyusers') ? 'ok' : 'na', 'Marked as risky by Microsoft?', risk ? 'Yes, still open' : read('riskyusers') ? 'No' : 'Not known', () => openCase('INV-13*'));
+  } else if (kind === 'ip') {
+    const people = now.filter(u => u.kind === 0), tried = uniq(people.filter(u => !good(u)).map(u => u.account)), inside = uniq(now.filter(u => u.kind !== 2 && good(u)).map(u => u.account)), apps = uniq(now.filter(u => u.kind === 2).map(u => u.account));
+    add(D.meta.newUsers ? isNew(uses, true) ? 'warn' : 'ok' : 'na', 'Seen on earlier days?', D.meta.newUsers ? isNew(uses, true) ? 'No, the address is new' : 'Yes' : 'Not known. Make the report with -HistoryDays 14.', () => openTimeline(name));
+    add(tried.length >= 3 ? 'bad' : tried.length ? 'warn' : 'ok', 'Failed attempts?', tried.length ? [`${number(c[2])} for ${plural(tried.length, 'account', 'accounts')}: `, names(tried)] : 'None', () => openTimeline(name));
+    add(inside.length && tried.length >= 3 ? 'bad' : 'na', 'Who got in?', inside.length ? names(inside, 5) : 'Nobody', () => openLinks(name));
+    add(made.length ? 'warn' : 'ok', 'What was changed from here?', made.length ? uniq(made.map(e => e.r[4])).slice(0, 4).join(', ') : 'Nothing', () => openTimeline(name));
+    add(apps.length ? 'na' : 'ok', 'Apps that work from here?', apps.length ? names(apps) : 'None', () => openLinks(name));
+  } else if (kind === 'app') {
+    const own = now.filter(u => u.kind === 2 && same(u.account, name)), bad = own.filter(u => !good(u)), fresh3 = fresh(own, 'ip', D.meta.newApps), rights = caseRows('INV-32*').filter(r => r.App === name && r.Powerful), keys = caseRows('INV-31').filter(r => r.App === name), edits = EVENTS.filter(e => e.r[1] === 'Change' && (same(e.r[3], name) || about(e.r, name) || String(e.r[9] || '').includes(name)));
+    add(rights.length ? 'warn' : read('appgrants') ? 'ok' : 'na', 'Powerful permissions?', rights.length ? rights[0].Powerful : read('appgrants') ? 'None' : 'Not known', () => openCase('INV-32*'));
+    if (own.length) { add(fresh3 == null ? 'na' : fresh3.length ? 'bad' : 'ok', 'A new address?', fresh3 == null ? 'Not known. Make the report with -HistoryDays 14.' : fresh3.length ? names(fresh3) : 'No, only addresses from earlier days.', () => openLinks(name)); add(bad.length ? 'warn' : 'ok', 'Failed sign-ins of the app?', bad.length ? number(sum(bad, u => u.now)) : 'None', () => openTimeline(name)); }
+    add(edits.length ? 'warn' : 'ok', 'Was the app changed?', edits.length ? [uniq(edits.map(e => e.r[4])).slice(0, 3).join(', '), ' by ', names(uniq(edits.map(e => e.r[8])))] : 'Not in this period', () => openTimeline(name));
+    const old = keys.filter(r => r.Days < 30); add(old.length ? 'warn' : keys.length ? 'ok' : 'na', 'Secrets that expire?', old.length ? `${old.length} expired or within 30 days` : keys.length ? 'Not within 30 days' : 'The app has no own secret here', () => openCase('INV-31'));
+  }
+  return out;
+}
+const answers = name => { const a = examine(name); return a.length ? h('ul', { class: 'ask' }, a.map(x => h('li', { class: x.tone }, h('span', {}, x.q), x.f ? h('button', { class: 'link go', onclick: x.f, 'aria-label': 'Show: ' + x.q }, 'Show') : null, h('div', { class: 'a' }, x.a)))) : null; };
+
+// ---------- Start here: something happened ----------
+const SITUATIONS = [
+  ['An account may be stolen', 'Strange mail, an unknown sign-in or a call from the user.', ['THR-13', 'THR-23', 'THR-24', 'THR-31', 'THR-32', 'THR-61'], [['Find the account above and read the quick answers', () => $('find').focus()], ['Is there a new address or country?', 'LOC-11'], ['Was an MFA method added?', 'USR-21'], ['Was the password changed?', 'USR-11'], ['What did the account change?', () => show('changes')], ['Did it agree to an app?', 'APP-31']], 'If you are not sure: block sign-in, revoke the sessions, reset the password and remove unknown MFA methods. Check the mailbox rules in Exchange, this report does not read them.'],
+  ['Many failed sign-ins', 'Users are locked out, or the number is higher than usual.', ['THR-11', 'THR-12', 'THR-13', 'THR-14', 'THR-15'], [['Does one address try many accounts?', 'LOC-21'], ['Which accounts, and why did it fail?', 'USR-31'], ['Did one of them get in?', () => openRule('THR-13')], ['Are old protocols used?', 'LOC-31']], 'An old password saved in a phone looks the same as guessing. One device and one account is usually harmless.'],
+  ['The user got an MFA prompt they did not ask for', 'Somebody probably knows the password.', ['THR-21', 'THR-22'], [['Who failed at MFA?', 'USR-31'], ['Where did the sign-in come from?', 'LOC-21'], ['Is the user at risk?', 'INV-13*']], 'Reset the password first. Then see whether one of the prompts was approved.'],
+  ['Somebody changed a role, policy or setting', 'Access works differently than yesterday.', ['THR-41', 'THR-42', 'THR-43', 'THR-44', 'THR-45', 'THR-46', 'THR-49'], [['Roles', 'CHG-11'], ['Policies and locations', 'CHG-31'], ['Settings, domains and partners', 'CHG-21'], ['Groups', 'CHG-22'], ['Failed or denied changes', 'CHG-24*'], ['What do the policies say now?', 'INV-42*']], 'Ask the person who made the change on another channel than mail.'],
+  ['An app does something strange', 'A new app, a new permission or an unknown address.', ['THR-51', 'THR-52', 'THR-53', 'THR-54', 'THR-55', 'THR-56', 'THR-57'], [['What was it allowed to do?', 'APP-31'], ['Who changed its secrets or owners?', 'APP-21'], ['Where does it sign in from?', 'APP-22'], ['What can it do now?', 'INV-32*']], 'Disable the app in Enterprise apps before you delete anything, so that you keep the evidence.'],
+  ['An app or service stopped working', 'An integration fails, or users cannot sign in to one app.', ['THR-58'], [['Is a secret expired?', 'INV-31'], ['Which app cannot sign in, and why?', 'APP-22'], ['Does a policy block it?', 'CHG-33'], ['Was a policy changed?', 'CHG-31']], ''],
+  ['Accounts or groups disappeared', 'Something was deleted.', ['THR-46', 'THR-47'], [['Accounts', 'USR-41'], ['Groups', 'CHG-22'], ['Devices', 'LOC-32']], 'Deleted users, Microsoft 365 groups and app registrations can be restored for 30 days.']];
+function startPage() {
+  const hits = s => FINDINGS.filter(f => s[2].includes(f.rule)), rows = SITUATIONS.map(s => [s, hits(s)]).sort((a, b) => (b[1].length > 0) - (a[1].length > 0));
+  const cell = ([text, to]) => { const c = typeof to === 'string' ? caseOf(to) : null; return h('li', { class: !c ? 'na' : c.state === 'Not available' ? 'na' : c.total ? 'warn' : 'ok' }, h('span', {}, text), h('button', { class: 'link go', onclick: typeof to === 'string' ? () => openCase(to) : to }, 'Open'), c ? h('div', { class: 'a' }, c.title, ': ', c.state === 'Not available' ? 'not available' : number(c.total)) : null); };
+  const hot = uniq(FINDINGS.sort((a, b) => a.level - b.level).map(f => kindOf(f.account) === 'user' ? low(f.account) : f.account)).slice(0, 10), addresses = uniq(FINDINGS.flatMap(f => String(f.ip || '').split(', '))).slice(0, 8);
+  return [h('p', { class: 'lead' }, 'Something happened. Where do you start?'), h('p', { class: 'soft' }, 'Write a name, app or IP address in the search field, or press / on the keyboard. A name opens its answers, any other text searches all records.'),
+    hot.length ? h('div', { class: 'card pad' }, h('dl', {}, h('dt', {}, 'Names with findings'), h('dd', {}, hot.map((x, i) => [i ? ', ' : null, known(x)])), addresses.length ? [h('dt', {}, 'Addresses in findings'), h('dd', {}, addresses.map((x, i) => [i ? ', ' : null, who(x)]))] : null)) : null,
+    h('h2', {}, 'Choose what you see'), h('p', { class: 'soft' }, 'Every situation has the same steps in the order they help most. A mark shows where this report has records.'),
+    rows.map(([s, f], i) => fold('sit-' + i, i === 0 && f.length > 0, [h('h3', {}, s[0]), f.length ? state(plural(f.length, 'matching finding', 'matching findings'), 'l2') : null, h('span', { class: 'now' }, s[1])], () => h('div', { class: 'cols even' }, h('div', {}, h('ul', { class: 'ask' }, s[3].map(cell))),
+      h('div', {}, f.length ? [h('h3', {}, 'Findings'), h('ul', { class: 'plain' }, f.slice(0, 6).map(x => h('li', {}, go(rule(x.rule).title, () => openRule(x.rule)), ': ', known(x.account), x.finding && !same(x.finding, x.account) ? h('span', { class: 'soft' }, ' ' + x.finding) : null)))] : null, gapBox(s[2]), s[4] ? [h('h3', {}, 'Good to know'), h('p', {}, s[4])] : null)))),
+    h('h2', {}, 'What belongs together'), h('p', { class: 'soft' }, 'Records that share an address, an account or a time. They are a place to start, not proof.'), linkList(LINKED().slice(0, 12))];
+}
+const gapBox = rules => { const g = gaps(rules); return g.length ? [h('h3', {}, 'Missing protection'), h('p', { class: 'soft' }, 'These settings need work and make it easier. It is not proof that they were the cause.'), h('ul', { class: 'plain' }, g.slice(0, 6).map(c => h('li', {}, go(c.title, () => openCheck(c.id)), c.cis ? h('span', { class: 'soft' }, ` CIS ${c.cis}`) : null)))] : null; };
+
+// ---------- Timeline ----------
+const line = { focus: '', by: 'who', from: FROM, until: UNTIL, off: new Set(), only: '' };
+function timeline() {
+  const out = h('div'); let drag = null;
+  const near = line.focus ? new Set(kindOf(line.focus) === 'user' ? uniq(EVENTS.filter(e => involves(e.r, line.focus)).map(e => e.r[7])) : []) : null;
+  const all = line.focus ? EVENTS.filter(e => involves(e.r, line.focus) || near.has(e.r[7])) : EVENTS;
+  const subject = { who: e => kindOf(actor(e.r)) === 'user' ? low(actor(e.r)) : actor(e.r), ip: e => e.r[7], app: e => opened(e.r) || (e.r[1] === 'Change' ? touched(e.r) : '') };
+  function draw() {
+    const { from, until } = line, span = Math.max(until - from, 1), BINS = 110, shown = all.filter(e => !line.off.has(e.cls)), now = shown.filter(e => e.t >= from && e.t <= until);
+    const over = Array(96).fill(0); for (const e of shown) over[Math.min(95, Math.max(0, Math.floor((e.t - FROM) / (UNTIL - FROM) * 96)))]++;
+    const top = Math.max(...over, 1), at = t => 100 * (t - FROM) / (UNTIL - FROM), strip = h('div', { class: 'strip', 'aria-hidden': 'true' }, over.map(v => h('i', { style: `height:${v ? Math.max(6, v / top * 100) : 0}%` }))), box = h('u', { style: `left:${at(from)}%;width:${at(until) - at(from)}%` }); box.hidden = from === FROM && until === UNTIL; strip.append(box);
+    const pos = e => { const b = strip.getBoundingClientRect(); return FROM + Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * (UNTIL - FROM); };
+    strip.addEventListener('pointerdown', e => { drag = pos(e); strip.setPointerCapture(e.pointerId); }); strip.addEventListener('pointermove', e => { if (drag != null) { const p = pos(e); box.hidden = false; box.style.left = at(Math.min(drag, p)) + '%'; box.style.width = Math.abs(at(p) - at(drag)) + '%'; } });
+    strip.addEventListener('pointerup', e => { const a = Math.min(drag, pos(e)), b = Math.max(drag, pos(e)); drag = null; if (b - a > 6e4) zoom(a, b); else draw(); });
+    const rows = groupBy(now, subject[line.by]).filter(([k]) => k).map(([k, r]) => [k, r, r.filter(e => FLAG.has(e.r[10])).length, r.filter(e => e.cls === 'failed').length]).sort((a, b) => (same(b[0], line.focus) - same(a[0], line.focus)) || (b[2] > 0) - (a[2] > 0) || b[2] - a[2] || b[3] - a[3] || b[1].length - a[1].length);
+    const lane = ([k, r]) => { const bins = groupBy(r, e => e.cls + '\n' + Math.min(BINS - 1, Math.floor((e.t - from) / span * BINS)));
+      return h('div', { class: 'lane' }, h('div', { class: 'name' }, known(k), h('small', {}, number(r.length))), h('div', { class: 'track' }, bins.map(([key, x]) => { const [cls, b] = key.split('\n'), rules = uniq(x.flatMap(e => FLAG.get(e.r[10]) || [])); return h('button', { class: cls + (rules.length ? ' flag' : ''), style: `left:calc(${(b / BINS * 100).toFixed(2)}% )`, tabindex: '-1', 'aria-label': CLASS[cls], tip: `${day(x[0].r[0])}${x.length > 1 ? ` – ${day(x[x.length - 1].r[0])}` : ''}\n${x.length} × ${CLASS[cls]}\n${uniq(x.map(e => e.r[4])).slice(0, 3).join('\n')}${rules.length ? `\nFinding: ${rules.map(i => rule(i).title).join(', ')}` : ''}`, onclick: () => { line.only = k; zoom(x[0].t - 3e5, x[x.length - 1].t + 3e5); } }); }))); };
+    const ticks = Array.from({ length: 7 }, (_, i) => h('span', { style: `left:${i / 6 * 97}%` }, span > 1728e5 ? time(from + span * i / 6).slice(5, 16) : time(from + span * i / 6, 1)));
+    const list2 = now.filter(e => !line.only || same(subject[line.by](e), line.only)), isAll = from === FROM && until === UNTIL;
+    const by = (k, t) => button(t, () => { line.by = k; line.only = ''; draw(); }, { 'aria-pressed': String(line.by === k) }), kind = k => button([h('span', { class: 'key', style: 'margin:0' }, h('i', { class: k }), h('span', { style: 'color:var(--ink)' }, CLASS[k]))], () => { line.off.has(k) ? line.off.delete(k) : line.off.add(k); draw(); }, { 'aria-pressed': String(!line.off.has(k)) });
+    out.replaceChildren(...[h('div', { class: 'tools' }, by('who', 'By account'), by('ip', 'By address'), by('app', 'By app or object'), h('span', { class: 'grow' }), Object.keys(CLASS).map(kind)),
+      h('div', { class: 'card pad' }, h('div', { class: 'tools', style: 'margin-top:0' }, h('strong', {}, `${time(from).slice(0, 16)} – ${time(until).slice(0, 16)}`), h('span', { class: 'soft' }, plural(now.length, 'event', 'events')), h('span', { class: 'grow' }), isAll ? null : [button('Wider', () => zoom(from - span / 2, until + span / 2)), button('Whole period', () => zoom(FROM, UNTIL))], [1, 6].filter(x => D.meta.hours > x).map(x => button(x === 1 ? 'Last hour' : `Last ${x} hours`, () => zoom(UNTIL - x * 36e5, UNTIL)))), strip, rows.length ? [h('div', { style: 'margin-top:10px' }, rows.slice(0, 24).map(lane)), h('div', { class: 'ticks' }, ticks)] : h('p', {}, 'No events in this time.'), rows.length > 24 ? h('p', { class: 'soft' }, `${number(rows.length - 24)} more rows are in the list below.`) : null, h('p', { class: 'soft' }, h('span', { class: 'key' }, h('i', { class: 'flag' }), 'Part of a finding'), 'Drag in the upper chart to choose a time. Select a mark to see its events.')),
+      h('h2', {}, line.only ? ['Events of ', known(line.only)] : 'Events'), line.only ? h('p', {}, go('Show all rows', () => { line.only = ''; draw(); })) : null, h('div', { class: 'card' }, eventTable(list2))].flat(6).filter(Boolean));
+  }
+  function zoom(a, b) { line.from = Math.max(FROM, a); line.until = Math.min(UNTIL, b); if (line.until - line.from < 6e4) line.until = line.from + 6e4; draw(); history.replaceState(place(), ''); }
+  draw();
+  return [h('p', { class: 'lead' }, line.focus ? ['What happened around ', who(line.focus), '?'] : 'What happened, in what order?'), h('p', { class: 'soft' }, line.focus ? ['Its events, and everything else from the same addresses. ', go('Show everybody', () => openTimeline(''))] : `Rows with findings come first. Background sign-ins are not here.${D.meta.records > D.meta.shown ? ` Shows the last ${number(D.meta.shown)} of ${number(D.meta.records)} records.` : ''}`), out];
+}
+const eventTable = rows => rows.length ? table([{ label: 'Time', type: 'time' }, { label: 'Kind', type: 'node' }, { label: 'Account', type: 'account' }, { label: 'What' }, { label: 'Result' }, { label: 'Finding', type: 'node' }, { label: 'IP address', type: 'ip' }, { label: 'Country', type: 'country' }, { label: 'Done by', type: 'account' }, { label: 'Detail' }], [...rows].sort((a, b) => b.t - a.t).map(({ r, cls }) => { const f = uniq(FLAG.get(r[10]) || []); return [r[0], { text: CLASS[cls], node: state(r[1] === 'Change' && cls === 'failed' ? 'Failed change' : CLASS[cls], { ok: 'ok', failed: 'l3', change: 'na', risk: 'l1' }[cls]) }, r[3], r[4], r[5], { text: f.map(x => rule(x).title).join(' '), node: h('span', {}, f.map((x, i) => [i ? ', ' : null, go(rule(x).title, () => openRule(x))])) }, r[7], r[6], r[8], r[9]]; }), { page: 30 }) : h('p', { class: 'pad' }, 'No events.');
+
+// ---------- Connections ----------
+const net = { focus: '', quiet: false };
+function svg(tag, props) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) e.setAttribute(k, v); return e; }
+function connections() {
+  const has = l => [l.ip, l.who, l.what].some(x => same(x, net.focus)); let rows = LINKS.filter(l => net.quiet || !l.quiet);
+  if (net.focus) { const direct = rows.filter(has), ips = new Set(direct.map(l => l.ip).filter(Boolean)), k = kindOf(net.focus); rows = k === 'user' ? [...direct, ...rows.filter(l => !has(l) && ips.has(l.ip))] : direct; }
+  const keys = ['ip', 'who', 'what'], titles = ['IP address', 'Who', 'Opened or changed'], COL = 16;
+  const hits = new Map(); for (const f of FINDINGS) for (const k of uniq([low(f.account), ...String(f.ip || '').split(', ')])) hits.set(k, (hits.get(k) || 0) + 1);
+  const score = r => sum(r, l => l.cls === 'failed' ? l.n * 3 : l.cls === 'change' ? l.n * 4 : l.n);
+  const cols = keys.map(k => { const g = groupBy(rows.filter(l => l[k]), l => l[k]).map(([name, r]) => ({ name, r, hit: hits.get(low(name)) || 0, s: score(r) + (same(name, net.focus) ? 1e9 : 0) + (hits.get(low(name)) || 0) * 1e4 })).sort((a, b) => b.s - a.s); return { list: g.slice(0, COL), rest: g.length - COL }; });
+  const index = cols.map(c => new Map(c.list.map((x, i) => [x.name, i]))), H = 34 * Math.max(1, ...cols.map(c => c.list.length));
+  const box = h('div', { class: 'card net' }), paths = [], dots = [];
+  const light = name => { box.classList.toggle('hover', !!name); const on = rows.filter(l => name && [l.ip, l.who, l.what].includes(name)), names = new Set(on.flatMap(l => [l.ip, l.who, l.what])); for (const d of dots) d.el.classList.toggle('on', names.has(d.name)); for (const p of paths) p.el.classList.toggle('on', on.some(l => p.links.has(l))); };
+  const column = i => { const c = cols[i]; return h('div', {}, h('div', { class: 't' }, titles[i]), c.list.map(x => { const el = h('button', { class: 'dot' + (x.hit ? ' hit' : '') + (same(x.name, net.focus) ? ' focus' : ''), tip: `${x.name}${IPS.has(x.name) ? '\n' + IPS.get(x.name).slice(0, 2).filter(Boolean).join(' ') : ''}\n${number(sum(x.r, l => l.n))} events${x.hit ? `\n${plural(x.hit, 'finding', 'findings')}` : ''}`, onclick: () => peek(x.name), onpointerenter: () => light(x.name), onpointerleave: () => light(''), onfocus: () => light(x.name), onblur: () => light('') }, h('span', {}, x.name), h('small', {}, number(sum(x.r, l => l.n)))); dots.push({ el, name: x.name }); return el; }), c.rest > 0 ? h('small', { class: 'soft' }, `${number(c.rest)} more are not shown`) : null); };
+  const gap = i => { const s = svg('svg', { viewBox: `0 0 100 ${H}`, preserveAspectRatio: 'none', height: H, 'aria-hidden': 'true' });
+    for (const [, r] of groupBy(rows.filter(l => index[i].has(l[keys[i]]) && index[i + 1].has(l[keys[i + 1]])), l => [l[keys[i]], l[keys[i + 1]], l.cls].join('\n'))) { const y1 = index[i].get(r[0][keys[i]]) * 34 + 14, y2 = index[i + 1].get(r[0][keys[i + 1]]) * 34 + 14, p = svg('path', { d: `M0 ${y1} C50 ${y1} 50 ${y2} 100 ${y2}`, class: r[0].cls, 'stroke-width': Math.min(5, 1 + Math.log10(sum(r, l => l.n) + 1) * 1.6).toFixed(1) }); paths.push({ el: p, links: new Set(r) }); s.append(p); }
+    return s; };
+  if (rows.length) box.append(column(0), gap(0), column(1), gap(1), column(2));
+  const onIps = new Set(rows.map(l => l.ip)), near = LINKED().filter(x => !net.focus || same(x.name, net.focus) || onIps.has(x.name));
+  const matrix = groupBy(rows.filter(l => l.ip), l => l.ip).map(([ip, r]) => { const w = uniq(r.map(l => l.who)), x = IPS.get(ip) || []; return [ip, x[0], x[1], w.length, w.join(', '), sum(r.filter(l => l.cls === 'ok'), l => l.n) || null, sum(r.filter(l => l.cls === 'failed'), l => l.n) || null, sum(r.filter(l => l.cls === 'change'), l => l.n) || null]; }).sort((a, b) => b[3] - a[3] || (b[6] || 0) - (a[6] || 0));
+  return [h('p', { class: 'lead' }, net.focus ? ['Who and what is connected with ', who(net.focus), '?'] : 'Who used which address, and what did they open or change?'), h('p', { class: 'soft' }, 'Point at a box to follow its lines. Select it to open the details.', net.focus ? [' ', go('Show everybody', () => openLinks(''))] : null),
+    h('div', { class: 'tools' }, h('span', { class: 'key' }, h('i'), 'Signed in'), h('span', { class: 'key' }, h('i', { class: 'failed' }), 'Failed'), h('span', { class: 'key' }, h('i', { class: 'change' }), 'Changed'), h('span', { class: 'key' }, h('i', { class: 'flag' }), 'Red border: has findings'), h('span', { class: 'grow' }), button('Background sign-ins', () => { net.quiet = !net.quiet; show('links', false); }, { 'aria-pressed': String(net.quiet) })),
+    tooMany(), rows.length ? box : h('p', {}, 'Nothing in this period.'), h('h2', {}, 'What belongs together'), linkList(near.slice(0, 15)), matrix.length ? [h('h2', {}, 'Addresses side by side'), h('div', { class: 'card' }, table([{ label: 'IP address', type: 'ip' }, { label: 'Country', type: 'country' }, { label: 'City' }, { label: 'Accounts', type: 'num' }, { label: 'Who', type: 'names' }, { label: 'Signed in', type: 'num' }, { label: 'Failed', type: 'num' }, { label: 'Changes', type: 'num' }], matrix, { page: 15 }))] : null];
+}
+
+// ---------- Cases ----------
+let caseNo = 0;
+function cases() {
+  if (!CASES.length) { const rest = D.rules.filter(r => !['Found', 'Nothing found'].includes(r.status)).length; return [notice(), h('p', { class: 'lead' }, rest ? `No rule found anything, but ${rest} of ${D.rules.length} could not give a full answer.` : 'No rule found anything in this time.'), button('What was checked', () => show('rules'))]; }
+  const item = c => { const i = CASES.indexOf(c); return h('button', { 'aria-current': i === caseNo ? 'true' : null, onclick: () => { caseNo = i; show('cases'); } }, h('b', {}, c.title), h('small', {}, state(LEVELS[c.level], 'l' + c.level), ` ${day(c.first)}`, c.open ? ` · ${c.open} still open` : '')); };
+  const big = CASES.filter(c => list(c.findings).length > 1), single = CASES.filter(c => list(c.findings).length <= 1); if (!CASES[caseNo]) caseNo = 0;
+  return [notice(), h('p', { class: 'lead' }, plural(FINDINGS.length, 'finding', 'findings'), ' of ', go(`${D.rules.length} rules`, () => show('rules')), ` make ${plural(CASES.length, 'case', 'cases')}.`), h('p', { class: 'soft' }, 'A case is a reason to ask, not proof of an attack.'),
+    h('div', { class: 'desk' }, h('div', { class: 'queue' }, big.length ? [h('h3', {}, 'Connected findings'), big.map(item)] : null, single.length ? [h('h3', {}, 'Single findings'), single.map(item)] : null), h('div', { class: 'card pad' }, caseView(CASES[caseNo])))];
+}
+function caseView(c) {
+  const tone = { open: '!', done: '✓', info: '' }, nodes = list(c.nodes), fs = list(c.findings).sort((x, y) => x.t < y.t ? -1 : 1), todo = list(c.actions), ask = c.kind !== 'other', codes = uniq(fs.map(f => f.rule));
+  const status = s => h('div', { class: 'now ' + s.tone }, tone[s.tone] ? h('b', {}, tone[s.tone] + ' ') : null, s.text);
+  const chain = i => { const n = nodes[i], kids = nodes.map((x, k) => [x, k]).filter(([x]) => x.parent === i).sort((x, y) => x[0].t < y[0].t ? -1 : 1);
+    return h('div', { class: 'link-row' }, h('div', { class: 'node' + (list(n.state).some(s => s.tone === 'open') ? ' open' : '') }, n.text ? h('div', { class: 'how' }, n.t ? h('b', {}, day(n.t) + ' ') : null, n.text) : h('div', { class: 'how' }, 'Start'), h('div', { class: 'type' }, n.type), ['Account', 'App', 'IP address'].includes(n.type) ? who(n.name) : h('div', {}, n.name), list(n.state).map(status), list(n.also).map(x => h('div', { class: 'how' }, '+ ' + x))),
+      kids.length ? h('div', { class: 'kids' }, kids.slice(0, 6).map(([, k]) => chain(k)), kids.length > 6 ? h('div', { class: 'link-row' }, h('div', { class: 'node' }, `${kids.length - 6} more objects, see Rules`)) : null) : null); };
+  const mine = FINDINGS.filter(f => fs.some(x => x.rule === f.rule && same(x.account, f.account) && x.finding === f.finding)), ids = new Set(mine.flatMap(f => list(f.ids))), proof = EVENTS.filter(e => ids.has(e.r[10])), lone = fs.length === 1 ? mine[0] : null;
+  const a = Date.parse(c.first), b = Date.parse(c.last), target = kindOf(c.main) === 'user' ? low(c.main) : c.main, linkable = kindOf(c.main) !== 'other', missingNow = gaps(codes);
+  const text = () => [`${c.title} (${LEVELS[c.level]})`, `Organization: ${D.meta.tenant || D.meta.name}`, `Time: ${time(c.first)} – ${time(c.last)}${utc ? ' UTC' : ' local time'}`, '', 'What happened:', ...fs.map(f => `- ${time(f.t)} ${rule(f.rule).title}: ${f.account} ${f.finding}`), '', 'State when the report was made:', ...nodes.flatMap(n => list(n.state).map(s => `- ${n.name}: ${s.text}`)), '', 'What to do:', ...todo.map(x => `- ${x}`), ...(missingNow.length ? ['', 'Missing protection:', ...missingNow.map(x => `- ${x.title}`)] : []), '', 'Record IDs: ' + [...ids].slice(0, 20).join(', ')].join('\n');
+  const copy = button('Copy summary', async () => { let ok = true; try { await navigator.clipboard.writeText(text()); } catch { const t = h('textarea', { style: 'position:fixed;opacity:0' }); t.value = text(); document.body.append(t); t.select(); ok = document.execCommand('copy'); t.remove(); } copy.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { copy.textContent = 'Copy summary'; }, 1500); }, { tip: 'Plain text for a ticket. It contains names and addresses.' });
+  return [h('div', { class: 'head' }, h('strong', { class: 'title' }, c.title), state(LEVELS[c.level], 'l' + c.level), c.open ? h('span', { class: 'now open' }, h('b', {}, '! '), `${c.open} still open`) : null, c.done ? h('span', { class: 'now done' }, h('b', {}, '✓ '), `${c.done} already fixed`) : null),
+    h('div', { class: 'tools' }, button('Timeline', () => openTimeline(linkable ? target : '', a - 18e5, b + 18e5)), linkable ? button('Connections', () => openLinks(target)) : null, copy),
+    list(c.stages).length ? h('div', { class: 'path' }, list(c.stages).map((s, i) => [i ? h('span', { class: 'soft' }, ' → ') : null, h('b', {}, day(s.t) + ' '), s.name])) : null, lone ? h('p', {}, rule(lone.rule).meaning) : null,
+    h('div', { class: 'chain' }, nodes.map((n, i) => n.parent < 0 ? chain(i) : null)),
+    h('div', { class: 'cols even', style: 'margin-top:14px' }, h('div', {}, h('h3', {}, 'What to do'), ask ? h('p', {}, todo[0]) : null, h('ol', { class: 'plain' }, (ask ? todo.slice(1) : todo).map(x => h('li', {}, x))), gapBox(codes)),
+      h('div', {}, h('h3', {}, plural(fs.length, 'finding', 'findings')), h('ul', { class: 'plain' }, fs.map(f => h('li', {}, day(f.t) + ' ', h('button', { class: 'link', tip: f.finding, onclick: () => openRule(f.rule) }, rule(f.rule).title), f.finding ? h('span', { class: 'soft' }, ' ' + f.finding) : null))), list(c.why).length ? [h('h3', {}, 'Why they belong together'), h('ul', { class: 'plain' }, list(c.why).map(x => h('li', {}, x)))] : null, linkable ? [h('h3', {}, ['Quick answers about ', who(target)]), answers(target)] : null)),
+    h('h3', { style: 'margin:16px 0 6px' }, 'Records behind the case'), proof.length ? eventTable(proof) : h('p', { class: 'soft' }, 'They are background sign-ins or technical records. Find them by ID in the data folder: ' + ([...ids].slice(0, 5).join(', ') || 'no ID'))];
+}
+
+function checked(out) {
+  out.push(h('p', { class: 'soft' }, `${D.rules.length} rules look for known signs of an attack or a mistake.`),
+    h('div', { class: 'card scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Area', 'Rules', 'Found something', 'Found nothing', 'No full answer'].map((x, i) => h('th', { class: i && i < 4 ? 'n' : null }, h('small', { class: 'soft' }, x))))),
+      h('tbody', {}, [...new Set(D.rules.map(r => r.section))].map(s => { const g = D.rules.filter(r => r.section === s), n = x => g.filter(r => r.status === x).length, open = g.filter(r => !['Found', 'Nothing found'].includes(r.status));
+        return h('tr', {}, h('td', { class: 'w' }, h('button', { class: 'link', onclick: () => openRule(g[0].id) }, s)), h('td', { class: 'n' }, g.length), h('td', { class: 'n' }, n('Found') ? h('strong', {}, n('Found')) : '–'), h('td', { class: 'n' }, n('Nothing found') || '–'), h('td', {}, open.map(r => h('div', {}, h('button', { class: 'link', onclick: () => openRule(r.id) }, r.title), h('span', { class: 'soft' }, `: ${r.status.toLowerCase()}`))))); })))));
+
+}
+function rules() {
+  const rank = r => r.status === 'Found' ? LEVEL[r.severity] : r.status === 'Nothing found' ? 9 : 8;
+  const card = r => fold('rule-' + r.id, r.status === 'Found', [state(r.status === 'Found' ? r.severity : r.status, ruleClass(r)), h('h3', {}, r.title), r.count ? h('span', { class: 'count' }, number(r.count)) : null, h('span', { class: 'id' }, `${r.section} · ${r.id}`)], () => {
+    const f = FINDINGS.filter(x => x.rule === r.id);
+    return [h('p', { class: 'soft' }, r.meaning), h('p', {}, h('strong', {}, 'What to do: '), r.action), r.note ? h('p', {}, r.note) : null,
+      f.length ? table([{ label: 'Last seen', type: 'time' }, { label: 'Account', type: 'account' }, { label: 'Finding' }, { label: 'Detail' }, { label: 'IP address', type: 'names' }, { label: 'Country', type: 'country' }, { label: 'Count', type: 'num' }, { label: 'First seen', type: 'time' }, { label: 'Records', type: 'node' }], f.map(x => [x.last, x.account, x.finding, x.detail, x.ip, x.country, x.count, x.first, { text: list(x.ids).join(' '), node: h('button', { class: 'link', onclick: () => records({ ids: list(x.ids) }) }, 'Show') }])) : null];
+  });
+  const groups = [['Found', r => r.status === 'Found'], ['No full answer', r => !['Found', 'Nothing found'].includes(r.status)], ['Nothing found', r => r.status === 'Nothing found']];
+  const out = []; checked(out);
+  return [h('p', { class: 'lead' }, 'What was checked, and what was found?'), out, h('p', { class: 'soft', style: 'margin-top:16px' }, 'A finding is a reason to ask, not proof of an attack. "Nothing found" is valid only for the time and the logs in this report.'),
+    groups.map(([t, f]) => { const r = D.rules.filter(f).sort((a, b) => rank(a) - rank(b)); return r.length ? [h('h2', {}, `${t} (${r.length})`), r.map(card)] : null; })];
+}
+
 const look = { account: '', ids: null, source: '', status: '', text: '' };
 function recordPage() {
   const out = h('div'), pick = (label, k, values) => h('select', { 'aria-label': label, onchange: e => { look[k] = e.target.value; draw(); } }, h('option', { value: '' }, label), values.map(v => h('option', { value: v, selected: look[k] === v }, v)));
@@ -370,39 +597,58 @@ function dataPage() {
   const q = D.meta.permissions;
   return [h('p', { class: 'lead' }, 'What does this report know, and what not?'), h('h2', {}, 'What was read'), h('p', { class: 'soft' }, 'Empty means that the log has no records in this time. Not available means that the report does not know.'),
     table([{ label: 'Log or setting' }, { label: 'Status', type: 'node' }, { label: 'Records', type: 'num' }, { label: 'Reason' }], list(D.sources).map(s => [s.title, { text: s.status, node: state(s.status, s.status === 'OK' ? 'ok' : s.status === 'Empty' ? 'na' : 'l4') }, s.records, s.reason]), { search: false }),
-    h('h2', {}, 'About this report'), h('div', { class: 'card', style: 'padding:8px 14px 12px' }, h('dl', {}, [['Organization', D.meta.tenant], ['Tenant ID', D.meta.tenantId], ['Read by', D.meta.account], ['Period', `${time(FROM)} – ${time(UNTIL)}`], ['Earlier days for comparison', String(D.meta.historyDays)]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
+    h('h2', {}, 'About this report'), h('div', { class: 'card pad' }, h('dl', {}, [['Organization', D.meta.tenant], ['Tenant ID', D.meta.tenantId], ['Read by', D.meta.account], ['Period', `${time(FROM)} – ${time(UNTIL)}`], ['Earlier days for comparison', String(D.meta.historyDays)]].map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
     q ? [h('h2', {}, 'Permissions of the sign-in'), h('p', { class: 'soft' }, 'The script asks only for the permissions it needs, and every request only reads. A sign-in also contains what was approved earlier for the same app.'),
       table([{ label: 'Permission' }, { label: 'Needed' }, { label: 'Status', type: 'node' }], [...list(q.needed).map(x => [x, 'Yes', list(q.missing).includes(x) ? { text: '1', node: state('Not approved', 'l3') } : { text: '2', node: state('Approved', 'ok') }]), ...list(q.extra).map(x => [x, 'No, approved earlier', list(q.write).includes(x) ? { text: '0', node: state('Can change something', 'l4') } : { text: '3', node: state('Only reads', 'na') }])]),
       list(q.extra).length ? h('p', {}, `The app "${q.app || q.clientId}" has ${plural(q.extra.length, 'permission', 'permissions')} that this report does not use. Use your own app with -ClientId to avoid them, and review the app in Entra ID > Enterprise apps > Permissions. What the account can really do also depends on its role.`) : null] : null,
     h('p', {}, 'Microsoft writes some records with a delay, so the last minutes can be incomplete. The report does not read mail, files or Teams. It contains personal data: share it only with people who need it.')];
 }
 
+// ---------- Side panel: the short version of a profile ----------
+let peeked = '', opener = null;
+function peek(name) {
+  name = kindOf(name) === 'user' ? low(name) : name; const kind = kindOf(name); if (!peeked) opener = document.activeElement; peeked = name;
+  const b = badges(name), p = PEOPLE.get(name), x = IPS.get(name) || [], fs = findingsOf(name), st = steps(name).steps.slice(-12).reverse(), related = CASES.filter(c => list(c.nodes).some(n => same(n.name, name)));
+  const close = button('Close', closePeek, { class: 'more close' });
+  $('peek').replaceChildren(...[close, h('h2', {}, name), h('div', { class: 'soft' }, kind === 'user' ? (p ? p.name : 'Not in the list of users') : kind === 'ip' ? [x[0], x[1], x[2] && `ASN ${x[2]}`].filter(Boolean).join(', ') || 'IP address' : 'App'), b.list.length ? h('div', { class: 'tools' }, b.list.map(([t, k]) => state(t, k))) : null,
+    h('div', { class: 'bar' }, button('Full profile', () => openProfile(name)), button('Timeline', () => openTimeline(name)), button('Connections', () => openLinks(name)), button('Records', () => records(kind === 'ip' ? { text: name } : { account: name }))),
+    related.length ? [h('h3', {}, 'Cases'), h('ul', { class: 'ask' }, related.slice(0, 4).map(caseLine))] : null, h('h3', {}, 'Quick answers'), answers(name),
+    fs.length ? [h('h3', {}, 'Findings'), h('ul', { class: 'plain' }, fs.slice(0, 6).map(f => h('li', {}, `${day(f.last)} `, go(rule(f.rule).title, () => openRule(f.rule)), f.finding ? h('span', { class: 'soft' }, ' ' + f.finding) : null)))] : null,
+    h('h3', {}, 'Last events'), st.length ? flow(st, kind) : h('p', { class: 'soft' }, 'None in this period.')].flat(6).filter(Boolean));
+  $('peek').hidden = false; $('peek').scrollTop = 0; close.focus();
+}
+function closePeek() { if (!peeked) return; peeked = ''; $('peek').hidden = true; if (opener && opener.isConnected) opener.focus(); }
+const flow = (rows, kind) => h('ul', { class: 'flow' }, rows.map(s => h('li', { class: s.cls || null }, h('time', {}, day(s.t)), h('span', {}, kind === 'ip' && s.other ? [who(s.other), ': '] : null, s.text, kind !== 'ip' && s.other ? [' → ', known(s.other)] : null, s.by ? [' by ', known(s.by)] : null, s.n > 1 ? h('span', { class: 'soft' }, ` ${s.n}×`) : null))));
+
 // ---------- Two sides of the same data ----------
 const MODES = {
-  ops: ['Operations', 'Is it healthy, and what should we fix?', () => FIX.length ? plural(FIX.length, 'check to fix', 'checks to fix') : 'nothing to fix', { summary: ['Summary', summary], trends: ['Trends', trendPage], users: ['Users', area('users')], locations: ['Locations', area('locations')], apps: ['Apps', area('apps')], changes: ['Changes', area('changes')], settings: ['Settings now', area('now')] }],
-  inv: ['Investigation', 'What happened, who was it and from where?', () => CASES.length ? `${plural(CASES.length, 'case', 'cases')}, worst: ${LEVELS[Math.min(...CASES.map(c => c.level))].toLowerCase()}` : 'no cases', { cases: ['Cases', cases], rules: ['Rules', rules], profiles: ['Profiles', profiles], records: ['Records', recordPage] }] };
-const PAGES = { data: ['About the data', dataPage], ...MODES.ops[3], ...MODES.inv[3] };
-let current = 'summary', mode = 'ops'; const last = { ops: 'summary', inv: 'cases' };
-const place = () => ({ page: current, look: { ...look }, profile, people });
+  ops: ['Operations', { summary: ['Overview', summary], fix: ['What to fix', fixPage, () => FIX.length], routine: ['Regular checks', routine], trends: ['Trends', trendPage], users: ['Users', area('users')], locations: ['Locations', area('locations')], apps: ['Apps', area('apps')], changes: ['Changes', area('changes')], settings: ['Settings now', area('now')] }],
+  inv: ['Investigation', { start: ['Start here', startPage], cases: ['Cases', cases, () => CASES.length, true], timeline: ['Timeline', timeline], links: ['Connections', connections], profiles: ['Profiles', profiles], rules: ['Rules', rules, () => D.rules.filter(r => r.status === 'Found').length], records: ['Records', recordPage] }] };
+const PAGES = { data: ['About the data', dataPage], ...MODES.ops[1], ...MODES.inv[1] };
+let current = 'summary';
+const place = () => ({ page: current, look: { ...look }, profile, people, caseNo, pick: { ...pick }, net: { ...net }, line: { focus: line.focus, by: line.by, from: line.from, until: line.until, only: line.only } });
 function show(page, push = true) {
-  current = page; for (const k of ['ops', 'inv']) if (MODES[k][3][page]) { mode = k; last[k] = page; }
-  if (push) history.pushState(place(), '', '#' + page);
-  $('modes').replaceChildren(...Object.entries(MODES).map(([k, [t, q, n]]) => h('button', { class: k, 'aria-pressed': String(k === mode && page !== 'data'), onclick: () => show(last[k]) }, h('b', {}, t), h('span', { class: 'n' }, n()), h('small', {}, q))));
-  $('tabs').className = mode; $('tabs').hidden = page === 'data';
-  $('tabs').replaceChildren(...Object.entries(MODES[mode][3]).map(([k, [t]]) => h('button', { role: 'tab', 'aria-selected': String(k === page), onclick: () => { if (k === 'profiles') profile = ''; show(k); } }, t)));
-  $('main').replaceChildren(...[PAGES[page][1]()].flat(6).filter(Boolean));
-  $('about').textContent = `${D.meta.tenant && D.meta.tenant !== D.meta.name ? D.meta.tenant + ' · ' : ''}${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`; $('clock').textContent = utc ? 'Times in UTC' : 'Times: local'; $('source').textContent = missing.length ? `About the data (${missing.length} missing)` : 'About the data'; window.scrollTo(0, 0);
+  current = page; closePeek(); if (push) history.pushState(place(), '', '#' + page);
+  const item = (k, [t, , n, hot]) => { const v = n && n(); return h('button', { 'aria-current': k === page ? 'page' : null, onclick: () => { if (k === 'profiles') profile = ''; if (k === 'timeline') Object.assign(line, { focus: '', only: '', from: FROM, until: UNTIL }); if (k === 'links') net.focus = ''; show(k); } }, t, v ? h('span', { class: 'n' + (hot ? ' hot' : '') }, number(v)) : null); };
+  $('rail').replaceChildren(h('div', { class: 'org' }, h('h1', {}, D.meta.name), h('small', {}, D.meta.tenant && !same(D.meta.tenant, D.meta.name) ? D.meta.tenant : 'Entra ID report')), ...Object.values(MODES).flatMap(([t, pages]) => [h('h4', {}, t), ...Object.entries(pages).map(([k, x]) => item(k, x))]), h('span', { class: 'grow' }), h('h4', {}, 'Report'), item('data', ['About the data', , () => missing.length]));
+  $('title').textContent = PAGES[page][0]; $('about').textContent = `${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`; $('clock').textContent = utc ? 'Times in UTC' : 'Local times';
+  $('main').replaceChildren(...[PAGES[page][1]()].flat(6).filter(Boolean)); window.scrollTo(0, 0);
 }
 function jump(id) { const e = $(id); if (e) { if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -56); } }
-function openCase(id) { const c = D.cases.find(x => x.id === id); if (c) { show(c.tab === 'now' ? 'settings' : c.tab); jump('case-' + id); } }
+function openCase(id) { const c = caseOf(id); if (c) { show(c.tab === 'now' ? 'settings' : c.tab); jump('case-' + id); } }
 function openRule(id) { show('rules'); jump('rule-' + id); }
+function openCheck(id) { Object.assign(pick, { area: '', state: '' }); show('fix'); jump('check-' + id); }
 function openProfile(name) { profile = kindOf(name) === 'user' ? low(name) : name; show('profiles'); }
-function openIncident(c) { show('cases'); if (!$('inc-' + CASES.indexOf(c))) jump('more-cases'); jump('inc-' + CASES.indexOf(c)); }
+function openIncident(c) { caseNo = CASES.indexOf(c); show('cases'); }
+function openTimeline(name, from = FROM, until = UNTIL) { Object.assign(line, { focus: name, only: '', by: 'who', from: Math.max(FROM, from), until: Math.min(UNTIL, until) }); if (line.until - line.from < 6e4) { line.from = FROM; line.until = UNTIL; } show('timeline'); }
+function openLinks(name) { net.focus = name; show('links'); }
 function records(what) { Object.assign(look, { account: '', ids: null, source: '', status: '', text: '' }, what); show('records'); }
-addEventListener('popstate', e => { if (e.state) { Object.assign(look, e.state.look); profile = e.state.profile; people = e.state.people; show(e.state.page, false); } });
+addEventListener('popstate', e => { if (e.state) { const s = e.state; Object.assign(look, s.look); Object.assign(pick, s.pick); Object.assign(net, s.net); Object.assign(line, s.line); profile = s.profile; people = s.people; caseNo = s.caseNo; show(s.page, false); } });
 const tip = $('tip'); addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) { tip.style.display = 'none'; return; } tip.textContent = t.dataset.tip; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + 'px'; });
-$('name').textContent = D.meta.name; document.title = `${D.meta.name} – Entra ID report`;
-$('clock').title = 'Switch between local time and UTC'; $('clock').onclick = () => { utc = !utc; show(current, false); }; $('source').onclick = () => show('data');
+document.title = `${D.meta.name} – Entra ID report`;
+$('clock').title = 'Switch between local time and UTC'; $('clock').onclick = () => { utc = !utc; links = null; show(current, false); };
+addEventListener('keydown', e => { if (e.key === 'Escape') closePeek(); if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('find').focus(); } });
+addEventListener('pointerdown', e => { if (peeked && !$('peek').contains(e.target) && !e.target.closest('button')) closePeek(); });
 const names = uniq([...PEOPLE.keys(), ...USES.map(u => u.account), ...APPS, ...IPS.keys()]), exact = new Map(names.map(n => [low(n), n]));
 $('everything').append(...names.slice(0, 3000).map(n => h('option', { value: n })));
 const find = enter => { const t = $('find').value.trim(), hit = exact.get(low(t)); if (hit) { $('find').value = ''; openProfile(hit); } else if (enter && t) { $('find').value = ''; records({ text: t }); } };

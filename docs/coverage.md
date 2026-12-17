@@ -90,7 +90,7 @@ The [manual report](../manual-report) uses the same rules, except THR-62 and THR
 | Expiring secrets, number of owners of every app | Settings now |
 | What every app is allowed to do | Settings now. Application permissions for Microsoft Graph only. |
 
-It also checks 16 settings, compares the period with earlier days, and has a profile of every user, app and IP address.
+It also checks 28 settings, lists what to look at every day, week and month, compares the period with earlier days, shows events on a timeline and in a map of connections, and has a profile of every user, app and IP address.
 
 It does not read files, Teams, email or calls to Microsoft Graph.
 

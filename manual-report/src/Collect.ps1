@@ -90,7 +90,7 @@ function Export-EntraData {
     $until = [datetime]::UtcNow; $from = $until.AddHours(-$Hours); $first = $from.AddDays(-$HistoryDays)
     $iso = { param($t) $t.ToString('yyyy-MM-ddTHH:mm:ssZ') }
     $signIns = { param($type, $start) "beta/auditLogs/signIns?`$top=1000&`$filter=createdDateTime ge $(& $iso $start) and createdDateTime le $(& $iso $until) and signInEventTypes/any(t: t eq '$type')" }
-    $user = 'id,displayName,userPrincipalName,accountEnabled,userType,createdDateTime,lastPasswordChangeDateTime'
+    $user = 'id,displayName,userPrincipalName,accountEnabled,userType,createdDateTime,lastPasswordChangeDateTime,onPremisesSyncEnabled'
     Write-Host "Reading $Hours hours$(if ($HistoryDays) { " and $HistoryDays earlier days" }):"
     $sources = [Collections.Generic.List[object]]::new()
     $save = { param($key, $title, $uri, [switch]$single) $sources.Add((Save-GraphList -Key $key -Title $title -Uri $uri -Folder $Folder -Max $MaxRecords -Single:$single)) }
@@ -117,6 +117,13 @@ function Export-EntraData {
     & $save 'defaults' 'Security defaults' 'v1.0/policies/identitySecurityDefaultsEnforcementPolicy' -single
     & $save 'authorization' 'Rights of users and guests' 'v1.0/policies/authorizationPolicy' -single
     & $save 'methods' 'Allowed sign-in methods' 'v1.0/policies/authenticationMethodsPolicy' -single
+    & $save 'consentrequests' 'Requests for admin consent' 'v1.0/policies/adminConsentRequestPolicy' -single
+    & $save 'deviceregistration' 'Joining of devices' 'v1.0/policies/deviceRegistrationPolicy' -single
+    & $save 'groupsettings' 'Password protection' 'v1.0/groupSettings'
+    # The forbidden words are sensitive. Only their number stays on the disk.
+    $path = Join-Path $Folder 'data' 'groupsettings.jsonl'
+    $lines = @(Get-Content $path | ForEach-Object { $x = $_ | ConvertFrom-Json -Depth 100; foreach ($v in $x.values) { if ($v.name -eq 'BannedPasswordList' -and $v.value) { $v.value = "$(@($v.value -split '\t' -ne '').Count) words" } }; $x | ConvertTo-Json -Depth 100 -Compress })
+    [IO.File]::WriteAllLines($path, [string[]]$lines)
     & $save 'domains' 'Domains' 'v1.0/domains'
     & $save 'applications' 'App registrations' 'v1.0/applications?$top=999&$select=id,appId,displayName,createdDateTime,passwordCredentials,keyCredentials&$expand=owners($select=id,displayName)'
     & $save 'principals' 'Enterprise apps' 'v1.0/servicePrincipals?$top=999&$select=id,appId,displayName,accountEnabled,servicePrincipalType,appOwnerOrganizationId'
