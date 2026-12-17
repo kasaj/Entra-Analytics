@@ -11,7 +11,7 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 | **For** | Administrators and operations | Security team and technicians |
 | **Start on the page** | Overview, then Regular checks | Start here, then Cases |
 
-![Overview with made-up data](../docs/images/report-operations.png)
+![A walk through all pages of the report with made-up data](../docs/images/report-tour.gif)
 
 **In this guide:** [Before you start](#before-you-start) · [Make a report](#make-a-report) · [Use the report](#use-the-report) · [All pages](#what-you-get) · [How the results are made](#how-the-results-are-made) · [Permissions](#permissions) · [Good to know](#good-to-know) · [If something does not work](#if-something-does-not-work)
 
@@ -71,6 +71,8 @@ Select any name, app or IP address to open its details at the side: short answer
 2. Open **Regular checks** and go through **Every day**. Each line shows the answer from this report. Select **Open** to see the list behind it, then tick the line.
 3. Once a week and once a month, make a report with more time, for example `-Hours 168`, and go through the other two parts.
 4. Open **What to fix**. Start with **Fix first**. Select a check to see what to do and which attacks it helps against.
+
+![Overview with made-up data](../docs/images/report-operations.png)
 
 ### When something happens
 

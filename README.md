@@ -98,7 +98,7 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 
 The report has two parts: **Operations** lists settings to fix and what to check regularly, and compares the period with earlier days. **Investigation** connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. Options, limits and all pages are in the [guide](manual-report/README.md).
 
-![Operations side of the manual report with made-up data](docs/images/report-operations.png)
+![A walk through all pages of the report with made-up data](docs/images/report-tour.gif)
 
 ## What is monitored
 
