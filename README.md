@@ -85,7 +85,7 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 | 2 | Download this repository and open the folder `manual-report` in PowerShell 7 | You |
 | 3 | Try the script with made-up data. It does not sign in anywhere. | You |
 | 4 | Approve six read-only permissions for the organization, once. This is called [admin consent](manual-report/README.md#admin-consent). | Cloud Application Administrator or higher |
-| 5 | Run the script, type a name for the report and sign in | Security Reader |
+| 5 | Run the script, type a name for the report and sign in. The report opens in the browser. | Security Reader |
 
 ```powershell
 ./New-EntraReport.ps1 -Demo               # step 3: made-up data, no sign-in

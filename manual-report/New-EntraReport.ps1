@@ -16,7 +16,7 @@ Asks for a name and reports the last 24 hours.
 Also reads 14 earlier days, so that rules about new countries and new addresses can work.
 
 .EXAMPLE
-./New-EntraReport.ps1 -FromFolder ./reports/Contoso/2026-01-15_0930
+./New-EntraReport.ps1 -FromFolder ./reports/Contoso/2026-01-15_093000
 Builds the report again from saved data, without signing in.
 
 .EXAMPLE
