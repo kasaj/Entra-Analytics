@@ -38,6 +38,30 @@ Options 1 and 2 deploy and connect both workbooks. For a single tab, use option 
 2. Choose a resource group.
 3. Paste your workspace resource ID. To find it, open the workspace > **Overview** > **JSON View**.
 4. Select **Review + create** > **Create**.
+5. Open your workspace > **Workbooks**. In both workbooks, fill in **Emergency accounts** and **Expected countries** and save.
+
+### What is behind the button
+
+The button opens the Azure portal with one file from this repository: [azuredeploy.json](entra-analytics/azuredeploy.json). Nothing is created until you select **Create**.
+
+| It creates | Azure resource type | Built from |
+| --- | --- | --- |
+| **Entra Analytics** | `Microsoft.Insights/workbooks` | [workbook.json](entra-analytics/workbook.json) |
+| **Entra Analytics: Investigate** | `Microsoft.Insights/workbooks` | [workbook-investigate.json](entra-analytics/workbook-investigate.json) |
+
+That is all: no permissions, no app, no script, and no change to your workspace or logs. The template also fills in your workspace and turns on the links between the two workbooks.
+
+**To check it yourself:**
+
+- **Easy to read:** [main.bicep](entra-analytics/main.bicep) is the source of the template.
+- **In the portal:** select **Edit template** on the page that the button opens. You see the exact file that will be deployed.
+- **Preview in your own Azure:** this shows the changes and creates nothing. Replace the two example values:
+
+  ```bash
+  az deployment group what-if -g my-resource-group --template-uri https://raw.githubusercontent.com/kasaj/Entra-analytics/main/templates/entra-analytics/azuredeploy.json -p workspaceResourceId=my-workspace-resource-id
+  ```
+
+> **Deploying again into the same resource group updates the same two workbooks.** It replaces your own changes, including **Emergency accounts** and **Expected countries**. Write them down first.
 
 ## Option 2: Azure CLI
 

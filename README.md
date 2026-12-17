@@ -1,6 +1,16 @@
 # Entra analytics
 
-Ready-to-use tools for checking sign-ins, changes and threats in Microsoft Entra ID and Microsoft 365. Two ways, the same detection rules:
+**Who signed in, what changed, and does anything look like an attack?** Microsoft Entra ID records the answers, but they are spread over several logs. Entra analytics connects them and explains in simple English what they mean.
+
+- **Find:** about 40 rules look for password attacks, account takeover, unusual places, risky admin changes and apps with too much access.
+- **Understand:** go from a number to the user, app or IP address behind it, and see what else it did.
+- **Fix:** every rule says what it means and what to do next.
+
+The workbook and the report only read. Your data stays in your Azure subscription or on your computer. An optional [log collector](collector) adds files, Teams and email from Microsoft 365.
+
+## Choose your way
+
+Both ways use the same detection rules.
 
 | | [Workbook](templates) | [Manual report](manual-report) |
 | --- | --- | --- |
@@ -10,6 +20,8 @@ Ready-to-use tools for checking sign-ins, changes and threats in Microsoft Entra
 | **Time covered** | As long as the workspace keeps the logs | The last 24 hours, or up to 30 days |
 | **Current state** (admins, users without MFA, policies) | Partly, with the log collector | Yes |
 | **Files, Teams, email** | Yes, with the log collector | No |
+
+## Find what you need
 
 | I want to... | Go to |
 | --- | --- |
@@ -32,6 +44,8 @@ Ready-to-use tools for checking sign-ins, changes and threats in Microsoft Entra
 3. **Deploy the workbook.** See [what is monitored](#what-is-monitored).
 
    [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
+
+   One click deploys both workbooks and connects them. See [what is behind the button](templates/README.md#what-is-behind-the-button) before you use it.
 
 ### Deploy the workbook manually
 

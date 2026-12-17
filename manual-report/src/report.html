@@ -10,12 +10,12 @@
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page:#0b0b0b; --card:#191919; --ink:#efefef; --soft:#9c9c9c; --line:#303030; --axis:#474747; --blue:#338ced; --link:#6aabf1; --tint:#16263a; --none:#303030; --inv:#a78bf6 } }
 * { box-sizing: border-box } [hidden] { display:none !important }
 body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif }
-header, nav, main { max-width:1280px; margin:0 auto; padding:0 20px }
+header, nav, main { max-width:1440px; margin:0 auto; padding:0 20px }
 header { padding-top:20px; display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline }
 h1 { font-size:22px; margin:0 } h2 { font-size:16px; margin:28px 0 4px } h3 { font-size:14px; margin:0 }
 p { margin:4px 0 10px; max-width:90ch } .soft { color:var(--soft) } small { font-size:12px }
 header { align-items:center; padding-bottom:12px } header .grow { flex:1 } header .small { border:0; background:none; font:inherit; font-size:13px; color:var(--link); cursor:pointer; padding:4px 0 }
-.modes { max-width:1280px; margin:0 auto; padding:0 20px; display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.modes { max-width:1440px; margin:0 auto; padding:0 20px; display:grid; grid-template-columns:1fr 1fr; gap:10px }
 .modes button { text-align:left; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; cursor:pointer; border-top:3px solid var(--line) } .modes button:hover { border-color:var(--axis) }
 .modes b { font-size:17px; font-weight:600; margin-right:10px } .modes small { display:block; color:var(--soft); font-size:13px } .modes .n { font-size:13px; white-space:nowrap }
 .modes [aria-pressed=true].ops { border-top-color:var(--blue) } .modes [aria-pressed=true].inv { border-top-color:var(--inv) } .modes [aria-pressed=false] { background:none } .modes [aria-pressed=false] b { color:var(--soft) }
@@ -35,8 +35,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .card { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0 }
 .tag { display:inline-block; font-size:12px; white-space:nowrap } .tag::before { content:"●"; margin-right:5px } .tag.l1::before,.tag.l2::before { color:var(--bad) } .tag.l3::before { color:var(--serious) } .tag.l4::before { color:var(--warn) } .tag.ok::before { color:var(--good) } .tag.na::before { content:"○"; color:var(--soft) }
 .scroll { overflow:auto; max-height:560px }
-table { border-collapse:collapse; width:100%; font-size:13px } th,td { text-align:left; padding:5px 10px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; min-width:60px } td.t,td.n,th.n { white-space:nowrap } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums } td.t { font-variant-numeric:tabular-nums } td.w { min-width:170px }
-th { position:sticky; top:0; background:var(--card); border-top:0; box-shadow:0 1px 0 var(--line); white-space:nowrap; z-index:1 } th button { border:0; background:none; font:inherit; font-size:12px; color:var(--soft); padding:0; cursor:pointer }
+table { border-collapse:collapse; width:100%; font-size:12px; line-height:1.35 } tbody tr:hover { background:var(--tint) } th.s { width:1% } th,td { text-align:left; padding:3px 8px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; min-width:44px } td.t,td.n,th.n { white-space:nowrap } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums } td.t { font-variant-numeric:tabular-nums } td.w { min-width:150px }
+th { position:sticky; top:0; background:var(--card); border-top:0; box-shadow:0 1px 0 var(--line); white-space:nowrap; z-index:1 } th button { border:0; background:none; font:inherit; font-size:11px; color:var(--soft); padding:0; cursor:pointer } table .tag, table small { font-size:inherit }
 details > summary { cursor:pointer; padding:10px 12px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; list-style:none } details > summary::-webkit-details-marker { display:none } details > summary::before { content:"▸"; color:var(--soft) } details[open] > summary::before { content:"▾" }
 .count { font-weight:600; font-variant-numeric:tabular-nums } .id { color:var(--soft); font-size:12px; margin-left:auto } .body { padding:0 12px 10px } .body > p { margin-top:0 }
 .tools { display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap } input,select { font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--axis); border-radius:6px; background:var(--card); color:var(--ink) } input[type=search] { min-width:260px }
@@ -106,30 +106,38 @@ const many = text => String(text ?? '').split(', ').map((x, i) => [i ? ', ' : nu
 function table(columns, rows, { search = true, page = 50 } = {}) {
   let sort = -1, up = true, shown = page, text = '';
   const body = h('tbody'), info = h('span', { class: 'soft' }), more = h('button', { class: 'more', onclick: () => { shown += 200; draw(); } }, 'Show more');
-  const heads = columns.map((c, i) => h('th', { class: c.type === 'num' ? 'n' : null, 'aria-sort': 'none' }, h('button', { onclick: () => { if (sort === i) up = !up; else { sort = i; up = !['num', 'time', 'minute'].includes(c.type); } draw(); } }, c.label)));
+  const plain = v => v && v.node ? v.text : String(v ?? '');
+  // Short columns take only the space they need, so long texts get the rest
+  const short = columns.map((c, i) => ['num', 'time', 'minute', 'country', 'level', 'ip', 'id'].includes(c.type) || (c.type !== 'names' && rows.every(r => plain(r[i]).length <= 18)));
+  const foot = h('div', { class: 'tools' }, info, more);
+  const heads = columns.map((c, i) => h('th', { class: [c.type === 'num' ? 'n' : '', short[i] && !short.every(Boolean) ? 's' : ''].join(' ').trim() || null, 'aria-sort': 'none' }, h('button', { onclick: () => { if (sort === i) up = !up; else { sort = i; up = !['num', 'time', 'minute'].includes(c.type); } draw(); } }, c.label)));
+  const fits = v => String(v ?? '').length <= 28 ? 't' : 'w';
   const cell = (c, v) => {
     if (c.type === 'time') return h('td', { class: 't' }, time(v));
     if (c.type === 'minute') return h('td', { class: 't' }, time(v).slice(0, 16));
     if (c.type === 'num') return h('td', { class: 'n' }, v == null ? '' : number(v));
-    if (c.type === 'account') return h('td', { class: 'w' }, who(v));
-    if (c.type === 'ip' || c.type === 'app') return h('td', { class: 'w' }, v ? who(v) : '');
+    if (c.type === 'account') return h('td', { class: fits(v) }, who(v));
+    if (c.type === 'ip') return h('td', { class: fits(v) }, v ? who(v) : '');
+    if (c.type === 'app') return h('td', { class: 'w' }, v ? who(v) : '');
+    if (c.type === 'id') { const td = h('td', { class: 't' }, v ? go(String(v).slice(0, 8) + '…', () => { td.textContent = v; }) : ''); return td; }
     if (c.type === 'names') return h('td', { class: 'w' }, many(v));
     if (c.type === 'country') return h('td', { class: 't' }, v ? go(v, () => records({ text: v })) : '');
     if (c.type === 'level') return h('td', {}, v ? state(v, 'l3') : '');
-    if (c.type === 'node') return h('td', { class: 'w' }, v.node);
-    const size = String(v ?? '').length; return h('td', { class: size > 24 ? 'w' : size <= 18 ? 't' : null }, v ?? '');
+    if (c.type === 'node') return h('td', { class: fits(v.text) }, v.node);
+    const size = String(v ?? '').length;
+    if (size > 170) { const td = h('td', { class: 'w' }, String(v).slice(0, 140) + '… ', go('more', () => { td.textContent = v; })); return td; }
+    return h('td', { class: size > 24 ? 'w' : size <= 18 ? 't' : null }, v ?? '');
   };
-  const plain = v => v && v.node ? v.text : String(v ?? '');
   function draw() {
     let r = text ? rows.filter(x => x.some(v => plain(v).toLowerCase().includes(text))) : rows;
     if (sort >= 0) { const num = columns[sort].type === 'num'; r = [...r].sort((a, b) => { const x = a[sort], y = b[sort], d = num ? (x ?? -Infinity) - (y ?? -Infinity) || 0 : plain(x).localeCompare(plain(y)); return up ? d : -d; }); }
     body.replaceChildren(...r.slice(0, shown).map(x => h('tr', {}, columns.map((c, i) => cell(c, x[i])))));
     heads.forEach((t, i) => { t.setAttribute('aria-sort', i === sort ? (up ? 'ascending' : 'descending') : 'none'); t.firstChild.textContent = columns[i].label + (i === sort ? (up ? ' ↑' : ' ↓') : ''); });
-    info.textContent = r.length > shown || text ? `${number(Math.min(shown, r.length))} of ${number(r.length)} rows` : ''; more.hidden = r.length <= shown;
+    info.textContent = r.length > shown || text ? `${number(Math.min(shown, r.length))} of ${number(r.length)} rows` : ''; more.hidden = r.length <= shown; foot.hidden = more.hidden && !info.textContent;
   }
   draw();
   return h('div', {}, search && rows.length > 8 ? h('div', { class: 'tools' }, h('input', { type: 'search', placeholder: 'Filter this table', 'aria-label': 'Filter this table', oninput: e => { text = e.target.value.toLowerCase(); shown = page; draw(); } })) : null,
-    h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads)), body)), h('div', { class: 'tools' }, info, more));
+    h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads)), body)), foot);
 }
 // Closed cards are filled only when somebody opens them
 function fold(id, open, head, fill) {
@@ -329,7 +337,7 @@ function one(name) {
   const ACC = (label, type = 'account') => ({ label, type });
   if (kind === 'user' || kind === 'ip') out.push(...section('Apps', kind === 'user' ? 'Which apps does the user really use?' : 'What was opened from this address?', tableCard([NEW, ACC('App', 'app'), ...COUNTS], groupBy(uses, u => u.app).map(([k, r]) => [newCell(r, enough), k, ...tail(r)]).sort((x, y) => (y[8] || '') < (x[8] || '') ? -1 : 1))));
   if (kind === 'user' || own.length) { const rows = kind === 'user' ? uses : own, shared = ip => uniq(USES.filter(u => u.ip === ip && !same(u.account, name)).map(u => u.account));
-    out.push(...section('IP addresses', kind === 'user' ? 'From where, and who else uses the same address?' : 'From where does the app sign in on its own?', tableCard([NEW, ACC('IP address', 'ip'), { label: 'Country', type: 'country' }, { label: 'City' }, { label: 'Others on it', type: 'num' }, { label: 'Who', type: 'node' }, ...COUNTS], groupBy(rows.filter(u => u.ip), u => u.ip).map(([k, r]) => { const o = shared(k), x = IPS.get(k) || []; return [newCell(r, enough), k, x[0], x[1], o.length, { text: o.join(), node: h('span', {}, o.slice(0, 4).map((n, i) => [i ? ', ' : null, who(n)]), o.length > 4 ? ' …' : null) }, ...tail(r)]; }).sort((x, y) => (y[12] || '') < (x[12] || '') ? -1 : 1)))); }
+    out.push(...section('IP addresses', kind === 'user' ? 'From where, and who else uses the same address?' : 'From where does the app sign in on its own?', tableCard([NEW, ACC('IP address', 'ip'), { label: 'Country', type: 'country' }, { label: 'City' }, { label: 'Others on it', type: 'num' }, { label: 'Who', type: 'node' }, ...COUNTS], groupBy(rows.filter(u => u.ip), u => u.ip).map(([k, r]) => { const o = shared(k), x = IPS.get(k) || []; return [newCell(r, enough), k, x[0], x[1], o.length, { text: o.join(), node: h('span', {}, o.slice(0, 2).map((n, i) => [i ? ', ' : null, who(n)]), o.length > 2 ? ` and ${o.length - 2} more` : null) }, ...tail(r)]; }).sort((x, y) => (y[12] || '') < (x[12] || '') ? -1 : 1)))); }
   if (own.length) out.push(...section('Services', 'What does the app open on its own, and how does it prove who it is?', tableCard([{ label: 'Service' }, { label: 'Credential' }, ...COUNTS], groupBy(own, u => u.app + '\n' + u.device).map(([k, r]) => [...k.split('\n'), ...tail(r)]))));
   if (kind === 'ip' || kind === 'app' && mine.length) out.push(...section('Accounts', kind === 'ip' ? 'Who used this address? An office or a VPN has many accounts.' : 'Who signs in to this app?', tableCard([NEW, ACC('Account'), ...COUNTS], groupBy(kind === 'ip' ? uses : mine, u => u.account).map(([k, r]) => [newCell(r, enough), k, ...tail(r)]).sort((x, y) => (y[8] || '') < (x[8] || '') ? -1 : 1))));
   if (mine.length) out.push(...section('Devices', 'Systems, browsers and protocols. "Managed" means that the organization manages the device.', tableCard([NEW, { label: 'Device' }, ...COUNTS], groupBy(mine.filter(u => u.kind !== 2), u => u.device || 'Unknown').map(([k, r]) => [newCell(r, enough), k, ...tail(r)]).sort((x, y) => (y[8] || '') < (x[8] || '') ? -1 : 1))));
@@ -351,7 +359,7 @@ function recordPage() {
     out.replaceChildren(...[
       look.ids ? h('p', {}, rows.length ? 'Records behind one finding. ' : 'The records behind this finding are background sign-ins or technical records, which are not in this list. Find them by ID in the data folder: ' + look.ids.join(', ') + '. ', h('button', { class: 'link', onclick: () => { look.ids = null; draw(); } }, 'Show all records')) : null,
       a ? h('p', {}, go('Open the profile of ' + look.account, () => openProfile(look.account))) : null,
-      table([{ label: 'Time', type: 'time' }, { label: 'Log' }, { label: 'Status', type: 'node' }, { label: 'Account', type: 'account' }, { label: 'What' }, { label: 'Result' }, { label: 'Country', type: 'country' }, { label: 'IP address', type: 'ip' }, { label: 'Done by', type: 'account' }, { label: 'Detail' }, { label: 'Record ID' }], rows.map(r => [r[0], r[1], { text: r[2], node: state(r[2], r[2] === 'Success' ? 'ok' : r[2] === 'Failed' ? 'l3' : r[2] === 'Check' ? 'l2' : 'na') }, ...r.slice(3)]), { search: false, page: 100 })].filter(Boolean));
+      table([{ label: 'Time', type: 'time' }, { label: 'Log' }, { label: 'Status', type: 'node' }, { label: 'Account', type: 'account' }, { label: 'What' }, { label: 'Result' }, { label: 'Country', type: 'country' }, { label: 'IP address', type: 'ip' }, { label: 'Done by', type: 'account' }, { label: 'Detail' }, { label: 'Record ID', type: 'id' }], rows.map(r => [r[0], r[1], { text: r[2], node: state(r[2], r[2] === 'Success' ? 'ok' : r[2] === 'Failed' ? 'l3' : r[2] === 'Check' ? 'l2' : 'na') }, ...r.slice(3)]), { search: false, page: 100 })].filter(Boolean));
     if (!rows.length && !look.ids) out.append(h('p', {}, 'No records match.'));
   }
   draw();
