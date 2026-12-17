@@ -113,8 +113,7 @@ The lists behind Operations and Investigation. The dots in the menu have the col
 | **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
 | **Locations** | Countries, IP addresses, devices and protocols |
 | **Apps** | Permissions, secrets, apps that signed in without a user |
-| **Changes** | Admin roles, Conditional Access, settings, groups |
-| **Settings now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
+| **Impact** | What was changed and how it is set now, side by side: admins, policies and locations, accounts and groups, permissions and secrets of apps, settings of the organization |
 
 **Operations**
 
@@ -155,12 +154,21 @@ Three circles show what the report knows about accounts and apps in this period.
 | **Settings** | Something about the account or app needs work: it is in one of the [checks](#how-the-checks-work), or a case shows that something is still open |
 | **Trace** (sign-ins and changes) | Signed in and changed something. Nothing about it needs work. |
 | **Protection** (sign-ins and settings) | Signed in although something needs work, for example a missing MFA method |
-| **Impact** (changes and settings) | Changed something and needs work, without a successful sign-in in this period |
+| **Exposure** (changes and settings) | Changed something and needs work, without a successful sign-in in this period |
 | **All three** | Look here first. It is not proof of an attack. |
+
+The four words around the circles open the lists in Data. Their numbers count something else:
+
+| Word | Question | Number |
+| --- | --- | --- |
+| **Users** | Who? | People who signed in |
+| **Locations** | From where? | IP addresses they used |
+| **Apps** | With what? | Apps that people used |
+| **Impact** | What remains? | Things from the [cases](#how-findings-are-connected) that are still open, for example a new admin role |
 
 Select a part to see who is in it, with the number of findings, sign-ins and changes and what needs work. Select a name to open its details. Profiles show the same three circles in small, so you see at once which parts apply. Names that are in none of the circles are not in the diagram.
 
-In the timeline and connections, sign-ins are blue, changes green and failed attempts orange. Numbers compared with earlier days have the color of their list: users, locations, apps or changes. The light at the top right of every page has the color of its part of the menu: Operations blue, Investigation purple, Report gray, and in Data the color of the list.
+In the timeline and connections, sign-ins are blue, changes green and failed attempts orange. Numbers compared with earlier days have the color of their list: users, locations, apps or impact. The light at the top right of every page has the color of its part of the menu: Operations blue, Investigation purple, Report gray, and in Data the color of the list.
 
 ### Profile or identity?
 

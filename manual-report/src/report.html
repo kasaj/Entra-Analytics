@@ -7,14 +7,14 @@
 <title>Entra ID report</title>
 <style>
 :root { color-scheme: dark; --page:#070a14; --card:#0f1424; --up:#182036; --ink:#eef1f8; --soft:#a3aec4; --line:#222b45; --axis:#3b4767; --link:#9db8ff; --tint:#1a2444; --none:#2a3350; --good:#3fc07f; --warn:#fab219; --serious:#ec835a; --bad:#f5655f; --failed:#e07b39; --rail:212px; --serif:ui-serif,"New York",Cambria,Georgia,serif;
-  --signins:#5f86f2; --changes:#2bb389; --settings:#e2688f; --users:#a5e8f2; --places:#dfb3ff; --apps:#ffdb94; --blue:var(--signins); --change:var(--changes); --accent:var(--signins); --ops:#8fa9f0; --inv:#b9a2ea; --data:#fff; --rep:#97a1b8 }
+  --signins:#5f86f2; --changes:#2bb389; --settings:#e2688f; --impact:#f07f76; --users:#a5e8f2; --places:#dfb3ff; --apps:#ffdb94; --blue:var(--signins); --change:var(--changes); --accent:var(--signins); --ops:#8fa9f0; --inv:#b9a2ea; --data:#fff; --rep:#97a1b8 }
 * { box-sizing:border-box } [hidden] { display:none !important }
 body { margin:0; background:var(--page); min-height:100vh; color:var(--ink); font:13.5px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif }
 h1 { font-size:15px; margin:0; overflow-wrap:anywhere } h2 { font:500 19px/1.3 var(--serif); margin:28px 0 4px } h3 { font-size:13.5px; margin:0; font-weight:600 }
 p { margin:4px 0 10px; max-width:95ch } .soft { color:var(--soft) } small { font-size:12px } .grow { flex:1 }
 /* Frame: rail, top bar, page, side panel */
 #rail { position:fixed; inset:0 auto 0 0; width:var(--rail); background:var(--card); border-right:1px solid var(--line); padding:14px 10px; overflow-y:auto; display:flex; flex-direction:column; z-index:5 }
-#rail .org { padding:0 8px 12px } #rail .org h1 { font:500 20px/1.25 var(--serif) } #rail .org small { display:block; color:var(--soft) } #rail h4 { margin:18px 8px 6px; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--soft) } #rail .part { border-left:2px solid var(--part); margin:0 0 20px 8px; padding-left:6px } #rail .part h4 { color:var(--part); margin:0 8px 5px } #rail .part:last-child { margin-top:auto; margin-bottom:0 } #rail .home { width:14px; height:14px; flex:none; fill:none; stroke:var(--ops); margin-left:auto; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round } #rail button i { width:8px; height:8px; border-radius:50%; flex:none }
+#rail .org { padding:0 8px 12px } #rail .org h1 { font:500 20px/1.25 var(--serif) } #rail .org small { display:block; color:var(--soft) } #rail h4 { margin:18px 8px 6px; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--soft) } #rail .part { margin:0 0 20px } #rail .part h4 { color:var(--part); margin:0 8px 5px } #rail .part:last-child { margin-top:auto; margin-bottom:0 } #rail .home { width:14px; height:14px; flex:none; fill:none; stroke:var(--ops); margin-left:auto; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round } #rail button i { width:8px; height:8px; border-radius:50%; flex:none }
 #rail button { display:flex; width:100%; gap:8px; align-items:center; border:0; background:none; color:var(--ink); font:inherit; text-align:left; padding:5px 8px; border-radius:6px; cursor:pointer } #rail button:hover { background:var(--up) } #rail button[aria-current] { background:var(--tint); font-weight:600 }
 #rail .n { margin-left:auto; font-size:11.5px; color:var(--soft); font-variant-numeric:tabular-nums } #rail .n.hot { color:var(--bad); font-weight:600 }
 #top { position:sticky; top:0; z-index:4; margin-left:var(--rail); background:#070a14e6; backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:8px 24px; display:flex; gap:14px; align-items:center } #top h1 { font:500 22px/1.2 var(--serif); color:var(--accent) } #find { width:min(380px,40vw) }
@@ -36,7 +36,7 @@ details > summary { cursor:pointer; padding:9px 12px; display:flex; gap:10px; al
 .rows > details { border-top:1px solid var(--line) } .rows > details:first-child { border-top:0 } .rows summary { flex-wrap:nowrap } .rows summary > div { flex:1; min-width:0 } .rows summary .tag { flex:0 0 78px } .rows .body { padding-left:120px }
 dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:6px 0 0; font-size:13px } dt { color:var(--soft) } dd { margin:0; overflow-wrap:anywhere } .notice { border:1px solid var(--line); border-radius:8px; padding:7px 12px; background:var(--card); margin:12px 0 } .notice::before { content:"!"; color:var(--warn); font-weight:700; margin-right:8px }
 /* Trends and small charts */
-.trends { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; margin:8px 0 } .trend { background:var(--card); border:1px solid var(--line); border-radius:8px; border-top:2px solid var(--c); padding:10px 12px; text-align:left; font:inherit; color:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:stretch } .trend:hover { border-color:var(--c) } .area { color:var(--c) } .trend b { font:500 27px/1.25 var(--serif) } .trend small { color:var(--soft) } .trend small strong { color:var(--ink); font-weight:600 } .trend .spark { margin-top:auto; padding-top:8px }
+.trends { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; margin:8px 0 } .trend { background:var(--card); border:1px solid var(--line); border-radius:8px; border-top:2px solid var(--c); padding:10px 12px; text-align:left; font:inherit; color:inherit; cursor:pointer; display:flex; flex-direction:column; align-items:stretch } .trend:hover { border-color:var(--c) } .area { color:var(--c) } .when { color:var(--impact); font-size:12.5px; font-weight:600; margin:12px 0 4px } .elsewhere { display:flex; flex-wrap:wrap; gap:4px 22px; margin:4px 0 8px; color:var(--soft) } .trend b { font:500 27px/1.25 var(--serif) } .trend small { color:var(--soft) } .trend small strong { color:var(--ink); font-weight:600 } .trend .spark { margin-top:auto; padding-top:8px }
 .six .trends { grid-template-columns:repeat(auto-fit,minmax(165px,1fr)) }
 .spark { display:flex; align-items:end; gap:2px; height:38px } .spark span { flex:1; height:100%; display:flex; align-items:end } .spark i { width:100%; border-radius:2px 2px 0 0; background:var(--axis) } .spark i.on { background:var(--c,var(--blue)) } .spark i.no { height:0; border-bottom:2px dotted var(--axis); border-radius:0 }
 .heat { display:grid; grid-template-columns:34px repeat(24,minmax(6px,1fr)); gap:2px; font-size:11px; color:var(--soft); max-width:640px } .heat i { display:block; height:15px; border-radius:2px; background:var(--none) } .heat i.on { background:var(--blue) }
@@ -76,7 +76,7 @@ body::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:n
 #tip { position:fixed; pointer-events:none; background:#eef1f8; color:#070a14; font-size:12px; padding:5px 8px; border-radius:5px; max-width:320px; white-space:pre-line; display:none; z-index:9 }
 @media (max-width:1100px) { .cols, .cols.even, .desk, .meet { grid-template-columns:minmax(0,1fr) } .queue { position:static; max-height:none } }
 @media (max-width:760px) { #rail { position:static; width:auto; border-right:0; border-bottom:1px solid var(--line); flex-direction:row; overflow-x:auto; padding:8px } #rail h4 { display:none } #rail .part, #rail .part:last-child { display:flex; border-left:0; border-bottom:2px solid var(--part); margin:0 10px 0 0; padding:0 } #rail .org { white-space:nowrap } #rail button { width:auto; white-space:nowrap } #top, main { margin-left:0; padding-left:12px; padding-right:12px } #top { flex-wrap:wrap } input[type=search] { min-width:0; width:100% } .hit { grid-template-columns:1fr } #rail .home { margin-left:0 } .strip, .ticks { margin-left:0 } .lane { grid-template-columns:1fr } .net { overflow-x:auto; grid-template-columns:150px 60px 170px 60px 170px } .link-row { display:block } .node { width:auto } .kids { margin-left:8px; padding-left:14px; border-left:2px solid var(--axis) } .kids::before, .kids > .link-row::before, .kids > .link-row::after { display:none } }
-@media print { :root { color-scheme:light; --page:#fff; --card:#fff; --up:#fff; --ink:#111; --soft:#555; --line:#ddd; --axis:#aaa; --link:#1b64be; --tint:#eef5fe; --none:#e7e7e7; --users:#111; --places:#111; --apps:#111 } body { background:#fff } body::before { display:none } .venn { display:none } #rail, #top, #peek, .tools, .more { display:none !important } main { margin:0 } .scroll, .flow { max-height:none; overflow:visible } }
+@media print { :root { color-scheme:light; --page:#fff; --card:#fff; --up:#fff; --ink:#111; --soft:#555; --line:#ddd; --axis:#aaa; --link:#1b64be; --tint:#eef5fe; --none:#e7e7e7; --users:#111; --places:#111; --apps:#111; --impact:#111 } body { background:#fff } body::before { display:none } .venn { display:none } #rail, #top, #peek, .tools, .more { display:none !important } main { margin:0 } .scroll, .flow { max-height:none; overflow:visible } }
 </style>
 </head>
 <body>
@@ -338,7 +338,7 @@ const PARTS = {
   7: ['all three', 'What happened?', 'Signed in, changed something, and something about them needs work. Look here first. It is not proof of an attack.', '#ffffff'],
   3: ['trace', 'Who did it?', 'Signed in and changed something. Nothing about them needs work.', '#a5e8f2'],
   5: ['protection', 'Is it protected?', 'Signed in, and something about them needs work, for example a missing MFA method. They changed nothing.', '#dfb3ff'],
-  6: ['impact', 'Is it still open?', 'Changed something and something about them needs work, but there is no successful sign-in in this period.', '#ffdb94'],
+  6: ['exposure', 'Is it still open?', 'Changed something and something about them needs work, but there is no successful sign-in in this period.', '#ffa39b'],
   1: ['only sign-ins', 'Who got in?', 'Signed in, changed nothing, and nothing about them needs work.', '#8fabff'],
   2: ['only changes', 'What is different?', 'Changed something without a successful sign-in in this period, for example with a session from an earlier day.', '#6fdcb4'],
   4: ['only settings', 'What is allowed?', 'Not used in this period, but something about them needs work.', '#ff9db8'] };
@@ -379,9 +379,12 @@ function diagram(select) {
     t.append(at('text', { x, y, class: big ? 'big' : 'mid', style: `fill:${PARTS[b][3]}` }, big ? colorsText[b] : PARTS[b][0]), at('text', { x, y: y + (big ? 36 : 29), class: n ? 'num' : 'num none' }, number(n)), ...lines.map((l, i) => at('text', { x, y: y + (big ? 55 : 46) + i * 15, class: 'sub' }, l)));
     t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(b); } }); s.append(t);
   }
-  const outer = (x, y, title, q, color, page) => { const g = svg('g', { class: 'out', tabindex: 0, role: 'link', 'aria-label': `${title}: ${q}` }); g.append(at('text', { x, y, class: 'mid', style: `fill:var(--${color})` }, title), at('text', { x, y: y + 20, class: 'sub' }, q)); g.addEventListener('click', () => show(page)); g.addEventListener('keydown', e => { if (e.key === 'Enter') show(page); }); s.append(g); };
+  const outer = (x, y, title, q, color, page, tip) => { const g = svg('g', { class: 'out', tabindex: 0, role: 'link', 'data-tip': tip, 'aria-label': `${title}: ${q}` }); g.append(at('text', { x, y, class: 'mid', style: `fill:var(--${color})` }, title), at('text', { x, y: y + 20, class: 'sub' }, q)); g.addEventListener('click', () => show(page)); g.addEventListener('keydown', e => { if (e.key === 'Enter') show(page); }); s.append(g); };
   const c = id => { const x = card(id); return !x || x.off || x.value == null ? '' : number(x.value); };
-  outer(380, 24, 'users', `Who? ${c('users')}`, 'users', 'users'); outer(78, 500, 'locations', `From where? ${c('addresses')}`, 'places', 'locations'); outer(682, 500, 'apps', `With what? ${c('apps')}`, 'apps', 'apps');
+  // Left: who comes and from where. Right: what they use and what stays after them.
+  const open = new Set(CASES.flatMap(x => list(x.nodes).flatMap(n => list(n.state).filter(y => y.tone === 'open').map(y => low(n.name) + '|' + y.text))));
+  outer(84, 52, 'users', `Who? ${c('users')}`, 'users', 'users', 'People who signed in'); outer(78, 500, 'locations', `From where? ${c('addresses')}`, 'places', 'locations', 'IP addresses they signed in from');
+  outer(676, 52, 'apps', `With what? ${c('apps')}`, 'apps', 'apps', 'Apps that people used'); outer(682, 500, 'impact', `What remains? ${read('audits') ? number(open.size) : ''}`, 'impact', 'impact', 'Things from the cases that are still open. The page shows all changes and how it is set now.');
   return { el: s, mark: b => ORDER.forEach(k => zones[k].classList.toggle('on', k === b)) };
 }
 function meet() {
@@ -390,11 +393,11 @@ function meet() {
     side.replaceChildren(h('h2', { style: `color:${PARTS[b][3]}` }, title[0].toUpperCase() + title.slice(1)), h('div', { class: 'q' }, q), h('p', { class: 'soft' }, text),
       rows.length ? h('div', { class: 'card' }, table([{ label: 'Name', type: 'account' }, { label: 'Type' }, { label: 'Findings', type: 'num' }, { label: 'Sign-ins', type: 'num' }, { label: 'Changes', type: 'num' }, { label: 'What needs work' }], rows.map(x => [x.name, x.kind === 'app' ? 'App' : 'User', x.hits || null, x.n || null, x.made || null, [...x.why].join(', ')]), { page: 8, search: false })) : h('p', {}, 'Nobody.')); };
   const d = diagram(draw); draw(pick.spot);
-  return [h('div', { class: 'meet' }, d.el, side), h('p', { class: 'soft' }, `The numbers count users and apps, each one once. Select a part to see who is in it.${read('signins') && read('audits') ? '' : ' Some logs are missing or incomplete, so names can be missing or in the wrong part.'}${P.left ? ' There is too much data, so some names and sign-ins are missing here.' : ''}${D.meta.records > D.meta.shown ? ` Changes are counted from the newest ${number(D.meta.shown)} records.` : ''}`)];
+  return [h('div', { class: 'meet' }, d.el, side), h('p', { class: 'soft' }, `The numbers in the circles count users and apps, each one once. Select a part to see who is in it.${read('signins') && read('audits') ? '' : ' Some logs are missing or incomplete, so names can be missing or in the wrong part.'}${P.left ? ' There is too much data, so some names and sign-ins are missing here.' : ''}${D.meta.records > D.meta.shown ? ` Changes are counted from the newest ${number(D.meta.shown)} records.` : ''}`)];
 }
 function summary() {
   const u = card('users'), s = card('signins'), ch = card('changes'), mk = card('makers'), news = total('NEW-01*');
-  return [notice(), h('p', { class: 'lead' }, `In the last ${D.meta.hours === 1 ? 'hour' : D.meta.hours + ' hours'}, `, u.off ? 'the sign-ins are not known' : [go(plural(u.value, 'person', 'people'), () => show('profiles')), ' signed in ', go(plural(s.value, 'time', 'times'), () => openCase('LOC-12*'))], ch.off ? '. ' : [' and ', plural(mk.value, 'person', 'people'), ' made ', go(plural(ch.value, 'change', 'changes'), () => show('changes')), '. '],
+  return [notice(), h('p', { class: 'lead' }, `In the last ${D.meta.hours === 1 ? 'hour' : D.meta.hours + ' hours'}, `, u.off ? 'the sign-ins are not known' : [go(plural(u.value, 'person', 'people'), () => show('profiles')), ' signed in ', go(plural(s.value, 'time', 'times'), () => openCase('LOC-12*'))], ch.off ? '. ' : [' and ', plural(mk.value, 'person', 'people'), ' made ', go(plural(ch.value, 'change', 'changes'), () => show('impact')), '. '],
       FIX.length ? [go(`${FIX.length} of ${CHECKS.length} checks`, () => show('fix')), ' need work. '] : 'No check needs work. ', CASES.length ? [go(plural(CASES.length, 'case', 'cases'), () => show('cases')), CASES.length === 1 ? ' waits for an answer.' : ' wait for an answer.'] : 'The rules found nothing to investigate.'),
     meet(), h('div', { class: 'six' }, trends(['users', 'mfa', 'failed', 'countries', 'changes', 'appbad'].map(card))),
     h('div', { class: 'cols' }, h('section', {}, head('When it happened', 'Open the timeline', () => openTimeline('')), h('p', { class: 'soft' }, 'Every row has its own scale. Select a bar to see the events of that time.'), pulse()),
@@ -468,13 +471,28 @@ function routine() {
 }
 function trendPage() {
   const out = [h('p', { class: 'lead' }, 'What is different from a normal day?'), legend()];
-  for (const [area, title] of Object.entries({ users: 'Users', locations: 'Locations', apps: 'Apps', changes: 'Changes' })) out.push(h('h2', { class: 'area', style: areaColor(area) }, title), trends(T.cards.filter(c => c.area === area)));
+  for (const [area, title] of Object.entries({ users: 'Users', locations: 'Locations', apps: 'Apps', changes: 'Impact' })) out.push(h('h2', { class: 'area', style: areaColor(area) }, title), trends(T.cards.filter(c => c.area === area)));
   out.push(h('h2', {}, 'What is new'), D.cases.filter(c => c.tab === 'trends').map(caseCard));
   out.push(h('h2', {}, 'When people sign in'), h('p', { class: 'soft' }, `Successful sign-ins of all users by day and hour, from ${readDays()}.`), h('div', { class: 'card pad' }, heat([...HOURS.values()].flatMap(x => list(x)))));
   return out;
 }
-const area = tab => () => [h('p', { class: 'lead' }, { users: 'Passwords, MFA and accounts', locations: 'Places, networks and devices', apps: 'Apps, their permissions and secrets', changes: 'Roles, policies, settings and groups', now: 'The settings when the report was made, not only the changes' }[tab]),
-  tab === 'now' ? null : [legend(), trends(T.cards.filter(c => c.area === tab))], tab === 'now' ? null : h('h2', {}, 'In this period'), D.cases.filter(c => c.tab === tab).map(caseCard)];
+// What was changed and how it is set now, side by side for every topic. The last list are changes that are shown on other pages.
+const TOPICS = [['Admins', 'Who can manage the organization?', ['CHG-11', 'INV-41*'], [], 'Admins'], ['Policies and locations', 'What protects the sign-ins?', ['CHG-31', 'CHG-33', 'INV-42*', 'INV-43*'], [], 'Sign-in'], ['Accounts and groups', 'Who can get in?', ['CHG-22', 'INV-13*', 'INV-11', 'INV-21'], ['USR-21', 'USR-41'], 'Accounts'],
+  ['Permissions and secrets of apps', 'What can apps do without a user?', ['INV-32*', 'INV-31'], ['APP-31', 'APP-21'], 'Apps'], ['Organization', 'What applies to everybody?', ['CHG-21', 'INV-44*'], []], ['Other changes', '', ['CHG-24*', 'CHG-23'], []]];
+const toFix = area => { const n = FIX.filter(c => c.area === area).length; return n ? h('p', { class: 'elsewhere' }, h('span', {}, go(`Baseline: ${plural(n, 'setting', 'settings')} to fix`, () => { Object.assign(pick, { area, state: 'fix' }); show('fix'); }))) : null; };
+// What else belongs to a list: the settings behind it
+const RELATED = { users: ['INV-41*', 'INV-11', 'INV-21', 'INV-13*'], locations: ['INV-43*', 'INV-42*'], apps: ['INV-32*', 'INV-31'] };
+const related = tab => [h('h2', {}, 'How it is set now', h('span', { class: 'soft', style: 'font:14px system-ui,sans-serif' }, '  On the page Impact')), h('p', { class: 'elsewhere' }, RELATED[tab].map(caseOf).filter(Boolean).map(c => h('span', {}, go(c.title, () => openCase(c.id)), ` ${total(c.id) == null ? 'not available' : number(c.total)}`))), toFix({ users: 'Accounts', locations: 'Sign-in', apps: 'Apps' }[tab])];
+function impactPage() {
+  const mine = D.cases.filter(c => ['changes', 'now'].includes(c.tab)), used = TOPICS.flatMap(t => t[2]), rest = mine.filter(c => !used.includes(c.id));
+  const part = (title, cases) => cases.length ? [h('div', { class: 'when' }, title), cases.map(caseCard)] : null;
+  return [h('p', { class: 'lead' }, 'What was changed, and what remains?'), h('p', { class: 'soft' }, 'In this period comes from the logs. Now shows the settings when the report was made, also those that nobody changed.'), legend(), trends(T.cards.filter(c => c.area === 'changes')),
+    TOPICS.map(([title, q, ids, other, check], i) => { const cases = [...ids.map(caseOf).filter(Boolean), ...(i === TOPICS.length - 1 ? rest : [])], more = other.map(caseOf).filter(Boolean);
+      return [h('h2', {}, title, h('span', { class: 'soft', style: 'font:14px system-ui,sans-serif' }, '  ' + q)), part('In this period', cases.filter(c => c.tab === 'changes')),
+        more.length ? [cases.some(c => c.tab === 'changes') ? null : h('div', { class: 'when' }, 'In this period'), h('p', { class: 'elsewhere' }, more.map(c => h('span', {}, go(c.title, () => openCase(c.id)), ` ${total(c.id) == null ? 'not available' : number(c.total)}`)))] : null, part('Now', cases.filter(c => c.tab === 'now')), check ? toFix(check) : null]; })];
+}
+const area = tab => () => [h('p', { class: 'lead' }, { users: 'Passwords, MFA and accounts', locations: 'Places, networks and devices', apps: 'Apps, their permissions and secrets'}[tab]),
+  legend(), trends(T.cards.filter(c => c.area === tab)), related(tab), h('h2', {}, 'In this period'), D.cases.filter(c => c.tab === tab).map(caseCard)];
 
 // ---------- Investigation: events, links and questions ----------
 const EVENTS = D.records.map(r => ({ r, t: Date.parse(r[0]), cls: r[1] === 'Risk' ? 'risk' : r[1] === 'Change' ? (r[2] === 'Failed' ? 'failed' : 'change') : r[2] === 'Failed' ? 'failed' : 'ok' }));
@@ -570,7 +588,7 @@ function askBox() {
 }
 // ---------- Something happened ----------
 const SITUATIONS = [
-  ['An account may be stolen', 'Strange mail, an unknown sign-in or a call from the user.', ['THR-13', 'THR-23', 'THR-24', 'THR-31', 'THR-32', 'THR-61'], [['Find the account above and read the quick answers', () => { scrollTo(0, 0); $('ask').focus(); }], ['Is there a new address or country?', 'LOC-11'], ['Was an MFA method added?', 'USR-21'], ['Was the password changed?', 'USR-11'], ['What did the account change?', () => show('changes')], ['Did it agree to an app?', 'APP-31']], 'If you are not sure: block sign-in, revoke the sessions, reset the password and remove unknown MFA methods. Check the mailbox rules in Exchange, this report does not read them.'],
+  ['An account may be stolen', 'Strange mail, an unknown sign-in or a call from the user.', ['THR-13', 'THR-23', 'THR-24', 'THR-31', 'THR-32', 'THR-61'], [['Find the account above and read the quick answers', () => { scrollTo(0, 0); $('ask').focus(); }], ['Is there a new address or country?', 'LOC-11'], ['Was an MFA method added?', 'USR-21'], ['Was the password changed?', 'USR-11'], ['What did the account change?', () => show('impact')], ['Did it agree to an app?', 'APP-31']], 'If you are not sure: block sign-in, revoke the sessions, reset the password and remove unknown MFA methods. Check the mailbox rules in Exchange, this report does not read them.'],
   ['Many failed sign-ins', 'Users are locked out, or the number is higher than usual.', ['THR-11', 'THR-12', 'THR-13', 'THR-14', 'THR-15'], [['Does one address try many accounts?', 'LOC-21'], ['Which accounts, and why did it fail?', 'USR-31'], ['Did one of them get in?', () => openRule('THR-13')], ['Are old protocols used?', 'LOC-31']], 'An old password saved in a phone looks the same as guessing. One device and one account is usually harmless.'],
   ['The user got an MFA prompt they did not ask for', 'Somebody probably knows the password.', ['THR-21', 'THR-22'], [['Who failed at MFA?', 'USR-31'], ['Where did the sign-in come from?', 'LOC-21'], ['Is the user at risk?', 'INV-13*']], 'Reset the password first. Then see whether one of the prompts was approved.'],
   ['Somebody changed a role, policy or setting', 'Access works differently than yesterday.', ['THR-41', 'THR-42', 'THR-43', 'THR-44', 'THR-45', 'THR-46', 'THR-49'], [['Roles', 'CHG-11'], ['Policies and locations', 'CHG-31'], ['Settings, domains and partners', 'CHG-21'], ['Groups', 'CHG-22'], ['Failed or denied changes', 'CHG-24*'], ['What do the policies say now?', 'INV-42*']], 'Ask the person who made the change on another channel than mail.'],
@@ -781,13 +799,13 @@ const flow = (rows, kind) => h('ul', { class: 'flow' }, rows.map(s => h('li', { 
 
 // ---------- The menu: the lists, look regularly, find out what happened, and the report itself ----------
 const MODES = {
-  data: ['Data', { users: ['Users', area('users')], locations: ['Locations', area('locations')], apps: ['Apps', area('apps')], changes: ['Changes', area('changes')], settings: ['Settings now', area('now')] }],
+  data: ['Data', { users: ['Users', area('users')], locations: ['Locations', area('locations')], apps: ['Apps', area('apps')], impact: ['Impact', impactPage] }],
   ops: ['Operations', { summary: ['Overview', summary], routine: ['Regular checks', routine], trends: ['Trends', trendPage], fix: ['Baseline', fixPage, () => FIX.length] }],
   inv: ['Investigation', { start: ['Search', startPage], identity: ['Identities', identityPage], cases: ['Cases', cases, () => CASES.length, true], timeline: ['Timeline', timeline], links: ['Connections', connections], profiles: ['Profiles', profiles], rules: ['Rules', rules, () => D.rules.filter(r => r.status === 'Found').length] }],
   rep: ['Report', { records: ['Records', recordPage], data: ['About the data', dataPage, () => missing.length] }] };
 const PAGES = Object.assign({}, ...Object.values(MODES).map(m => m[1]));
 // The colors of the diagram. Other pages have the color of their part.
-const COLOR = { users: 'users', locations: 'places', apps: 'apps', changes: 'changes', settings: 'settings' }, colorOf = k => COLOR[k] || Object.keys(MODES).find(m => k in MODES[m][1]);
+const COLOR = { users: 'users', locations: 'places', apps: 'apps', impact: 'impact', changes: 'impact' }, colorOf = k => COLOR[k] || Object.keys(MODES).find(m => k in MODES[m][1]);
 let current = 'summary';
 const place = () => ({ page: current, look: { ...look }, profile, people, caseNo, pick: { ...pick }, ident: { ...ident }, net: { ...net }, line: { focus: line.focus, by: line.by, from: line.from, until: line.until, only: line.only } });
 function show(page, push = true) {
@@ -799,7 +817,7 @@ function show(page, push = true) {
   $('main').replaceChildren(...[PAGES[page][1]()].flat(6).filter(Boolean)); window.scrollTo(0, 0); if (page === 'start' && push) $('ask').focus();
 }
 function jump(id) { const e = $(id); if (e) { if ('open' in e) e.open = true; e.scrollIntoView({ block: 'start' }); window.scrollBy(0, -56); } }
-function openCase(id) { const c = caseOf(id); if (c) { show(c.tab === 'now' ? 'settings' : c.tab); jump('case-' + id); } }
+function openCase(id) { const c = caseOf(id); if (c) { show(['now', 'changes'].includes(c.tab) ? 'impact' : c.tab); jump('case-' + id); } }
 function openRule(id) { show('rules'); jump('rule-' + id); }
 function openCheck(id) { Object.assign(pick, { area: '', state: '' }); show('fix'); jump('check-' + id); }
 function openIdentity(tab, key) { Object.assign(ident, { tab, key: tab === 'user' ? low(key) : key }); show('identity'); }

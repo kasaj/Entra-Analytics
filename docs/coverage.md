@@ -84,11 +84,11 @@ The [manual report](../manual-report) uses the same rules, except THR-62 and THR
 
 | What | Where |
 | --- | --- |
-| Who is an admin, number of Global Administrators | Settings now |
-| Accounts excluded from policies | Settings now. Groups are shown by ID. |
-| Users without MFA, unused accounts | Settings now |
-| Expiring secrets, number of owners of every app | Settings now |
-| What every app is allowed to do | Settings now. Application permissions for Microsoft Graph only. |
+| Who is an admin, number of Global Administrators | Impact |
+| Accounts excluded from policies | Impact. Groups are shown by ID. |
+| Users without MFA, unused accounts | Impact |
+| Expiring secrets, number of owners of every app | Impact |
+| What every app is allowed to do | Impact. Application permissions for Microsoft Graph only. |
 
 It also checks 28 settings, lists what to look at every day, week and month, compares the period with earlier days, shows events on a timeline and in a map of connections, and has a profile of every user, app and IP address.
 

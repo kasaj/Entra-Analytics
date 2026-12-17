@@ -1,13 +1,13 @@
 # Entra Analytics
 
-![Three overlapping circles. Sign-ins: who got in? Changes: what is different? Settings: what is allowed? Between them: who did it, was there MFA, and is it still open? In the middle is the case: what happened and what to do. Around them are users, locations and apps.](docs/images/overview.jpg)
+![Three overlapping circles. Sign-ins: who got in? Changes: what is different? Settings: what is allowed? Between them: trace, who did it? Protection, with MFA? Exposure, is it still open? In the middle is the case: what happened and what to do? Around them are four questions. Users: who? Locations: from where? Apps: with what? Impact: what remains?](docs/images/overview.jpg)
 
 This repository contains two tools that show sign-ins, changes, permissions and risks in Microsoft Entra ID:
 
 - **Workbook:** two connected Azure workbooks. They read Entra ID logs that you store in an Azure Log Analytics workspace. Use them for regular monitoring.
 - **Manual report:** a PowerShell script. It reads the logs once through Microsoft Graph and creates an HTML report on your computer. Use it for a one-time check, or when there is no Log Analytics workspace.
 
-The picture shows what they look at. The workbook reads the logs: sign-ins and changes. The manual report also reads the current settings and joins related findings into cases.
+The picture shows what they look at. The circles are the sources of data, and the words around them are the questions: who came, from where, with what, and what remains after them. The workbook reads the logs: sign-ins and changes. The manual report also reads the current settings and joins related findings into cases.
 
 Both use the same [detection rules](docs/rules.md), except two that only the workbook has. Both only read data. They do not block anything and do not send alerts. A finding is a reason to check, not proof of an attack.
 
