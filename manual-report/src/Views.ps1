@@ -185,7 +185,7 @@ function New-EntraViews {
     $max = 20000
     [ordered]@{
         meta = [ordered]@{ name = $m.Run.name; tenant = $m.Run.tenantName; tenantId = $m.Run.tenantId; account = $m.Run.account; from = $m.From.ToString('o'); until = $m.Until.ToString('o'); hours = $m.Run.hours; historyDays = $m.Run.historyDays; records = $events.Count; newUsers = [bool]$m.HistoryUsers; newApps = [bool]$m.HistoryApps; permissions = $m.Run.permissions; shown = [Math]::Min($max, $events.Count) }
-        sources = @($m.Run.sources); checks = $checks; trends = New-EntraTrends -Model $m; profiles = New-EntraProfiles -Model $m; findings = @($findings); incidents = $incidents; pulse = @($pulse); protection = $protection; cases = $cases
+        sources = @($m.Run.sources); checks = $checks; trends = New-EntraTrends -Model $m; profiles = ($profiles = New-EntraProfiles -Model $m); directory = New-EntraDirectory -Model $m -People $profiles.people; findings = @($findings); incidents = $incidents; pulse = @($pulse); protection = $protection; cases = $cases
         rules = @($RuleResult | ForEach-Object { [ordered]@{ id = $_.Id; severity = $_.Severity; section = $_.Section; title = $_.Title; meaning = $_.Meaning; action = $_.Action; status = $_.Status; note = $_.Note; count = $_.Findings.Count } })
         records = @($events | Select-Object -Last $max | ForEach-Object { , @($_.T.ToString('yyyy-MM-ddTHH:mm:ssZ'), $_.Source, $_.Status, $_.Account, $_.Event, $_.Result, (Get-Flag $_.Country), $_.IP, $_.By, $_.Detail, $_.Id) })
     }

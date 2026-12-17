@@ -98,11 +98,11 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 
 **What the consent means:** you sign in through an app from Microsoft, **Microsoft Graph Command Line Tools**. The administrator allows this app to read logs and settings for the person who is signed in. The app cannot do more than that person's role allows. The approval stays in Entra ID until somebody removes it. You can also [use your own app](manual-report/README.md#use-your-own-app-with-only-these-permissions).
 
-**The report contains personal data:** names, IP addresses and places. It is saved only on your computer. Delete it when you no longer need it.
+**The report contains personal data:** names, IP addresses, places, jobs, managers, groups and devices. It is saved only on your computer. Delete it when you no longer need it.
 
-The report has two main parts: **Operations** lists settings to fix and what to check regularly, and compares the period with earlier days. **Investigation** connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. **Data** has the lists behind both, and the report opens on an overview. Options, limits and all pages are in the [guide](manual-report/README.md).
+The report has two main parts: **Operations** shows what to check regularly, compares the period with earlier days and checks the settings against a baseline. **Investigation** finds a user, group, app or IP address, connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. **Data** has the lists behind both, and the report opens on an overview. Options, limits and all pages are in the [guide](manual-report/README.md).
 
-![The diagram on the overview, then a case, its account, the timeline, the connections and the settings to fix, with made-up data](docs/images/report-tour.gif)
+![The overview, regular checks, trends, baseline, search, an identity, a case, the timeline, the connections and a profile, with made-up data](docs/images/report-tour.gif)
 
 ## What is monitored
 

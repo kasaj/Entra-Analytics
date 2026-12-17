@@ -1,5 +1,26 @@
 # The Operations side of the report: checks of the settings right now, and trends against earlier days
 
+# Related items of "Configure Microsoft Entra for increased security" by Microsoft, https://learn.microsoft.com/entra/fundamentals/configure-security
+$script:MicrosoftItems = @{
+    'protected' = 'Enable Microsoft Entra ID security defaults for free tenants', 'zero-trust-protect-identities#enable-microsoft-entra-id-security-defaults-for-free-tenants'
+    'user-mfa' = 'Users have strong authentication methods configured', 'zero-trust-protect-identities#users-have-strong-authentication-methods-configured'
+    'risk' = 'All high-risk users are triaged', 'zero-trust-monitor-detect#all-high-risk-users-are-triaged'
+    'old-protocols' = 'Block legacy authentication policy is configured', 'zero-trust-protect-identities#block-legacy-authentication-policy-is-configured'
+    'ga-many' = 'High Global Administrator to privileged user ratio', 'zero-trust-protect-identities#high-global-administrator-to-privileged-user-ratio'
+    'consent' = 'User consent settings are restricted', 'zero-trust-protect-identities#user-consent-settings-are-restricted'
+    'consent-request' = 'Admin consent workflow is enabled', 'zero-trust-protect-identities#admin-consent-workflow-is-enabled'
+    'register-apps' = 'Creating new applications and service principals is restricted to privileged users', 'zero-trust-protect-engineering-systems#creating-new-applications-and-service-principals-is-restricted-to-privileged-users'
+    'weak-mfa' = 'SMS and Voice Call authentication methods are disabled', 'zero-trust-protect-identities#sms-and-voice-call-authentication-methods-are-disabled'
+    'guests-invite' = 'Guests can''t invite other guests', 'zero-trust-protect-tenants#guests-cant-invite-other-guests'
+    'guest-access' = 'Guests have restricted access to directory objects', 'zero-trust-protect-tenants#guests-have-restricted-access-to-directory-objects'
+    'tenants' = 'Permissions to create new tenants are limited to the Tenant Creator role', 'zero-trust-protect-tenants#permissions-to-create-new-tenants-are-limited-to-the-tenant-creator-role'
+    'admin-strong' = 'Privileged Microsoft Entra built-in roles are targeted with Conditional Access policies to enforce phishing-resistant methods', 'zero-trust-protect-identities#privileged-microsoft-entra-built-in-roles-are-targeted-with-conditional-access-policies-to-enforce-phishing-resistant-methods'
+    'risk-policy' = 'Restrict high risk sign-ins', 'zero-trust-response-remediation#restrict-high-risk-sign-ins'
+    'admin-cloud' = 'Privileged accounts are cloud native identities', 'zero-trust-protect-identities#privileged-accounts-are-cloud-native-identities'
+    'register-mfa' = 'Secure the MFA registration (My Security Info) page', 'zero-trust-protect-identities#secure-the-mfa-registration-my-security-info-page'
+    'own-passwords' = 'Add organizational terms to the banned password list', 'zero-trust-protect-identities#add-organizational-terms-to-the-banned-password-list'
+}
+
 function New-EntraChecks {
     # cis = the related control of the CIS Microsoft 365 Foundations Benchmark 6.0.1. rules = findings that the missing setting makes easier.
     # Every check ends as fix, fine or unknown. Unknown means that the setting could not be read, never that it is fine.
@@ -9,7 +30,7 @@ function New-EntraChecks {
     $read = { param($keys) -not @($keys | Where-Object { -not $m.Sources[$_] -or $m.Sources[$_].status -notin 'OK', 'Empty' }).Count }
     $check = { param($id, $cis, $area, $rules, $level, $title, $keys, $bad, $text, $fine, $action, $go, $who = @())
         $known = & $read $keys; $who = @(Select-Distinct $who)
-        $checks.Add([ordered]@{ id = $id; cis = $cis; area = $area; rules = @($rules -split ' ' -ne ''); level = $level; title = $title.Split('|')[-not $known -or $bad ? 0 : 1]; state = -not $known ? 'unknown' : $bad ? 'fix' : 'fine'; text = -not $known ? (@($keys | Where-Object { $_ -ne 'nothing' -and -not $m.Sources[$_] }).Count ? 'This data was saved before the check existed. Make a new report to know it.' : 'The setting could not be read completely. See About the data.') : $bad ? $text : $fine; action = $action; go = $go; who = $known -and $bad ? @($who | Select-Object -First 5) : @(); more = [Math]::Max(0, $who.Count - 5); names = $known -and $bad ? @($who | Select-Object -First 3000) : @() }) }
+        $checks.Add([ordered]@{ id = $id; cis = $cis; ms = @($script:MicrosoftItems[$id] | Where-Object { $_ }); area = $area; rules = @($rules -split ' ' -ne ''); level = $level; title = $title.Split('|')[-not $known -or $bad ? 0 : 1]; state = -not $known ? 'unknown' : $bad ? 'fix' : 'fine'; text = -not $known ? (@($keys | Where-Object { $_ -ne 'nothing' -and -not $m.Sources[$_] }).Count ? 'This data was saved before the check existed. Make a new report to know it.' : 'The setting could not be read completely. See About the data.') : $bad ? $text : $fine; action = $action; go = $go; who = $known -and $bad ? @($who | Select-Object -First 5) : @(); more = [Math]::Max(0, $who.Count - 5); names = $known -and $bad ? @($who | Select-Object -First 3000) : @() }) }
     $count = { param($n, $one, $many) "$n $($n -eq 1 ? $one : $many)" }
 
     $defaults = [bool]$m.defaults[0].isEnabled; $on = @($m.policies | Where-Object state -eq 'enabled'); $test = @($m.policies | Where-Object state -eq 'enabledForReportingButNotEnforced')

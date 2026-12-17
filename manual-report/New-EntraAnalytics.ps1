@@ -44,6 +44,8 @@ param(
     [Parameter(ParameterSetName = 'Online')][ValidateRange(1000, 5000000)][int]$MaxRecords = 200000,
     # Leave out background sign-ins. They are the largest log.
     [Parameter(ParameterSetName = 'Online')][switch]$SkipBackground,
+    # Leave out groups, managers, devices and licenses. The page Identities then shows less.
+    [Parameter(ParameterSetName = 'Online')][switch]$SkipDirectory,
     # Sign in with a code on another device
     [Parameter(ParameterSetName = 'Online')][switch]$UseDeviceCode,
     # Use the Microsoft Graph connection that is already open in this session
@@ -81,7 +83,7 @@ else {
     }
     else {
         $run = Connect-EntraAnalytics -TenantId $TenantId -ClientId $ClientId -UseDeviceCode:$UseDeviceCode -UseCurrentConnection:$UseCurrentConnection
-        try { Export-EntraData -Folder $folder -Run $run -Name $Name -Hours $Hours -HistoryDays $HistoryDays -MaxRecords $MaxRecords -SkipBackground:$SkipBackground }
+        try { Export-EntraData -Folder $folder -Run $run -Name $Name -Hours $Hours -HistoryDays $HistoryDays -MaxRecords $MaxRecords -SkipBackground:$SkipBackground -SkipDirectory:$SkipDirectory }
         finally { if (-not $UseCurrentConnection) { $null = Disconnect-MgGraph -ErrorAction SilentlyContinue } }
     }
 }

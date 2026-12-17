@@ -9,11 +9,11 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 | **Question** | Is it healthy, and what should we fix? | What happened, who was it and from where? |
 | **When** | From time to time: every day, week or month | When something happens |
 | **For** | Administrators and operations | Security team and technicians |
-| **Start on the page** | Overview, then Regular checks | Start here, then Cases |
+| **Start on the page** | Overview, then Regular checks | Search, then Cases |
 
 The menu also has **Data**, the lists behind both: users, locations, apps, changes and settings. **Report** at the bottom has all records and information about the data. The report always opens on **Overview**, the page with the house.
 
-![The diagram on the overview, then a case, its account, the timeline, the connections and the settings to fix, with made-up data](../docs/images/report-tour.gif)
+![The overview, regular checks, trends, baseline, search, an identity, a case, the timeline, the connections and a profile, with made-up data](../docs/images/report-tour.gif)
 
 **In this guide:** [Before you start](#before-you-start) · [Make a report](#make-a-report) · [Use the report](#use-the-report) · [All pages](#what-you-get) · [How the results are made](#how-the-results-are-made) · [Permissions](#permissions) · [Good to know](#good-to-know) · [If something does not work](#if-something-does-not-work)
 
@@ -59,6 +59,7 @@ The menu also has **Data**, the lists behind both: users, locations, apps, chang
 | `-ExpectedCountries CZ,SK` | Reports sign-ins from all other countries |
 | `-Hours 168` | Covers more time, here one week. Useful for the weekly and monthly checks. Microsoft keeps logs for 30 days with P1 or P2, and 7 days without. |
 | `-SkipBackground` | Leaves out background sign-ins, the largest log. Faster, but some password rules are then incomplete. |
+| `-SkipDirectory` | Leaves out groups, managers, devices and licenses. Faster in a large organization, but the page Identities then shows less. |
 | `-UseDeviceCode` | Signs in with a code on another device. Some organizations block this. |
 | `-MaxRecords 500000` | Reads more than 200,000 records from one log |
 | `-FromFolder reports/Contoso/2026-01-15_093000` | Builds the report again from saved data, without signing in. Use it also to open an older report in the newest design, or to add emergency accounts and expected countries. |
@@ -70,16 +71,18 @@ Select any name, app or IP address to open its details at the side: short answer
 ### From time to time
 
 1. Open **Overview**. The first sentence says how many people signed in, how many checks need work and how many cases wait. The [diagram](#the-diagram-on-the-overview) shows who signed in, who changed something and whose settings need work. Look at **All three** first.
-2. Open **Regular checks** and go through **Every day**. Each line shows the answer from this report. Select **Open** to see the list behind it, then tick the line.
+2. Open **Regular checks**. The three boxes at the top show how many checks need a look every day, week and month. Below them, every check that found something has a tile: the number, when it happened and the first names. Red means look first, yellow means look. Checks that found nothing are in one line under the tiles. Select a tile to see the whole list.
 3. Once a week and once a month, make a report with more time, for example `-Hours 168`, and go through the other two parts.
-4. Open **What to fix**. Start with **Fix first**. Select a check to see what to do and which attacks it helps against.
+4. Open **Baseline**. Start with **Fix first**. Select a check to see what to do, which attacks it helps against and the related advice from Microsoft.
+
+![Regular checks with made-up data](../docs/images/report-regular-checks.png)
 
 ![Overview with made-up data](../docs/images/report-operations.png)
 
 ### When something happens
 
-1. Open **Start here** and choose what you see, for example "An account may be stolen". It shows the steps, the findings that match and the protection that is missing.
-2. Do you know the name or the address? Search for it and read the **Quick answers**: new address, failed attempts, sign-in without MFA, changed password or MFA, changes the account made, others on the same address.
+1. Open **Search** and write a name, group, app or IP address. A part of the name, a department or a city is enough. You do not know whom to look for? Choose what you see below, for example "An account may be stolen". It shows the steps, the findings that match and the protection that is missing.
+2. Open the result and read the **Quick answers**: new address, failed attempts, sign-in without MFA, changed password or MFA, changes the account made, others on the same address. **Identity** shows what Entra ID stores about the user: manager, groups, roles, devices and licenses.
 3. Open **Cases** to see how findings are connected, what is still open and what to do. **Copy summary** makes a text for a ticket. It contains names and addresses.
 4. Open **Timeline** to see the order. Drag in the upper chart to choose a time. Select a mark to see its events.
 5. Open **Connections** to see who else used the address, and what they opened or changed.
@@ -118,20 +121,21 @@ The lists behind Operations and Investigation. The dots in the menu have the col
 | Page | What it shows |
 | --- | --- |
 | **Overview** | The state in one sentence, the [diagram](#the-diagram-on-the-overview), the main numbers, when things happened, what to investigate and what to fix |
-| **What to fix** | [28 checks of settings](#how-the-checks-work) by area, with the next step |
-| **Regular checks** | What to look at every day, week and month, with the answer from this report. Ticks are saved only in your browser. |
+| **Regular checks** | What to look at every day, week and month. Tiles show the number, the time and the first names. What found nothing takes one line. |
 | **Trends** | 14 numbers compared with earlier days, what was seen for the first time and when people sign in |
+| **Baseline** | [28 checks of settings](#how-the-checks-work) by area, with the next step and a link to the related advice from Microsoft |
 
 **Investigation**
 
 | Page | What it shows |
 | --- | --- |
-| **Start here** | Seven common situations, for example "An account may be stolen", with the steps, matching findings and missing protection |
+| **Search** | Finds users, groups, apps and IP addresses. Below it are seven common situations, for example "An account may be stolen", with the steps, matching findings and missing protection. |
+| **Identities** | What Entra ID stores about a [user or group](#profile-or-identity) |
 | **Cases** | [Connected findings](#how-findings-are-connected), what is still open, what to do, missing protection and the records behind. **Copy summary** makes a text for a ticket. |
 | **Timeline** | All events by account, address or app. Drag in the upper chart to choose a time. |
 | **Connections** | Which address was used by whom, and what they opened or changed. Below it are [records that belong together](#how-records-are-connected). |
 | **Rules** | All [detection rules](../docs/rules.md): what was checked, what was found, what it means and what to do |
-| **Profiles** | Everything about one user, app or IP address |
+| **Profiles** | What one user, app or IP address did in this period |
 
 **Report**
 
@@ -156,7 +160,20 @@ Three circles show what the report knows about accounts and apps in this period.
 
 Select a part to see who is in it, with the number of findings, sign-ins and changes and what needs work. Select a name to open its details. Profiles show the same three circles in small, so you see at once which parts apply. Names that are in none of the circles are not in the diagram.
 
-In the charts, sign-ins are blue, changes green and failed attempts orange. The light at the top right of every page has the color of its part of the menu: Operations blue, Investigation purple, Report gray, and in Data the color of the list.
+In the timeline and connections, sign-ins are blue, changes green and failed attempts orange. Numbers compared with earlier days have the color of their list: users, locations, apps or changes. The light at the top right of every page has the color of its part of the menu: Operations blue, Investigation purple, Report gray, and in Data the color of the list.
+
+### Profile or identity?
+
+| | **Profiles** | **Identities** |
+| --- | --- | --- |
+| **Question** | What did they do? | Who are they, and what can they reach? |
+| **From** | Logs of sign-ins and changes | Details stored in Entra ID when the report was made |
+| **For** | Users, apps, IP addresses | Users and groups |
+| **Shows** | Findings, quick answers, apps, addresses, devices, changes | Account, job and manager, MFA methods, admin roles (also through a group), policies that leave them out, licenses, groups, devices, owned apps |
+
+![Identity of a user with made-up data](../docs/images/report-identity.png)
+
+Only direct members of groups are read. A group inside another group is not followed. In a report with more than 3,000 users, only those from the logs have a page. **Open in Entra** opens the same user or group in the Microsoft Entra admin center.
 
 ### What a profile shows
 
@@ -225,6 +242,17 @@ A check reads settings, not intentions. Some exceptions are right, for example a
 Some checks show the number of a related control in the CIS Microsoft 365 Foundations Benchmark 6.0.1, so that you can find more about it. The report covers only a small part of the benchmark and the conditions are not always the same. It is not a CIS audit and does not prove compliance.
 
 Checks end as Unknown when the role or the license does not allow to read the setting, or when the data was saved by an older version of the script. Make a new report in that case.
+
+### Where the advice comes from
+
+| Source | In this report |
+| --- | --- |
+| [Configure Microsoft Entra for increased security](https://learn.microsoft.com/entra/fundamentals/configure-security) by Microsoft | 17 checks link to a related item |
+| CIS Microsoft 365 Foundations Benchmark 6.0.1 | 21 checks show the number of a related control |
+| [Security baseline for Microsoft 365 Apps](https://learn.microsoft.com/microsoft-365-apps/security/security-baseline) | Not checked. It sets Office on computers, for example macros, with policies for devices. Entra ID does not know these settings. |
+| [Baseline security mode](https://learn.microsoft.com/microsoft-365/baseline-security-mode/baseline-security-mode-settings) in the Microsoft 365 admin center | Not checked. It also covers Exchange, SharePoint and Teams. |
+
+Related means the same topic. The check here can be simpler than the advice, so open the link before you change something.
 
 ### How trends are compared
 
@@ -336,7 +364,7 @@ Approvals stay in the organization after the report. To review them, open **Ente
 
 ## Good to know
 
-- **The folder contains personal data:** names, IP addresses and places. Store it safely, share it only with people who need it, and delete it when you are done. Git ignores the `reports` folder.
+- **The folder contains personal data:** names, IP addresses, places, jobs, managers, groups and devices. Store it safely, share it only with people who need it, and delete it when you are done. Git ignores the `reports` folder.
 - **Forbidden passwords are not saved.** From your own list, the report keeps only the number of words.
 - **It is a snapshot.** Nobody is warned between two reports. For continuous monitoring, use the [workbook](../README.md).
 - **The last minutes can be missing.** Microsoft writes some records with a delay.

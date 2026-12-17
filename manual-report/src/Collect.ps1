@@ -85,12 +85,32 @@ function Save-GraphList {
     [ordered]@{ key = $Key; title = $Title; status = $status; records = $count; reason = $reason }
 }
 
+function Complete-GroupMembers([string]$Folder, $Source, [int]$MaxGroups = 200) {
+    # The list of groups shows at most 20 members of each. Larger groups are read one by one.
+    $path = Join-Path $Folder 'data' 'groups.jsonl'; $left = 0; $done = 0
+    $lines = @(foreach ($line in Get-Content $path) {
+            $g = $line | ConvertFrom-Json -Depth 100
+            if (@($g.members).Count -ge 20) {
+                if ($done -ge $MaxGroups) { $left++; $g | Add-Member membersCut $true }
+                else {
+                    $done++; Write-Progress -Activity 'Reading from Microsoft Graph' -Status "Members of large groups: $done"
+                    $all = [Collections.Generic.List[object]]::new(); $next = "beta/groups/$($g.id)/members?`$select=id,displayName,userPrincipalName&`$top=999"
+                    try { while ($next) { $page = Invoke-MgGraphRequest -Method GET -Uri $next -OutputType Json | ConvertFrom-Json -Depth 100; $all.AddRange([object[]]@($page.value)); $next = $page.'@odata.nextLink' }; $g.members = $all }
+                    catch { $left++; $g | Add-Member membersCut $true; Write-Verbose "members of a group: $_" }
+                }
+            }
+            $g | ConvertTo-Json -Depth 100 -Compress
+        })
+    [IO.File]::WriteAllLines($path, [string[]]$lines)
+    if ($left) { $Source.status = 'Cut short'; $Source.reason = "Large groups where only a part of the members was read: $left" }
+}
+
 function Export-EntraData {
-    param([string]$Folder, $Run, [string]$Name, [int]$Hours, [int]$HistoryDays, [int]$MaxRecords, [switch]$SkipBackground)
+    param([string]$Folder, $Run, [string]$Name, [int]$Hours, [int]$HistoryDays, [int]$MaxRecords, [switch]$SkipBackground, [switch]$SkipDirectory)
     $until = [datetime]::UtcNow; $from = $until.AddHours(-$Hours); $first = $from.AddDays(-$HistoryDays)
     $iso = { param($t) $t.ToString('yyyy-MM-ddTHH:mm:ssZ') }
     $signIns = { param($type, $start) "beta/auditLogs/signIns?`$top=1000&`$filter=createdDateTime ge $(& $iso $start) and createdDateTime le $(& $iso $until) and signInEventTypes/any(t: t eq '$type')" }
-    $user = 'id,displayName,userPrincipalName,accountEnabled,userType,createdDateTime,lastPasswordChangeDateTime,onPremisesSyncEnabled'
+    $user = 'id,displayName,userPrincipalName,accountEnabled,userType,createdDateTime,lastPasswordChangeDateTime,onPremisesSyncEnabled,onPremisesLastSyncDateTime,jobTitle,department,companyName,officeLocation,usageLocation,mail,assignedLicenses,externalUserState'
     Write-Host "Reading $Hours hours$(if ($HistoryDays) { " and $HistoryDays earlier days" }):"
     $sources = [Collections.Generic.List[object]]::new()
     $save = { param($key, $title, $uri, [switch]$single) $sources.Add((Save-GraphList -Key $key -Title $title -Uri $uri -Folder $Folder -Max $MaxRecords -Single:$single)) }
@@ -107,6 +127,18 @@ function Export-EntraData {
         $why = $sources[-1].reason; $sources.RemoveAt($sources.Count - 1)
         & $save 'users' 'Users' "v1.0/users?`$top=999&`$select=$user"
         $sources[-1].reason = "Without the last sign-in: $why"
+    }
+    # What else Entra ID knows about people. Used on the page Identities.
+    $details = [ordered]@{
+        groups   = 'Groups and members', 'v1.0/groups?$select=id,displayName,description,groupTypes,securityEnabled,mailEnabled,membershipRule,onPremisesSyncEnabled,isAssignableToRole,createdDateTime&$expand=members($select=id,displayName,userPrincipalName)'
+        managers = 'Managers', 'v1.0/users?$top=999&$select=id&$expand=manager($select=id,displayName,userPrincipalName)'
+        devices  = 'Devices', 'v1.0/devices?$select=id,displayName,operatingSystem,operatingSystemVersion,trustType,isManaged,isCompliant,accountEnabled,approximateLastSignInDateTime&$expand=registeredOwners($select=id,userPrincipalName)'
+        licenses = 'Licenses', 'v1.0/subscribedSkus?$select=skuId,skuPartNumber'
+    }
+    foreach ($key in $details.Keys) {
+        if ($SkipDirectory) { $sources.Add([ordered]@{ key = $key; title = $details[$key][0]; status = 'Skipped'; records = 0; reason = 'Left out with -SkipDirectory' }); continue }
+        & $save $key $details[$key][0] $details[$key][1]
+        if ($key -eq 'groups' -and $sources[-1].records) { Complete-GroupMembers $Folder $sources[-1] }
     }
     & $save 'mfa' 'MFA registration' 'v1.0/reports/authenticationMethods/userRegistrationDetails'
     & $save 'roledefinitions' 'Admin roles' 'v1.0/roleManagement/directory/roleDefinitions?$select=id,displayName,isPrivileged'
