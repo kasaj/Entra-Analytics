@@ -21,7 +21,7 @@ The report has two sides. Both use the same data, and every name, app and IP add
 | PowerShell 7.2 or later | Windows, macOS or Linux. Windows PowerShell 5.1 does not work. |
 | One module | `Install-Module Microsoft.Graph.Authentication -Scope CurrentUser` |
 | Role **Security Reader** | Reads everything except the list of allowed sign-in methods. Add **Global Reader** if you want that too. Global Reader alone can miss the audit log. |
-| Approval, once | The first time, an administrator must approve six read-only permissions. See [Permissions](#permissions). |
+| Approval, once | The first time, an administrator must approve six read-only permissions. See [Admin consent](#admin-consent). |
 | Entra ID P1 | Needed for sign-in logs and detected risks. Changes and most settings work without it. |
 | Entra ID P2 | Needed only for the list of users at risk, the risk level and eligible admins in PIM |
 
@@ -38,6 +38,24 @@ The script asks for these six permissions. All of them only read.
 | `IdentityRiskEvent.Read.All` | Risks that Microsoft detected |
 | `IdentityRiskyUser.Read.All` | Users at risk |
 
+### Admin consent
+
+These permissions cover data about the whole organization, so a normal user cannot approve them. An administrator does it once:
+
+1. Sign in with the role **Cloud Application Administrator**, **Application Administrator**, **Privileged Role Administrator** or **Global Administrator**.
+2. Run `./New-EntraReport.ps1`. The sign-in page lists the permissions.
+3. Check the list, select **Consent on behalf of your organization** and then **Accept**.
+
+After that, people with the role Security Reader can make reports and are not asked again. If the administrator does not select the box, the approval is valid only for the administrator's own account.
+
+| Question | Answer |
+| --- | --- |
+| What changes in the organization? | The app **Microsoft Graph Command Line Tools** appears in **Enterprise applications** with these permissions. Nothing else. |
+| Can everybody now read the logs? | No. The app works with the rights of the person who signs in. Without a role such as Security Reader, the logs stay closed. |
+| How long is it valid? | Until somebody [removes it](#clean-up-the-shared-app) |
+
+Source: [Grant tenant-wide admin consent](https://learn.microsoft.com/entra/identity/enterprise-apps/grant-admin-consent)
+
 ### Why do I see more permissions, even read and write?
 
 Without other settings, you sign in through **Microsoft Graph Command Line Tools**. This app from Microsoft is shared by all scripts that use Microsoft Graph PowerShell. Entra ID gives a sign-in everything that was **ever approved** for the app, not only what this script asks for. If somebody approved `Policy.ReadWrite.AuthenticationMethod` for another script, your sign-in has it too.
@@ -50,7 +68,7 @@ To get exactly the six permissions, use your own app. Microsoft [recommends the 
 
 ### Use your own app with only these permissions
 
-You do this once per organization. You need the role **Privileged Role Administrator** or **Global Administrator** for step 4.
+You do this once per organization. For step 4 you need one of the roles listed in [Admin consent](#admin-consent).
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open **App registrations** > **New registration**. Name it, for example, `Entra report (read only)` and choose only this organization. Under **Redirect URI**, choose **Public client/native** and enter `http://localhost`. Select **Register**.
 2. Windows only: open **Authentication** and add the redirect URI `ms-appx-web://Microsoft.AAD.BrokerPlugin/<application ID>` for mobile and desktop applications.
@@ -227,7 +245,7 @@ The report loads nothing from the internet and sends nothing. The sign-in is not
 
 | Problem | What to do |
 | --- | --- |
-| **Need admin approval** | An administrator must approve the permissions. See [Permissions](#permissions). |
+| **Need admin approval** | An administrator must approve the permissions. See [Admin consent](#admin-consent). |
 | The script says that the sign-in has **permissions that the report does not need** | Nothing is broken. See [why](#why-do-i-see-more-permissions-even-read-and-write). |
 | Sign-in with `-ClientId` fails on Windows | Check the second redirect URI in step 2 of [your own app](#use-your-own-app-with-only-these-permissions) |
 | Trends say **No earlier days to compare with** | Run again with `-HistoryDays 14` |

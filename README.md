@@ -1,55 +1,49 @@
 # Entra analytics
 
-**Who signed in, what changed, and does anything look like an attack?** Microsoft Entra ID records the answers, but they are spread over several logs. Entra analytics connects them and explains in simple English what they mean.
+This repository contains two tools that show sign-ins, changes, permissions and risks in Microsoft Entra ID:
 
-- **Find:** about 40 rules look for password attacks, account takeover, unusual places, risky admin changes and apps with too much access.
-- **Understand:** go from a number to the user, app or IP address behind it, and see what else it did.
-- **Fix:** every rule says what it means and what to do next.
+- **Workbook:** two connected Azure workbooks. They read Entra ID logs that you store in an Azure Log Analytics workspace. Use them for regular monitoring.
+- **Manual report:** a PowerShell script. It reads the logs once through Microsoft Graph and creates an HTML report on your computer. Use it for a one-time check, or when there is no Log Analytics workspace.
 
-The workbook and the report only read. Your data stays in your Azure subscription or on your computer. An optional [log collector](collector) adds files, Teams and email from Microsoft 365.
+Both use the same [detection rules](docs/rules.md), except two that only the workbook has. Both only read data. They do not block anything and do not send alerts. A finding is a reason to check, not proof of an attack.
 
-## Choose your way
+The repository also has the [KQL queries](queries) that the workbook is built from, and an optional [log collector](collector) for files, Teams, email and user details.
 
-Both ways use the same detection rules.
+## Compare the two tools
 
-| | [Workbook](templates) | [Manual report](manual-report) |
+| | Workbook | Manual report |
 | --- | --- | --- |
-| **Best for** | Continuous monitoring | A one-time check, or an organization without Log Analytics |
-| **You need** | An Azure subscription, and Entra ID logs in a Log Analytics workspace | PowerShell 7 and the role Security Reader. No Azure. |
-| **Result** | An interactive workbook in Azure | An HTML file and CSV tables on your computer |
-| **Time covered** | As long as the workspace keeps the logs | The last 24 hours, or up to 30 days |
-| **Current state** (admins, users without MFA, policies) | Partly, with the log collector | Yes |
-| **Files, Teams, email** | Yes, with the log collector | No |
+| **Must exist first** | Azure subscription, Log Analytics workspace, and Entra ID logs sent to it | PowerShell 7.2 and one Microsoft module on your computer |
+| **License** | Entra ID P1 or P2 for sign-in logs | The same |
+| **Role to set it up** | Security Administrator in Entra ID, and Contributor on an Azure resource group | An administrator who approves the permissions once (admin consent) |
+| **Role to use it** | Read access to the workbook and the workspace | Security Reader in Entra ID |
+| **What it adds to your environment** | A workspace, a diagnostic setting and two workbooks | An approved app in Entra ID |
+| **Cost** | Azure charges for the stored logs | No Azure cost |
+| **Data starts** | When you turn the logs on. Older events are not added. | Immediately, with what Entra ID still keeps: 30 days with P1 or P2, 7 days without |
+| **Where the data is** | In your Azure workspace | In files on your computer |
+| **Result** | Interactive workbook in the Azure portal or in Entra ID | HTML file and CSV tables |
 
-## Find what you need
+## Set up the workbook
 
-| I want to... | Go to |
-| --- | --- |
-| See what is monitored | [What is monitored](#what-is-monitored) |
-| See every detection rule | [Rules](docs/rules.md) |
-| Do a daily, weekly or monthly check | [Monitoring checklist](docs/monitoring-checklist.md) |
-| Run a single query | [Queries](queries) |
-| Make a report without Log Analytics | [Manual report](#manual-report) |
-| Deploy the workbook | [Templates](templates) |
-| Add files, Teams, email and user posture | [Log collector](collector) |
-| Check which logs I need | [Required logs](docs/required-logs.md) |
-| See what is covered and what is not | [Coverage](docs/coverage.md) |
+Do the steps in this order. Without steps 1 and 2 the workbook opens, but it has no data.
 
-## Quick start
+| Step | What to do | Who can do it |
+| --- | --- | --- |
+| 1 | [Create a Log Analytics workspace](docs/required-logs.md#1-create-a-workspace) in your Azure subscription. Skip this if you already have one. | Contributor or Log Analytics Contributor on the resource group |
+| 2 | [Send Entra ID logs to the workspace](docs/required-logs.md#2-turn-on-the-logs) | Security Administrator in Entra ID |
+| 3 | Wait for data. The first records can take up to 90 minutes. [Check that they arrive](docs/required-logs.md#3-check-your-data). | Read access to the workspace |
+| 4 | Deploy the workbook with the button below, or [manually](#deploy-the-workbook-manually) | Contributor on the resource group |
+| 5 | [Fill in emergency accounts and expected countries](#before-you-save) in both workbooks and save them | Contributor or Workbook Contributor |
 
-> **The workbook depends on Azure.** The logs are in a Log Analytics workspace, and the workbook itself is saved in an Azure subscription, resource group and region. Storing the logs can cost money. **No Azure, or only a quick check?** Use the [manual report](#manual-report).
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
 
-1. **Check your data.** You need Entra ID logs in a Log Analytics workspace. See [Required logs](docs/required-logs.md).
-2. **Try a query.** Open your workspace > **Logs**, paste [USR-41](queries/users/USR-41-new-users-and-groups.kql) and select **Run**. It lists new users and groups, newest first.
-3. **Deploy the workbook.** See [what is monitored](#what-is-monitored).
+The button deploys both workbooks and connects them. See [what is behind the button](templates/README.md#what-is-behind-the-button).
 
-   [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
-
-   One click deploys both workbooks and connects them. See [what is behind the button](templates/README.md#what-is-behind-the-button) before you use it.
+**Where the workbooks appear:** the button saves them in your workspace, under **Workbooks**. Entra ID does not list them there. To have them in Entra ID > **Monitoring & health** > **Workbooks**, deploy them manually.
 
 ### Deploy the workbook manually
 
-Use this if you cannot use the button. You only need the Azure portal.
+Use this if you want the workbooks in Entra ID, or if you cannot use the button.
 
 ![Import into Entra ID step by step, then a walk through the workbook. Private data is covered.](docs/images/import-workbook.gif)
 
@@ -65,8 +59,6 @@ Use this if you cannot use the button. You only need the Azure portal.
 8. Repeat the steps with [workbook-investigate.json](templates/entra-analytics/workbook-investigate.json). It has the tabs Threats and Insights.
 
 The button above also connects the two workbooks. After a manual import, a text tells you what to open and which account to copy.
-
-The button and the Azure CLI save the workbooks in the workspace, so Entra ID does not list them. Import them manually to see them in Entra ID.
 
 **Only one tab?** In step 1, copy one file from [tabs](templates/entra-analytics/tabs) instead: overview, users, locations, apps, changes, threats or insights.
 
@@ -87,19 +79,28 @@ For the Azure CLI and updates, see [Templates](templates/README.md). The [log co
 
 ## Manual report
 
-Reads the logs once through Microsoft Graph and builds a local HTML report. Nothing is installed or changed in the organization, except that an administrator approves read-only permissions once.
+The script runs on your computer. It needs no Azure subscription and no workspace.
 
-The report has two sides: **Operations** shows what to fix and what is different from a normal day. **Investigation** shows what happened, with a profile of every user, app and IP address.
+| Step | What to do | Who can do it |
+| --- | --- | --- |
+| 1 | Install [PowerShell 7.2 or later](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) and the module: `Install-Module Microsoft.Graph.Authentication -Scope CurrentUser` | You, on your computer |
+| 2 | Download this repository and open the folder `manual-report` in PowerShell 7 | You |
+| 3 | Try the script with made-up data. It does not sign in anywhere. | You |
+| 4 | Approve six read-only permissions for the organization, once. This is called [admin consent](manual-report/README.md#admin-consent). | Cloud Application Administrator or higher |
+| 5 | Run the script, type a name for the report and sign in | Security Reader |
 
 ```powershell
-cd manual-report
-./New-EntraReport.ps1 -Demo               # made-up data, no sign-in
-./New-EntraReport.ps1 -HistoryDays 14     # asks for a name, then you sign in
+./New-EntraReport.ps1 -Demo               # step 3: made-up data, no sign-in
+./New-EntraReport.ps1 -HistoryDays 14     # step 5: the last 24 hours, and 14 earlier days to compare with
 ```
 
-![Operations side of the manual report with made-up data](docs/images/report-operations.png)
+**What the consent means:** you sign in through an app from Microsoft, **Microsoft Graph Command Line Tools**. The administrator allows this app to read logs and settings for the person who is signed in. The app cannot do more than that person's role allows. The approval stays in Entra ID until somebody removes it. You can also [use your own app](manual-report/README.md#use-your-own-app-with-only-these-permissions).
 
-If the sign-in shows more permissions than documented, see [why](manual-report/README.md#why-do-i-see-more-permissions-even-read-and-write). Roles, options and limits are in the [guide](manual-report/README.md).
+**The report contains personal data:** names, IP addresses and places. It is saved only on your computer. Delete it when you no longer need it.
+
+The report has two parts: **Operations** lists settings to fix and compares the period with earlier days. **Investigation** lists findings and has a profile of every user, app and IP address. Options, limits and all pages are in the [guide](manual-report/README.md).
+
+![Operations side of the manual report with made-up data](docs/images/report-operations.png)
 
 ## What is monitored
 
@@ -257,6 +258,17 @@ For a user there are five more lists:
 - Background sign-ins need the log AADNonInteractiveUserSignInLogs.
 
 The other lists show what happened in the selected time range, not the full current state.
+
+## Where to find more
+
+| I want to... | Go to |
+| --- | --- |
+| See every detection rule | [Rules](docs/rules.md) |
+| Do a daily, weekly or monthly check | [Monitoring checklist](docs/monitoring-checklist.md) |
+| Run a single query | [Queries](queries) |
+| Deploy with the Azure CLI, update, or deploy one tab | [Templates](templates) |
+| Add files, Teams, email and user details | [Log collector](collector) |
+| See what is covered and what is not | [Coverage](docs/coverage.md) |
 
 ## What is in this repository
 
