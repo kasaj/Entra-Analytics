@@ -196,29 +196,6 @@ for file, (title, tabs) in PARTS.items():
     write(template / file, text + "\n")
     print(f"{file}: {size // 1000} KB of {MAX_BYTES // 1000}")
 
-def tab_workbook(tab, label):
-    """One tab as a workbook of its own: only its lists and the parameters they use, without buttons to other tabs."""
-    items = []
-    for item in json.loads(json.dumps(workbook["items"])):
-        if item.get("conditionalVisibility", {}).get("value") != tab:
-            continue
-        if item["type"] == 11:   # buttons
-            links = [link for link in item["content"]["links"] if link["cellValue"] != "selectedTab"]
-            if not links:
-                continue
-            item["content"]["links"] = links
-        items.append(item)
-    heading, parameters = json.loads(json.dumps(workbook["items"][:2]))
-    heading["content"]["json"] = f"**Entra Analytics: {label}** {version}. A list can filter the list below it. A gray mark means that the data is missing. It does not mean that everything is fine."
-    next(p for p in parameters["content"]["parameters"] if p["name"] == "selectedTab")["value"] = tab
-    keep_used(parameters, items)
-    return {**workbook, "items": [heading, parameters, *items]}
-
-(template / "tabs").mkdir(exist_ok=True)
-navigation = next(item for item in workbook["items"] if item["name"] == "tabs")
-for link in navigation["content"]["links"]:
-    write(template / "tabs" / f"{link['subTarget']}.json", json.dumps(tab_workbook(link["subTarget"], link["linkLabel"]), ensure_ascii=False, indent=0) + "\n")
-
 # 4. Documentation: the list of rules.
 lines = ["# Rules", "", "<!-- Built by scripts/build.py from queries/threats. Do not edit. -->", "",
     f"The workbook has {len(rules)} rules. Each one is a [query](../queries/threats) that you can also run on its own. Thresholds are starting values: change them at the top of the query.", "",

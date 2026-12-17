@@ -16,17 +16,8 @@ Choose one of four ways to deploy.
 | --- | --- |
 | [workbook.json](entra-analytics/workbook.json) | The main workbook: Overview, Users, Locations, Apps and Changes |
 | [workbook-investigate.json](entra-analytics/workbook-investigate.json) | The second workbook: Threats and Insights |
-| [tabs/overview.json](entra-analytics/tabs/overview.json) | Only the Overview tab |
-| [tabs/users.json](entra-analytics/tabs/users.json) | Only the Users tab |
-| [tabs/locations.json](entra-analytics/tabs/locations.json) | Only the Locations tab |
-| [tabs/apps.json](entra-analytics/tabs/apps.json) | Only the Apps tab |
-| [tabs/changes.json](entra-analytics/tabs/changes.json) | Only the Changes tab |
-| [tabs/threats.json](entra-analytics/tabs/threats.json) | Only the Threats tab |
-| [tabs/insights.json](entra-analytics/tabs/insights.json) | Only the Insights tab |
 
-Each file in `tabs` is a complete workbook with its own time range. Use one if you need only a part, or if different people should see different tabs. Anyone who can read the workspace can still query all the logs.
-
-Options 1 and 2 deploy and connect both workbooks. For a single tab, use option 3 or 4.
+Options 1 and 2 deploy and connect both workbooks. With options 3 and 4 you import each file separately, and the workbooks are not connected.
 
 **Why two workbooks?** Azure saves a workbook only up to [about 2 MB including metadata](https://learn.microsoft.com/azure/azure-monitor/visualize/workbooks-limits), and text can take two bytes per character. As one file, all tabs were at that limit and some imports failed. The build now stops when a file gets close to it.
 
@@ -91,7 +82,7 @@ az deployment group create -g $RG -f templates/entra-analytics/main.bicep \
 
 1. Open your workspace > **Workbooks** > **New**.
 2. Open the **Advanced Editor** (`</>`).
-3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json), or of one file in [tabs](entra-analytics/tabs).
+3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json).
 4. Select **Apply**, fill in **Emergency accounts** and **Expected countries**, then [save](../README.md#before-you-save).
 5. Repeat the steps with [workbook-investigate.json](entra-analytics/workbook-investigate.json).
 
@@ -103,7 +94,7 @@ Choose this to see the workbook in Entra ID, next to the workbooks from Microsof
 
 1. Open **Microsoft Entra ID** > **Monitoring & health** > **Workbooks** > **New**.
 2. Open the **Advanced Editor** (`</>`).
-3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json), or of one file in [tabs](entra-analytics/tabs).
+3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json).
 4. Select **Apply**. If the lists are empty or show an error, edit one of them and check that it reads from your Log Analytics workspace.
 5. Fill in **Emergency accounts** and **Expected countries**, then save it. Choose a title, subscription, resource group and location. See [Before you save](../README.md#before-you-save).
 6. Repeat the steps with [workbook-investigate.json](entra-analytics/workbook-investigate.json).
@@ -129,7 +120,7 @@ Repeat option 1 or 2 with the same resource group. The workbooks are updated in 
 
 ## Change the workbook
 
-In `entra-analytics/layout.json`, `{{WB-04 view=roles}}` inserts a query and sets its values. Never edit `workbook.json`, `workbook-investigate.json` or the files in `tabs`, the build writes them.
+In `entra-analytics/layout.json`, `{{WB-04 view=roles}}` inserts a query and sets its values. Never edit `workbook.json` or `workbook-investigate.json`, the build writes them.
 
 | To change | Edit |
 | --- | --- |

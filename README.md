@@ -60,8 +60,6 @@ Use this if you want the workbooks in Entra ID, or if you cannot use the button.
 
 The button above also connects the two workbooks. After a manual import, a text tells you what to open and which account to copy.
 
-**Only one tab?** In step 1, copy one file from [tabs](templates/entra-analytics/tabs) instead: overview, users, locations, apps, changes, threats or insights.
-
 ### Before you save
 
 ![Fill in the two yellow fields, then save the workbook in Azure](docs/images/save-workbook.png)
@@ -266,7 +264,7 @@ The other lists show what happened in the selected time range, not the full curr
 | See every detection rule | [Rules](docs/rules.md) |
 | Do a daily, weekly or monthly check | [Monitoring checklist](docs/monitoring-checklist.md) |
 | Run a single query | [Queries](queries) |
-| Deploy with the Azure CLI, update, or deploy one tab | [Templates](templates) |
+| Deploy with the Azure CLI, or update | [Templates](templates) |
 | Add files, Teams, email and user details | [Log collector](collector) |
 | See what is covered and what is not | [Coverage](docs/coverage.md) |
 
@@ -277,7 +275,6 @@ Every folder has one purpose. You need only `templates` **or** `manual-report` t
 | Folder | What is inside | When you need it |
 | --- | --- | --- |
 | [templates](templates) | The two workbooks, ready to import or deploy | You have Log Analytics and want continuous monitoring |
-| [templates/entra-analytics/tabs](templates/entra-analytics/tabs) | Every tab as its own workbook | You want only one tab |
 | [manual-report](manual-report) | PowerShell script that builds a local HTML report | You have no Azure, or need a one-time check |
 | [manual-report/src](manual-report/src) | The parts of the script, the page and made-up data | You want to read or change the script |
 | [queries](queries) | KQL queries, one file per use case, in folders by area. The workbook is built from them. | You want to run or change a single query |
