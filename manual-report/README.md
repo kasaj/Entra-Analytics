@@ -11,7 +11,7 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 | **For** | Administrators and operations | Security team and technicians |
 | **Start on the page** | Overview, then Regular checks | Start here, then Cases |
 
-![A walk through all pages of the report with made-up data](../docs/images/report-tour.gif)
+![From the overview to a case, its account, the timeline and the connections, with made-up data](../docs/images/report-tour.gif)
 
 **In this guide:** [Before you start](#before-you-start) · [Make a report](#make-a-report) · [Use the report](#use-the-report) · [All pages](#what-you-get) · [How the results are made](#how-the-results-are-made) · [Permissions](#permissions) · [Good to know](#good-to-know) · [If something does not work](#if-something-does-not-work)
 
