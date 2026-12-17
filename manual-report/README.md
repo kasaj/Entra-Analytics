@@ -11,7 +11,7 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 | **For** | Administrators and operations | Security team and technicians |
 | **Start on the page** | Overview, then Regular checks | Start here, then Cases |
 
-The third part of the menu, **Data**, has the lists behind both: users, locations, apps, changes, settings and all records.
+The menu also has **Data**, the lists behind both: users, locations, apps, changes and settings. **Report** at the bottom has all records and information about the data. The report always opens on **Overview**, the page with the house.
 
 ![The diagram on the overview, then a case, its account, the timeline, the connections and the settings to fix, with made-up data](../docs/images/report-tour.gif)
 
@@ -101,6 +101,18 @@ reports/<name>/<date>/
 
 The report is dark on the screen and light on paper.
 
+**Data**
+
+The lists behind Operations and Investigation. The dots in the menu have the colors of the [diagram](#the-diagram-on-the-overview).
+
+| Page | What it shows |
+| --- | --- |
+| **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
+| **Locations** | Countries, IP addresses, devices and protocols |
+| **Apps** | Permissions, secrets, apps that signed in without a user |
+| **Changes** | Admin roles, Conditional Access, settings, groups |
+| **Settings now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
+
 **Operations**
 
 | Page | What it shows |
@@ -121,27 +133,20 @@ The report is dark on the screen and light on paper.
 | **Rules** | All [detection rules](../docs/rules.md): what was checked, what was found, what it means and what to do |
 | **Profiles** | Everything about one user, app or IP address |
 
-**Data**
-
-The lists behind both parts. The dots in the menu have the colors of the [diagram](#the-diagram-on-the-overview).
+**Report**
 
 | Page | What it shows |
 | --- | --- |
-| **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
-| **Locations** | Countries, IP addresses, devices and protocols |
-| **Apps** | Permissions, secrets, apps that signed in without a user |
-| **Changes** | Admin roles, Conditional Access, settings, groups |
-| **Settings now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
 | **Records** | All events in one list with filters |
 | **About the data** | What was read, what is missing and which permissions the sign-in had |
 
 ### The diagram on the Overview
 
-Three circles show what the report knows about accounts and apps in this period. Every mark is one account, or one app that works on its own. Each is in exactly one part. A red ring means that a rule found something.
+Three circles show what the report knows about accounts and apps in this period. Every number counts users, and apps that work on their own. Each of them is counted in exactly one part.
 
 | Part | What it means |
 | --- | --- |
-| **Sign-ins** | Signed in successfully. Background sign-ins are not counted. |
+| **Sign-ins** | The whole circle: signed in successfully. Its own number counts those who only signed in. Background sign-ins are not counted. |
 | **Changes** | Changed something, according to the audit log |
 | **Settings** | Something about the account or app needs work: it is in one of the [checks](#how-the-checks-work), or a case shows that something is still open |
 | **Trace** (sign-ins and changes) | Signed in and changed something. Nothing about it needs work. |
@@ -149,9 +154,9 @@ Three circles show what the report knows about accounts and apps in this period.
 | **Impact** (changes and settings) | Changed something and needs work, without a successful sign-in in this period |
 | **All three** | Look here first. It is not proof of an attack. |
 
-Select a part to see its names, or a mark to open its details. Profiles show the same three circles in small, so you see at once which parts apply. Names that are in none of the circles are not in the diagram.
+Select a part to see who is in it, with the number of findings, sign-ins and changes and what needs work. Select a name to open its details. Profiles show the same three circles in small, so you see at once which parts apply. Names that are in none of the circles are not in the diagram.
 
-The colors mean the same on all pages: sign-ins are blue, changes green, failed attempts orange and settings pink.
+In the charts, sign-ins are blue, changes green and failed attempts orange. The light at the top right of every page has the color of its part of the menu: Operations blue, Investigation purple, Report gray, and in Data the color of the list.
 
 ### What a profile shows
 

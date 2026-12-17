@@ -100,7 +100,7 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 
 **The report contains personal data:** names, IP addresses and places. It is saved only on your computer. Delete it when you no longer need it.
 
-The report has three parts: **Operations** lists settings to fix and what to check regularly, and compares the period with earlier days. **Investigation** connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. **Data** has the lists behind both. Options, limits and all pages are in the [guide](manual-report/README.md).
+The report has two main parts: **Operations** lists settings to fix and what to check regularly, and compares the period with earlier days. **Investigation** connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. **Data** has the lists behind both, and the report opens on an overview. Options, limits and all pages are in the [guide](manual-report/README.md).
 
 ![The diagram on the overview, then a case, its account, the timeline, the connections and the settings to fix, with made-up data](docs/images/report-tour.gif)
 
