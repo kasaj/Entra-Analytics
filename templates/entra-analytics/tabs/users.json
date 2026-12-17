@@ -4,7 +4,7 @@
 {
 "type": 1,
 "content": {
-"json": "**Entra Analytics: Users** 0.7.0. A list can filter the list below it. A gray mark means that the data is missing. It does not mean that everything is fine."
+"json": "**Entra Analytics: Users** 0.8.0. A list can filter the list below it. A gray mark means that the data is missing. It does not mean that everything is fine."
 },
 "name": "intro",
 "styleSettings": {

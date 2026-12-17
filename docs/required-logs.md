@@ -11,7 +11,7 @@
 | Category | Table | Used for | License |
 | --- | --- | --- | --- |
 | SignInLogs | SigninLogs | Users, Locations, most rules | Entra ID P1 or P2 |
-| NonInteractiveUserSignInLogs | AADNonInteractiveUserSignInLogs | IP addresses, password rules | Entra ID P1 or P2 |
+| NonInteractiveUserSignInLogs | AADNonInteractiveUserSignInLogs | IP addresses, password rules, user lists in Insights | Entra ID P1 or P2 |
 | AuditLogs | AuditLogs | Changes, Apps, MFA and passwords | None |
 | ServicePrincipalSignInLogs | AADServicePrincipalSignInLogs | Apps, app rules | Entra ID P1 or P2 |
 | ManagedIdentitySignInLogs | AADManagedIdentitySignInLogs | Apps | Entra ID P1 or P2 |

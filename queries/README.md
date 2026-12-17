@@ -138,6 +138,11 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 | [WB-10](workbook/WB-10-object-activity.kql) | What happened to one user, group or service principal, each event with its trend, latest first | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
 | [WB-11](workbook/WB-11-object-related.kql) | Members, groups, roles, permissions and apps connected to one user, group or service principal | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
 | [WB-12](workbook/WB-12-object-timeline.kql) | Everything about one user, group or service principal, newest first | SigninLogs, AuditLogs, AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs, M365Audit_CL (optional) |
+| [WB-13](workbook/WB-13-user-latest.kql) | The latest facts about one user: sign-in, IP address, password, MFA and admin role | SigninLogs, AADNonInteractiveUserSignInLogs, AuditLogs |
+| [WB-14](workbook/WB-14-user-apps.kql) | Apps that one user signed in to, the most used first | SigninLogs, AADNonInteractiveUserSignInLogs |
+| [WB-15](workbook/WB-15-user-addresses.kql) | IP addresses that one user signed in from, latest first | SigninLogs, AADNonInteractiveUserSignInLogs |
+| [WB-16](workbook/WB-16-user-devices.kql) | Devices, browsers and protocols of one user, latest first | SigninLogs, AADNonInteractiveUserSignInLogs |
+| [WB-17](workbook/WB-17-user-hours.kql) | When one user usually signs in, by day and hour in UTC | SigninLogs |
 
 <!-- /queries -->
 

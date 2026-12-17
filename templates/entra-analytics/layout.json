@@ -9307,9 +9307,104 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
+        "query": "{{WB-13 object=\"{Object:escapejson}\"}}",
+        "size": 4,
+        "title": "3. User: the latest facts, from up to 90 days of logs",
+        "noDataMessage": "Nothing to show. This list is only for users, and only for records in the time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^Item$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "32ch"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^Value$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "50ch"
+              }
+            },
+            {
+              "columnMatch": "^Detail$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "70ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "Value",
+              "label": "What"
+            },
+            {
+              "columnId": "Detail",
+              "label": "Details"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "user-latest",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
         "query": "{{WB-09 object=\"{Object:escapejson}\"}}",
         "size": 3,
-        "title": "3. Summary",
+        "title": "4. Summary",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
@@ -9597,9 +9692,556 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
+        "query": "{{WB-14 object=\"{Object:escapejson}\"}}",
+        "size": 1,
+        "title": "5. User: apps, the most used first. New means not seen before the time range. Background sign-ins are renewals without the user.",
+        "noDataMessage": "Nothing to show. This list is only for users, and only for records in the time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^App$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "36ch"
+              }
+            },
+            {
+              "columnMatch": "^New$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Background$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^WithoutMfa$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "orange",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Trend$",
+              "formatter": 9,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "20ch"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "Background",
+              "label": "Background sign-ins"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "user-apps",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-15 object=\"{Object:escapejson}\"}}",
+        "size": 1,
+        "title": "6. User: IP addresses, latest first. An address that many users share is usually an office or a VPN.",
+        "noDataMessage": "Nothing to show. This list is only for users, and only for records in the time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^New$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Background$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "Background",
+              "label": "Background sign-ins"
+            },
+            {
+              "columnId": "SharedWith",
+              "label": "Also used by"
+            },
+            {
+              "columnId": "Network",
+              "label": "Network (ASN)"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "user-addresses",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-16 object=\"{Object:escapejson}\"}}",
+        "size": 1,
+        "title": "7. User: devices, browsers and protocols, latest first. ⚠️ marks protocols that cannot ask for MFA or are often misused.",
+        "noDataMessage": "Nothing to show. This list is only for users, and only for records in the time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            },
+            {
+              "columnMatch": "^New$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "green",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Background$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^Failed$",
+              "formatter": 4,
+              "formatOptions": {
+                "min": 0,
+                "palette": "red",
+                "customColumnWidthSettings": "14ch"
+              }
+            },
+            {
+              "columnMatch": "^FirstSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "Successful sign-ins"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "Background",
+              "label": "Background sign-ins"
+            },
+            {
+              "columnId": "Name",
+              "label": "Device"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "user-devices",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "{{WB-17 object=\"{Object:escapejson}\"}}",
+        "size": 3,
+        "title": "8. User: usual time of sign-ins, by day and hour in UTC, from up to 90 days of logs",
+        "noDataMessage": "Nothing to show. This list is only for users, and only for records in the time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "^H00$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H03$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H06$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H09$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H12$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H15$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H18$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^H21$",
+              "formatter": 8,
+              "formatOptions": {
+                "min": 0,
+                "palette": "blue",
+                "customColumnWidthSettings": "9ch"
+              }
+            },
+            {
+              "columnMatch": "^SignIns$",
+              "formatter": 0,
+              "formatOptions": {
+                "customColumnWidthSettings": "10ch"
+              }
+            },
+            {
+              "columnMatch": "^LastSeen$",
+              "formatter": 6,
+              "formatOptions": {
+                "customColumnWidthSettings": "19ch"
+              }
+            }
+          ],
+          "filter": true,
+          "labelSettings": [
+            {
+              "columnId": "IPAddress",
+              "label": "IP address"
+            },
+            {
+              "columnId": "IPAddresses",
+              "label": "IPs"
+            },
+            {
+              "columnId": "FirstSeen",
+              "label": "First seen"
+            },
+            {
+              "columnId": "LastSeen",
+              "label": "Last seen"
+            },
+            {
+              "columnId": "SignIns",
+              "label": "All"
+            },
+            {
+              "columnId": "WithoutMfa",
+              "label": "Without MFA"
+            },
+            {
+              "columnId": "H00",
+              "label": "00–03 h"
+            },
+            {
+              "columnId": "H03",
+              "label": "03–06 h"
+            },
+            {
+              "columnId": "H06",
+              "label": "06–09 h"
+            },
+            {
+              "columnId": "H09",
+              "label": "09–12 h"
+            },
+            {
+              "columnId": "H12",
+              "label": "12–15 h"
+            },
+            {
+              "columnId": "H15",
+              "label": "15–18 h"
+            },
+            {
+              "columnId": "H18",
+              "label": "18–21 h"
+            },
+            {
+              "columnId": "H21",
+              "label": "21–24 h"
+            }
+          ]
+        },
+        "showExportToExcel": true,
+        "noDataMessageStyle": 1
+      },
+      "name": "user-hours",
+      "styleSettings": {
+        "margin": "0",
+        "padding": "0"
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "insights"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
         "query": "{{WB-10 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
         "size": 0,
-        "title": "4. What happened, latest first",
+        "title": "9. What happened, latest first",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
@@ -9944,7 +10586,7 @@
         "version": "KqlItem/1.0",
         "query": "{{WB-11 object=\"{Object:escapejson}\"}}",
         "size": 0,
-        "title": "5. Connected users, groups, roles, permissions, apps and MFA methods. The button opens the user, group or app, or the person who made the change.",
+        "title": "10. Connected users, groups, roles, permissions, apps and MFA methods. The button opens the user, group or app, or the person who made the change.",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
@@ -10261,7 +10903,7 @@
         "version": "KqlItem/1.0",
         "query": "{{WB-05 account=\"{Object:escapejson}\"}}",
         "size": 1,
-        "title": "6. Places, latest first. A group has no places.",
+        "title": "11. Places, latest first. A group has no places.",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000
@@ -10607,7 +11249,7 @@
         "version": "KqlItem/1.0",
         "query": "{{WB-12 object=\"{Object:escapejson}\" showAll={ShowAll}}}",
         "size": 0,
-        "title": "7. Every record, newest first. \"Whole record\" opens everything the log has.",
+        "title": "12. Every record, newest first. \"Whole record\" opens everything the log has.",
         "noDataMessage": "No records in this time range.",
         "timeContext": {
           "durationMs": 2592000000

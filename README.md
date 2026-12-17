@@ -44,14 +44,17 @@ Use this if you cannot use the button. You only need the Azure portal.
 3. Open the **Advanced Editor** (`</>`).
 4. On the **Gallery Template** tab, replace everything with the content you copied.
 5. Select **Apply**, then save the workbook. Choose a name and a resource group.
+6. Repeat the steps with [workbook-investigate.json](templates/entra-analytics/workbook-investigate.json). It has the tabs Threats and Insights.
 
-The button and the Azure CLI connect the workbook to the workspace, so Entra ID does not list it there. Import it manually to see it in Entra ID.
+The button above also connects the two workbooks. After a manual import, a text tells you what to open and which account to copy.
+
+The button and the Azure CLI save the workbooks in the workspace, so Entra ID does not list them. Import them manually to see them in Entra ID.
 
 **Only one tab?** In step 1, copy one file from [tabs](templates/entra-analytics/tabs) instead: overview, users, locations, apps, changes, threats or insights.
 
 ### Set up two rules
 
-Fill in two fields at the top of the workbook and save it:
+Fill in two fields at the top of both workbooks and save them:
 
 - **Emergency accounts:** accounts that nobody should use on a normal day
 - **Expected countries:** for example `CZ, SK, DE`
@@ -78,7 +81,12 @@ Roles, permissions, options and limits are in the [guide](manual-report/README.m
 
 This section describes the workbook. The manual report has its own [list of tabs](manual-report/README.md#what-you-get).
 
-The workbook **Entra Analytics** has seven tabs. Lists filter each other, and buttons open the selected account, place or rule on another tab.
+There are two connected workbooks. Lists filter each other, and buttons open the selected account, place or rule on another tab or in the other workbook.
+
+| Workbook | Tabs |
+| --- | --- |
+| **Entra Analytics** | Overview, Users, Locations, Apps, Changes |
+| **Entra Analytics: Investigate** | Threats, Insights |
 
 **[C]** needs the [log collector](collector). Everything else works with Entra ID logs only.
 
@@ -210,7 +218,21 @@ Everything about one user, group or service principal. Select it in the list, or
 | Group | Members and owners added or removed, licenses, and who made each change |
 | Service principal | What the rules found, its sign-ins and the services it uses, users who signed in to it, permissions, secrets and certificates, owners |
 
-The lists show what happened in the selected time range, not the full current state.
+For a user there are five more lists:
+
+| List | The question it answers |
+| --- | --- |
+| Latest facts | What was the last sign-in, IP address, device, failed sign-in, MFA method, password change, MFA change and admin role change? |
+| Apps | Which apps does the user really use, how often, and which of them without MFA? |
+| IP addresses | From where, since when, and who else uses the same address? |
+| Devices | Which devices, browsers and protocols? |
+| Usual time | On which days and hours does the user sign in? |
+
+- **New** means that it was not seen before the time range. It needs 7 days of logs before the time range, otherwise it says **Needs history**.
+- **Not in the logs** does not mean never. The latest facts and the usual time look back up to 90 days, but only as far as the workspace keeps the logs.
+- Background sign-ins need the log AADNonInteractiveUserSignInLogs.
+
+The other lists show what happened in the selected time range, not the full current state.
 
 ## What is in this repository
 
@@ -228,7 +250,7 @@ The lists show what happened in the selected time range, not the full current st
 | What | Made-up data | Real events |
 | --- | --- | --- |
 | Rules | Every rule finds its case. Most also have a similar harmless case that they must leave out. | Seen in a small test tenant: THR-23, 38, 43, 52 and 56. The others ran without errors and found nothing, or had no data. |
-| Workbook | Every number matches its records | Every query and every click-through matches, with Entra ID logs only |
+| Workbook | Every number matches its records | Every query runs, with Entra ID logs only. The buttons between the two workbooks work in the portal. |
 | Queries for Entra ID logs | Passed | Run without errors. Not all events have occurred yet. |
 | Queries marked **[C]** | Passed | Not yet |
 | Manual report | 40 of 42 rules are included. Each one finds its case, with no false finding in the similar harmless cases. | One run in the small test tenant. The findings match the queries for the same 24 hours. |

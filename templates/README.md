@@ -2,7 +2,7 @@
 
 | Template | What you get |
 | --- | --- |
-| [entra-analytics](entra-analytics) | Seven tabs: **Overview**, **Users**, **Locations**, **Apps**, **Changes**, **Threats** and **Insights**. Each list filters the list below it, and every number has an explanation. Buttons open the selected account, place or rule on another tab. See [what is monitored](../README.md#what-is-monitored). |
+| [entra-analytics](entra-analytics) | Two connected workbooks. **Entra Analytics** has the tabs **Overview**, **Users**, **Locations**, **Apps** and **Changes**. **Entra Analytics: Investigate** has **Threats** and **Insights**. Each list filters the list below it, and every number has an explanation. Buttons open the selected account, place or rule on another tab or in the other workbook. See [what is monitored](../README.md#what-is-monitored). |
 
 **You need:** a Log Analytics workspace with [Entra ID logs](../docs/required-logs.md), and Contributor on the resource group you deploy to. Viewers need read access to the workbook and the workspace. Queries run under the viewer's own account.
 
@@ -12,7 +12,8 @@ Choose one of four ways to deploy.
 
 | File | What it is |
 | --- | --- |
-| [workbook.json](entra-analytics/workbook.json) | The whole workbook with all tabs. Recommended, because the buttons between tabs work only here. |
+| [workbook.json](entra-analytics/workbook.json) | The main workbook: Overview, Users, Locations, Apps and Changes |
+| [workbook-investigate.json](entra-analytics/workbook-investigate.json) | The second workbook: Threats and Insights |
 | [tabs/overview.json](entra-analytics/tabs/overview.json) | Only the Overview tab |
 | [tabs/users.json](entra-analytics/tabs/users.json) | Only the Users tab |
 | [tabs/locations.json](entra-analytics/tabs/locations.json) | Only the Locations tab |
@@ -23,7 +24,9 @@ Choose one of four ways to deploy.
 
 Each file in `tabs` is a complete workbook with its own time range. Use one if you need only a part, or if different people should see different tabs. Anyone who can read the workspace can still query all the logs.
 
-Options 1 and 2 deploy the whole workbook. For a single tab, use option 3 or 4.
+Options 1 and 2 deploy and connect both workbooks. For a single tab, use option 3 or 4.
+
+**Why two workbooks?** Azure saves a workbook only up to [about 2 MB including metadata](https://learn.microsoft.com/azure/azure-monitor/visualize/workbooks-limits), and text can take two bytes per character. As one file, all tabs were at that limit and some imports failed. The build now stops when a file gets close to it.
 
 ## Option 1: Deploy to Azure button
 
@@ -64,6 +67,7 @@ az deployment group create -g $RG -f templates/entra-analytics/main.bicep \
 2. Open the **Advanced Editor** (`</>`).
 3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json), or of one file in [tabs](entra-analytics/tabs).
 4. Select **Apply**, then save.
+5. Repeat the steps with [workbook-investigate.json](entra-analytics/workbook-investigate.json).
 
 ## Option 4: Import into Microsoft Entra ID
 
@@ -74,6 +78,9 @@ Choose this to see the workbook in Entra ID, next to the workbooks from Microsof
 3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json), or of one file in [tabs](entra-analytics/tabs).
 4. Select **Apply**. If the lists are empty or show an error, edit one of them and check that it reads from your Log Analytics workspace.
 5. Save it. Choose a name, a subscription and a resource group.
+6. Repeat the steps with [workbook-investigate.json](entra-analytics/workbook-investigate.json).
+
+After options 3 and 4, the two workbooks are not connected. Instead of a button, a text tells you what to open and which account to copy.
 
 ## Open the workbook
 
@@ -86,21 +93,23 @@ Where you find it depends on how you deployed it:
 
 **You do not see it in Entra ID?** A workbook belongs to one place. Options 1 to 3 connect it to the workspace, so Entra ID does not list it. Use option 4 as well.
 
-Open **Entra Analytics** and pick a time range. Fill in **Emergency accounts** and **Expected countries** and save the workbook. Then follow the [monitoring checklist](../docs/monitoring-checklist.md).
+Open **Entra Analytics** and pick a time range. Fill in **Emergency accounts** and **Expected countries** and save the workbook. Do the same in **Entra Analytics: Investigate**. Then follow the [monitoring checklist](../docs/monitoring-checklist.md).
 
 ## Update
 
-Repeat option 1 or 2 with the same resource group. The workbook is updated in place and links keep working. **Your own edits are overwritten**, also Emergency accounts and Expected countries. Note them first. Options 3 and 4 create a new workbook. To update an existing one, open it, select **Edit** and paste the new content in the Advanced Editor.
+Repeat option 1 or 2 with the same resource group. The workbooks are updated in place and links keep working. From version 0.7.0 or older, Threats and Insights move to the second workbook. **Your own edits are overwritten**, also Emergency accounts and Expected countries. Note them first. Options 3 and 4 create a new workbook. To update an existing one, open it, select **Edit** and paste the new content in the Advanced Editor.
 
 ## Change the workbook
 
-In `entra-analytics/layout.json`, `{{WB-04 view=roles}}` inserts a query and sets its values. Never edit `workbook.json` or the files in `tabs`, the build writes them.
+In `entra-analytics/layout.json`, `{{WB-04 view=roles}}` inserts a query and sets its values. Never edit `workbook.json`, `workbook-investigate.json` or the files in `tabs`, the build writes them.
 
 | To change | Edit |
 | --- | --- |
 | A rule or its threshold | Its file in [queries/threats](../queries/threats) |
 | A topic on Users, Apps or Changes | The shared part of WB-04. The build copies it to WB-01 to 07. |
 | What Insights shows | The object part of WB-12. The build copies it to WB-09 to 11. |
+| The user lists in Insights | The user part of WB-13. The build copies it to WB-14 to 17. |
+| Which tab is in which workbook | `PARTS` in [build.py](../scripts/build.py) |
 | The order and look of lists | `entra-analytics/layout.json` |
 
 Then raise `version` in `entra-analytics/main.bicep` and run `python3 scripts/build.py`.

@@ -1,0 +1,30 @@
+// WB-14: Apps that one user signed in to, the most used first
+// Tables: SigninLogs, AADNonInteractiveUserSignInLogs
+// Background sign-ins show that an app is in use even when the user does not sign in again.
+let lookback = 7d;
+let history = 90d;       // how far back to look for the first and the last time
+let object = "";         // a user principal name, for example "anna@contoso.com"
+// --- User part: the same in WB-13 to 17. Edit it in WB-13, then run scripts/build.py. ---
+let interruptions = dynamic(["50055", "50058", "50072", "50074", "50076", "50079", "50125", "50133", "50140", "65001", "16000"]);
+let flag = (code:string) { iff(code matches regex "^[A-Z]{2}$", strcat(unicode_codepoints_to_string(toint(unicode_codepoints_from_string(code)[0]) + 127397, toint(unicode_codepoints_from_string(code)[1]) + 127397), " ", code), code) };
+let isUser = object has "@";
+// Background: an app renewed the sign-in without the user
+let signins = materialize(union isfuzzy=true
+    (SigninLogs | where TimeGenerated > ago(history) and isUser and UserPrincipalName =~ object
+        | project TimeGenerated, Background=false, App=AppDisplayName, Code=ResultType, Reason=ResultDescription, IPAddress, Country=Location, City=tostring(LocationDetails.city), Network=tostring(AutonomousSystemNumber), Device=DeviceDetail, Client=ClientAppUsed, Protocol=AuthenticationProtocol, Mfa=AuthenticationRequirement == "multiFactorAuthentication", Methods=tostring(AuthenticationDetails), UserDisplayName, UserType),
+    (AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(history) and isUser and UserPrincipalName =~ object
+        | project TimeGenerated, Background=true, App=AppDisplayName, Code=ResultType, Reason=ResultDescription, IPAddress, Country=Location, City=tostring(parse_json(LocationDetails).city), Network=tostring(AutonomousSystemNumber), Device=parse_json(DeviceDetail), Client=ClientAppUsed, Protocol=AuthenticationProtocol, Mfa=AuthenticationRequirement == "multiFactorAuthentication", Methods="", UserDisplayName, UserType)
+    | extend Success = Code == "0", Failed = Code != "0" and Code !in (interruptions), System = tostring(Device.operatingSystem), Browser = tostring(Device.browser));
+let logsStart = toscalar(SigninLogs | where TimeGenerated > ago(history) | summarize min(TimeGenerated));
+// New means: not seen before the time range. It needs 7 days of logs before the time range.
+let canCompare = isnotnull(logsStart) and logsStart < ago(lookback) - 7d;
+let newMark = (seen:datetime) { case(not(canCompare), "Needs history", seen > ago(lookback), "🆕 New", "") };
+// --- End of the user part ---
+let start = max_of(ago(lookback), coalesce(logsStart, ago(lookback)));
+signins
+| summarize LastSeen=max(TimeGenerated), FirstSeen=min(TimeGenerated), SignIns=countif(Success and not(Background) and TimeGenerated > ago(lookback)), Background=countif(Success and Background and TimeGenerated > ago(lookback)),
+    Failed=countif(Failed and TimeGenerated > ago(lookback)), WithoutMfa=countif(Success and not(Background) and not(Mfa) and TimeGenerated > ago(lookback)), IPAddresses=dcountif(IPAddress, TimeGenerated > ago(lookback)), Countries=make_set_if(flag(Country), isnotempty(Country) and TimeGenerated > ago(lookback), 5) by App
+| where LastSeen > ago(lookback)
+| join kind=leftouter (signins | where TimeGenerated > ago(lookback) | make-series Trend=count() default=0 on TimeGenerated from start to now() step (now() - start) / 24 by App | project App, Trend) on App
+| project App, New=newMark(FirstSeen), SignIns, Background, Failed, WithoutMfa, Trend, Countries=strcat_array(Countries, ", "), IPAddresses, LastSeen, FirstSeen
+| order by SignIns + Background desc, LastSeen desc

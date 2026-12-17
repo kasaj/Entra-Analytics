@@ -59,7 +59,7 @@ Outside this kit, also check:
 
 Made-up case: [THR-11](../queries/threats/THR-11-password-spray.kql) shows a possible spray from 203.0.113.10 with one successful sign-in by anna@contoso.com.
 
-1. Set `user` to `anna@contoso.com` in [USR-01](../queries/users/USR-01-user-timeline.kql). For sign-ins and Entra changes, use the **Insights** tab of the workbook.
+1. Set `user` to `anna@contoso.com` in [USR-01](../queries/users/USR-01-user-timeline.kql). For sign-ins and Entra changes, use the **Insights** tab of **Entra Analytics: Investigate**.
 2. Read the timeline from the first sign-in from that IP:
 
    | Time | Source | Event | Detail |

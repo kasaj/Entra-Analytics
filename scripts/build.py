@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds everything that repeats: the shared parts of the queries, the list of rules, workbook.json,
+"""Builds everything that repeats: the shared parts of the queries, the list of rules, the two workbooks,
 one workbook for every tab, and azuredeploy.json.
 Run after any change to queries/, layout.json or a main.bicep file. Requires the Azure CLI with Bicep."""
-import json, pathlib, re, shlex, subprocess
+import json, pathlib, re, shlex, subprocess, uuid
 
 root = pathlib.Path(__file__).resolve().parent.parent
 read = lambda file: file.read_text(encoding="utf-8")
@@ -19,10 +19,11 @@ def replace_part(name, pattern, text):
     assert found == 1, f"{name}: part not found"
     write(file, updated)
 
-# 1. Shared parts: edit them in WB-04 and WB-12 only.
+# 1. Shared parts: edit them in WB-04, WB-12 and WB-13 only.
 for pattern, source, targets in (
         (r"// --- Shared part.*?// --- End of the shared part ---", "WB-04", ["WB-01", "WB-02", "WB-03", "WB-05", "WB-06", "WB-07", "OVR-12", "THR-03"]),
-        (r"// --- Object part.*?// --- End of the object part ---", "WB-12", ["WB-09", "WB-10", "WB-11"])):
+        (r"// --- Object part.*?// --- End of the object part ---", "WB-12", ["WB-09", "WB-10", "WB-11"]),
+        (r"// --- User part.*?// --- End of the user part ---", "WB-13", ["WB-14", "WB-15", "WB-16", "WB-17"])):
     text = re.search(pattern, read(query_file(source)), re.S).group(0)
     for name in targets:
         replace_part(name, pattern, text)
@@ -127,7 +128,73 @@ template = root / "templates/entra-analytics"
 version = re.search(r"var version = '([^']+)'", read(template / "main.bicep")).group(1)
 workbook = json.loads(read(template / "layout.json"))
 fill_items(workbook["items"])
-write(template / "workbook.json", json.dumps(workbook, ensure_ascii=False, indent=0) + "\n")
+
+def keep_used(parameters, items):
+    """Keeps only the parameters and selections that these items use or that a button takes along."""
+    used = set(re.findall(r"\{(\w+)(?::\w+)?\}", json.dumps(items))) | {"selectedTab"}
+    used |= {p["value"] for item in items for link in item["content"].get("links", []) for p in link.get("workbookContext", {}).get("templateParameters", []) if p["source"] == "parameter"}
+    parameters["content"]["parameters"] = [p for p in parameters["content"]["parameters"] if p["name"] in used]
+    def drop_unused(items):   # a selection that nothing uses
+        for item in items:
+            if "exportedParameters" in item["content"]:
+                item["content"]["exportedParameters"] = [e for e in item["content"]["exportedParameters"] if e["parameterName"] in used]
+                if not item["content"]["exportedParameters"]:
+                    del item["content"]["exportedParameters"]
+            drop_unused(item["content"].get("items", []))
+    drop_unused(items)
+
+# Azure limits the size of one workbook, so the tabs are in two workbooks. Buttons in one open the other.
+# main.bicep fills in the ID of the other workbook and turns the buttons on. After a manual import they are off and a text says what to do.
+PARTS = {"workbook.json": ("Entra Analytics", ["overview", "users", "locations", "apps", "changes"]),
+         "workbook-investigate.json": ("Entra Analytics: Investigate", ["threats", "insights"])}
+MAX_BYTES = 800_000   # Azure saves about 2 MB including metadata. Text can take two bytes per character there.
+hidden = lambda name, value: {"version": "KqlParameterItem/1.0", "id": str(uuid.uuid5(uuid.NAMESPACE_URL, name)), "name": name, "type": 1, "isGlobal": True, "isHiddenWhenLocked": True, "value": value, "typeSettings": {}}
+
+PASSED = ("Object", "Lookback", "ShowAll", "EmergencyAccounts", "ExpectedCountries", "PlaceKey")   # parameters that a button takes along
+
+def part_workbook(title, tabs):
+    copy = json.loads(json.dumps(workbook["items"]))
+    heading, parameters = copy[:2]
+    heading["content"]["json"] = heading["content"]["json"].replace("**Entra Analytics**", f"**{title}**")
+    next(p for p in parameters["content"]["parameters"] if p["name"] == "selectedTab")["value"] = tabs[0]
+    items, linked = [], False
+    own = [item for item in copy[2:] if item.get("conditionalVisibility", {}).get("value") in tabs]
+    names = set(re.findall(r"\{(\w+)(?::\w+)?\}", json.dumps(own)))
+    names |= {e["parameterName"] for item in own for e in item["content"].get("exportedParameters", [])}
+    for item in copy[2:]:
+        if item.get("conditionalVisibility", {}).get("value", tabs[0]) not in tabs:
+            continue
+        links = item["content"].get("links", [])
+        if item["name"] == "tabs":
+            item["content"]["links"] = [link for link in links if link["subTarget"] in tabs]
+        outside = [link for link in links if link["cellValue"] == "selectedTab" and link["subTarget"] not in tabs]
+        if item["name"] == "tabs" or not outside:
+            items.append(item)
+            continue
+        assert len(links) == 1, f"{item['name']}: one button in an item, please"
+        linked, link = True, links[0]
+        here = item.pop("conditionalVisibility")
+        button = json.loads(json.dumps(item))
+        button["content"]["links"] = [{"id": link["id"], "linkTarget": "WorkbookTemplate", "linkLabel": link["linkLabel"], "preText": "", "style": "primary", "workbookContext": {
+            "componentIdSource": "workbook", "resourceIdsSource": "workbook", "templateIdSource": "parameter", "templateId": "OtherWorkbook", "typeSource": "workbook", "gallerySource": "workbook", "locationSource": "default", "passSpecificParams": True,
+            "templateParameters": [{"name": "selectedTab", "source": "static", "value": link["subTarget"]}]
+                + [{"name": name, "source": "parameter", "value": name} for name in PASSED if name in names]}}]
+        button["conditionalVisibilities"] = [here, {"parameterName": "OtherWorkbookLink", "comparison": "isEqualTo", "value": "link-is-on"}]
+        other = next(name for name, others in PARTS.values() if link["subTarget"] in others)
+        goal = "the tab **Insights** and paste this into the field **Investigate**: `{Object}`" if link["subTarget"] == "insights" else f"the tab **{link['subTarget'].title()}**"
+        items += [button, {"type": 1, "content": {"json": f"🔎 For details, open the workbook **{other}**, {goal}"}, "name": item["name"] + "-text", "styleSettings": {"margin": "0", "padding": "0"},
+            "conditionalVisibilities": [here, {"parameterName": "OtherWorkbookLink", "comparison": "isNotEqualTo", "value": "link-is-on"}]}]
+    keep_used(parameters, items)
+    if linked:
+        parameters["content"]["parameters"] += [hidden("OtherWorkbook", "id-of-the-other-workbook"), hidden("OtherWorkbookLink", "link-is-off")]
+    return {**workbook, "items": [heading, parameters, *items]}
+
+for file, (title, tabs) in PARTS.items():
+    text = json.dumps(part_workbook(title, tabs), ensure_ascii=False, indent=0)
+    size = len(json.dumps(json.dumps(json.loads(text), ensure_ascii=False, separators=(",", ":")), ensure_ascii=False).encode())
+    assert size < MAX_BYTES, f"{file}: {size} bytes is too large for Azure. Move a tab to another workbook."
+    write(template / file, text + "\n")
+    print(f"{file}: {size // 1000} KB of {MAX_BYTES // 1000}")
 
 def tab_workbook(tab, label):
     """One tab as a workbook of its own: only its lists and the parameters they use, without buttons to other tabs."""
@@ -141,21 +208,10 @@ def tab_workbook(tab, label):
                 continue
             item["content"]["links"] = links
         items.append(item)
-    used = set(re.findall(r"\{(\w+)(?::\w+)?\}", json.dumps(items))) | {"selectedTab"}
     heading, parameters = json.loads(json.dumps(workbook["items"][:2]))
     heading["content"]["json"] = f"**Entra Analytics: {label}** {version}. A list can filter the list below it. A gray mark means that the data is missing. It does not mean that everything is fine."
-    parameters["content"]["parameters"] = [p for p in parameters["content"]["parameters"] if p["name"] in used]
-    for p in parameters["content"]["parameters"]:
-        if p["name"] == "selectedTab":
-            p["value"] = tab
-    def drop_unused(items):   # a selection that nothing in this tab uses
-        for item in items:
-            if "exportedParameters" in item["content"]:
-                item["content"]["exportedParameters"] = [e for e in item["content"]["exportedParameters"] if e["parameterName"] in used]
-                if not item["content"]["exportedParameters"]:
-                    del item["content"]["exportedParameters"]
-            drop_unused(item["content"].get("items", []))
-    drop_unused(items)
+    next(p for p in parameters["content"]["parameters"] if p["name"] == "selectedTab")["value"] = tab
+    keep_used(parameters, items)
     return {**workbook, "items": [heading, parameters, *items]}
 
 (template / "tabs").mkdir(exist_ok=True)
