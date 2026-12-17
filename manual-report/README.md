@@ -13,7 +13,7 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 
 The menu also has **Data**, the lists behind both: users, locations, apps, changes and settings. **Report** at the bottom has all records and information about the data. The report always opens on **Overview**, the page with the house.
 
-![The overview, regular checks, trends, baseline, search, an identity, a case, the timeline, the connections and a profile, with made-up data](../docs/images/report-tour.gif)
+![The overview, impact, regular checks, trends, baseline, search, an identity, a case, the timeline, the connections and a profile, with made-up data](../docs/images/report-tour.gif)
 
 **In this guide:** [Before you start](#before-you-start) · [Make a report](#make-a-report) · [Use the report](#use-the-report) · [All pages](#what-you-get) · [How the results are made](#how-the-results-are-made) · [Permissions](#permissions) · [Good to know](#good-to-know) · [If something does not work](#if-something-does-not-work)
 

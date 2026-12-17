@@ -102,7 +102,7 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 
 The report has two main parts: **Operations** shows what to check regularly, compares the period with earlier days and checks the settings against a baseline. **Investigation** finds a user, group, app or IP address, connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. **Data** has the lists behind both, and the report opens on an overview. Options, limits and all pages are in the [guide](manual-report/README.md).
 
-![The overview, regular checks, trends, baseline, search, an identity, a case, the timeline, the connections and a profile, with made-up data](docs/images/report-tour.gif)
+![The overview, impact, regular checks, trends, baseline, search, an identity, a case, the timeline, the connections and a profile, with made-up data](docs/images/report-tour.gif)
 
 ## What is monitored
 
