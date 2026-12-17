@@ -71,7 +71,7 @@ Select any name, app or IP address to open its details at the side: short answer
 ### From time to time
 
 1. Open **Overview**. The first sentence says how many people signed in, how many checks need work and how many cases wait. The [diagram](#the-diagram-on-the-overview) shows who signed in, who changed something and whose settings need work. Look at **All three** first.
-2. Open **Regular checks**. The three boxes at the top show how many checks need a look every day, week and month. Below them, every check that found something has a tile: the number, when it happened and the first names. Red means look first, sand means look. The bars show when it happened. Checks that found nothing are in one line under the tiles. Select a tile to see the whole list.
+2. Open **Regular checks**. Every check that found something has a small tile: the number, the first name, how many more names there are, and bars that show when it happened. Red means look first. Point at a tile to see more names and the question to ask. Select it to see the whole list. Checks that found nothing are in one line under the tiles.
 3. Once a week and once a month, make a report with more time, for example `-Hours 168`, and go through the other two parts.
 4. Open **Baseline**. Start with **Fix first**. Select a check to see what to do, which attacks it helps against and the related advice from Microsoft.
 
@@ -121,7 +121,7 @@ The lists behind Operations and Investigation. The dots in the menu have the col
 | Page | What it shows |
 | --- | --- |
 | **Overview** | The state in one sentence, the [diagram](#the-diagram-on-the-overview), the main numbers, when things happened, what to investigate and what to fix |
-| **Regular checks** | What to look at every day, week and month. Tiles show the number, the time and the first names. What found nothing takes one line. |
+| **Regular checks** | What to look at every day, week and month. Small tiles show the number, the first name and the time. What found nothing takes one line. |
 | **Trends** | 14 numbers compared with earlier days, what was seen for the first time and when people sign in |
 | **Baseline** | [28 checks of settings](#how-the-checks-work) by area, with the next step and a link to the related advice from Microsoft |
 
