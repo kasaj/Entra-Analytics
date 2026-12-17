@@ -62,7 +62,7 @@ The button above also connects the two workbooks. After a manual import, a text 
 
 ### Before you save
 
-![Fill in the two yellow fields, then save the workbook in Azure](docs/images/save-workbook.png)
+Steps 9 and 10 in the [animation above](#deploy-the-workbook-manually) show where the fields are.
 
 | Field | What to fill in | Why |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ The button above also connects the two workbooks. After a manual import, a text 
 | **Subscription, Resource group** | Where Azure keeps the workbook. You need the role Contributor or Workbook Contributor there. | Without it, you can import and view the workbook, but not save it. |
 | **Location** | The Azure region that stores the workbook. Choose the same region as your workspace, if your company has no other rule. | It decides where the workbook is stored. The logs stay in the region of the workspace. |
 
-The values are saved with the workbook. Do it in both workbooks. Until you fill in the two yellow fields, the rules that use them show **Not set up**.
+The values are saved with the workbook. Do it in both workbooks. Until you fill in **Emergency accounts** and **Expected countries**, the rules that use them show **Not set up**.
 
 For the Azure CLI and updates, see [Templates](templates/README.md). The [log collector](collector/README.md) is optional and has its own steps.
 
