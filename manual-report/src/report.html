@@ -13,7 +13,7 @@ h1 { font-size:15px; margin:0; overflow-wrap:anywhere } h2 { font-size:15px; mar
 p { margin:4px 0 10px; max-width:95ch } .soft { color:var(--soft) } small { font-size:12px } .grow { flex:1 }
 /* Frame: rail, top bar, page, side panel */
 #rail { position:fixed; inset:0 auto 0 0; width:var(--rail); background:var(--card); border-right:1px solid var(--line); padding:14px 10px; overflow-y:auto; display:flex; flex-direction:column; z-index:5 }
-#rail .org { padding:0 8px 12px } #rail .org small { display:block; color:var(--soft) } #rail h4 { margin:18px 8px 6px; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--soft) }
+#rail .org { padding:0 8px 12px } #rail .org small { display:block; color:var(--soft) } #rail h4 { margin:18px 8px 6px; font-size:12.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--soft) } #rail h4.ops { color:#d29a66 } #rail h4.inv { color:#a597d4 }
 #rail button { display:flex; width:100%; gap:8px; align-items:center; border:0; background:none; color:var(--ink); font:inherit; text-align:left; padding:5px 8px; border-radius:6px; cursor:pointer } #rail button:hover { background:var(--up) } #rail button[aria-current] { background:var(--tint); font-weight:600; box-shadow:inset 2px 0 0 var(--blue) }
 #rail .n { margin-left:auto; font-size:11.5px; color:var(--soft); font-variant-numeric:tabular-nums } #rail .n.hot { color:var(--bad); font-weight:600 }
 #top { position:sticky; top:0; z-index:4; margin-left:var(--rail); background:var(--page); border-bottom:1px solid var(--line); padding:8px 24px; display:flex; gap:14px; align-items:center } #top h1 { font-size:16px } #find { width:min(380px,40vw) }
@@ -630,7 +630,7 @@ const place = () => ({ page: current, look: { ...look }, profile, people, caseNo
 function show(page, push = true) {
   current = page; closePeek(); if (push) history.pushState(place(), '', '#' + page);
   const item = (k, [t, , n, hot]) => { const v = n && n(); return h('button', { 'aria-current': k === page ? 'page' : null, onclick: () => { if (k === 'profiles') profile = ''; if (k === 'timeline') Object.assign(line, { focus: '', only: '', from: FROM, until: UNTIL }); if (k === 'links') net.focus = ''; show(k); } }, t, v ? h('span', { class: 'n' + (hot ? ' hot' : '') }, number(v)) : null); };
-  $('rail').replaceChildren(h('div', { class: 'org' }, h('h1', {}, D.meta.name), h('small', {}, D.meta.tenant && !same(D.meta.tenant, D.meta.name) ? D.meta.tenant : 'Entra ID report')), ...Object.values(MODES).flatMap(([t, pages]) => [h('h4', {}, t), ...Object.entries(pages).map(([k, x]) => item(k, x))]), h('span', { class: 'grow' }), h('h4', {}, 'Report'), item('data', ['About the data', , () => missing.length]));
+  $('rail').replaceChildren(h('div', { class: 'org' }, h('h1', {}, D.meta.name), h('small', {}, D.meta.tenant && !same(D.meta.tenant, D.meta.name) ? D.meta.tenant : 'Entra ID report')), ...Object.entries(MODES).flatMap(([mode, [t, pages]]) => [h('h4', { class: mode }, t), ...Object.entries(pages).map(([k, x]) => item(k, x))]), h('span', { class: 'grow' }), h('h4', {}, 'Report'), item('data', ['About the data', , () => missing.length]));
   $('title').textContent = PAGES[page][0]; $('about').textContent = `${time(FROM).slice(0, 16)} – ${time(UNTIL).slice(0, 16)}`; $('clock').textContent = utc ? 'Times in UTC' : 'Local times';
   $('main').replaceChildren(...[PAGES[page][1]()].flat(6).filter(Boolean)); window.scrollTo(0, 0);
 }
