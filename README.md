@@ -1,4 +1,4 @@
-# Entra analytics
+# Entra Analytics
 
 ![Three overlapping circles. Sign-ins: who got in? Changes: what is different? Settings: what is allowed? Between them: who did it, was there MFA, and is it still open? In the middle is the case: what happened and what to do. Around them are users, locations and apps.](docs/images/overview.jpg)
 
@@ -39,7 +39,7 @@ Do the steps in this order. Without steps 1 and 2 the workbook opens, but it has
 | 4 | Deploy the workbook with the button below, or [manually](#deploy-the-workbook-manually) | Contributor on the resource group |
 | 5 | [Fill in emergency accounts and expected countries](#before-you-save) in both workbooks and save them | Contributor or Workbook Contributor |
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-Analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
 
 The button deploys both workbooks and connects them. See [what is behind the button](templates/README.md#what-is-behind-the-button).
 
@@ -100,9 +100,9 @@ The script runs on your computer. It needs no Azure subscription and no workspac
 
 **The report contains personal data:** names, IP addresses and places. It is saved only on your computer. Delete it when you no longer need it.
 
-The report has two parts: **Operations** lists settings to fix and what to check regularly, and compares the period with earlier days. **Investigation** connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. Options, limits and all pages are in the [guide](manual-report/README.md).
+The report has three parts: **Operations** lists settings to fix and what to check regularly, and compares the period with earlier days. **Investigation** connects findings into cases, shows events on a timeline, and has a profile of every user, app and IP address. **Data** has the lists behind both. Options, limits and all pages are in the [guide](manual-report/README.md).
 
-![From the overview to a case, its account, the timeline and the connections, with made-up data](docs/images/report-tour.gif)
+![The diagram on the overview, then a case, its account, the timeline, the connections and the settings to fix, with made-up data](docs/images/report-tour.gif)
 
 ## What is monitored
 

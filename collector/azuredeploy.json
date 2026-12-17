@@ -66,7 +66,7 @@
     },
     "runbookUri": {
       "type": "string",
-      "defaultValue": "https://raw.githubusercontent.com/kasaj/Entra-analytics/main/collector/Collect-Logs.ps1",
+      "defaultValue": "https://raw.githubusercontent.com/kasaj/Entra-Analytics/main/collector/Collect-Logs.ps1",
       "metadata": {
         "description": "Where to download the runbook from."
       }

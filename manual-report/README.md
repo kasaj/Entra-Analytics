@@ -11,7 +11,9 @@ The script signs you in, reads the last 24 hours from Microsoft Graph, saves the
 | **For** | Administrators and operations | Security team and technicians |
 | **Start on the page** | Overview, then Regular checks | Start here, then Cases |
 
-![From the overview to a case, its account, the timeline and the connections, with made-up data](../docs/images/report-tour.gif)
+The third part of the menu, **Data**, has the lists behind both: users, locations, apps, changes, settings and all records.
+
+![The diagram on the overview, then a case, its account, the timeline, the connections and the settings to fix, with made-up data](../docs/images/report-tour.gif)
 
 **In this guide:** [Before you start](#before-you-start) · [Make a report](#make-a-report) · [Use the report](#use-the-report) · [All pages](#what-you-get) · [How the results are made](#how-the-results-are-made) · [Permissions](#permissions) · [Good to know](#good-to-know) · [If something does not work](#if-something-does-not-work)
 
@@ -67,7 +69,7 @@ Select any name, app or IP address to open its details at the side: short answer
 
 ### From time to time
 
-1. Open **Overview**. The first sentence says how many people signed in, how many checks need work and how many cases wait.
+1. Open **Overview**. The first sentence says how many people signed in, how many checks need work and how many cases wait. The [diagram](#the-diagram-on-the-overview) shows who signed in, who changed something and whose settings need work. Look at **All three** first.
 2. Open **Regular checks** and go through **Every day**. Each line shows the answer from this report. Select **Open** to see the list behind it, then tick the line.
 3. Once a week and once a month, make a report with more time, for example `-Hours 168`, and go through the other two parts.
 4. Open **What to fix**. Start with **Fix first**. Select a check to see what to do and which attacks it helps against.
@@ -103,15 +105,10 @@ The report is dark on the screen and light on paper.
 
 | Page | What it shows |
 | --- | --- |
-| **Overview** | The state in one sentence, the main numbers, when things happened, what to investigate and what to fix |
+| **Overview** | The state in one sentence, the [diagram](#the-diagram-on-the-overview), the main numbers, when things happened, what to investigate and what to fix |
 | **What to fix** | [28 checks of settings](#how-the-checks-work) by area, with the next step |
 | **Regular checks** | What to look at every day, week and month, with the answer from this report. Ticks are saved only in your browser. |
 | **Trends** | 14 numbers compared with earlier days, what was seen for the first time and when people sign in |
-| **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
-| **Locations** | Countries, IP addresses, devices and protocols |
-| **Apps** | Permissions, secrets, apps that signed in without a user |
-| **Changes** | Admin roles, Conditional Access, settings, groups |
-| **Settings now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
 
 **Investigation**
 
@@ -123,9 +120,38 @@ The report is dark on the screen and light on paper.
 | **Connections** | Which address was used by whom, and what they opened or changed. Below it are [records that belong together](#how-records-are-connected). |
 | **Rules** | All [detection rules](../docs/rules.md): what was checked, what was found, what it means and what to do |
 | **Profiles** | Everything about one user, app or IP address |
-| **Records** | All events in one list with filters |
 
-**About the data** shows what was read, what is missing and which permissions the sign-in had.
+**Data**
+
+The lists behind both parts. The dots in the menu have the colors of the [diagram](#the-diagram-on-the-overview).
+
+| Page | What it shows |
+| --- | --- |
+| **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
+| **Locations** | Countries, IP addresses, devices and protocols |
+| **Apps** | Permissions, secrets, apps that signed in without a user |
+| **Changes** | Admin roles, Conditional Access, settings, groups |
+| **Settings now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
+| **Records** | All events in one list with filters |
+| **About the data** | What was read, what is missing and which permissions the sign-in had |
+
+### The diagram on the Overview
+
+Three circles show what the report knows about accounts and apps in this period. Every mark is one account, or one app that works on its own. Each is in exactly one part. A red ring means that a rule found something.
+
+| Part | What it means |
+| --- | --- |
+| **Sign-ins** | Signed in successfully. Background sign-ins are not counted. |
+| **Changes** | Changed something, according to the audit log |
+| **Settings** | Something about the account or app needs work: it is in one of the [checks](#how-the-checks-work), or a case shows that something is still open |
+| **Trace** (sign-ins and changes) | Signed in and changed something. Nothing about it needs work. |
+| **Protection** (sign-ins and settings) | Signed in although something needs work, for example a missing MFA method |
+| **Impact** (changes and settings) | Changed something and needs work, without a successful sign-in in this period |
+| **All three** | Look here first. It is not proof of an attack. |
+
+Select a part to see its names, or a mark to open its details. Profiles show the same three circles in small, so you see at once which parts apply. Names that are in none of the circles are not in the diagram.
+
+The colors mean the same on all pages: sign-ins are blue, changes green, failed attempts orange and settings pink.
 
 ### What a profile shows
 

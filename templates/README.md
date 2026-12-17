@@ -23,7 +23,7 @@ Options 1 and 2 deploy and connect both workbooks. With options 3 and 4 you impo
 
 ## Option 1: Deploy to Azure button
 
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2Fkasaj%2FEntra-Analytics%2Fmain%2Ftemplates%2Fentra-analytics%2Fazuredeploy.json)
 
 1. Select the button and sign in.
 2. Choose a resource group.
@@ -49,7 +49,7 @@ That is all: no permissions, no app, no script, and no change to your workspace 
 - **Preview in your own Azure:** this shows the changes and creates nothing. Replace the two example values:
 
   ```bash
-  az deployment group what-if -g my-resource-group --template-uri https://raw.githubusercontent.com/kasaj/Entra-analytics/main/templates/entra-analytics/azuredeploy.json -p workspaceResourceId=my-workspace-resource-id
+  az deployment group what-if -g my-resource-group --template-uri https://raw.githubusercontent.com/kasaj/Entra-Analytics/main/templates/entra-analytics/azuredeploy.json -p workspaceResourceId=my-workspace-resource-id
   ```
 
 > **Deploying again into the same resource group updates the same two workbooks.** It replaces your own changes, including **Emergency accounts** and **Expected countries**. Write them down first.
@@ -62,8 +62,8 @@ Replace the two example values, then run:
 RG=my-resource-group
 WORKSPACE=my-workspace
 
-git clone https://github.com/kasaj/Entra-analytics.git
-cd Entra-analytics
+git clone https://github.com/kasaj/Entra-Analytics.git
+cd Entra-Analytics
 az login
 
 WORKSPACE_ID=$(az resource show -g $RG -n $WORKSPACE \

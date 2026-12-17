@@ -26,7 +26,7 @@ param collectMessageTrace bool = false
 param firstDeployment bool = true
 
 @description('Where to download the runbook from.')
-param runbookUri string = 'https://raw.githubusercontent.com/kasaj/Entra-analytics/main/collector/Collect-Logs.ps1'
+param runbookUri string = 'https://raw.githubusercontent.com/kasaj/Entra-Analytics/main/collector/Collect-Logs.ps1'
 
 @description('Do not change. Used to start the schedules shortly after deployment.')
 param deploymentTime string = utcNow()
