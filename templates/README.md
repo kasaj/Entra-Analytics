@@ -6,6 +6,8 @@
 
 **You need:** a Log Analytics workspace with [Entra ID logs](../docs/required-logs.md), and Contributor on the resource group you deploy to. Viewers need read access to the workbook and the workspace. Queries run under the viewer's own account.
 
+> **Saving needs Azure.** A workbook is an Azure resource, also when you open it in Entra ID. You choose a subscription, resource group and region for it. Without Azure, use the [manual report](../manual-report).
+
 Choose one of four ways to deploy.
 
 ## Files
@@ -66,18 +68,20 @@ az deployment group create -g $RG -f templates/entra-analytics/main.bicep \
 1. Open your workspace > **Workbooks** > **New**.
 2. Open the **Advanced Editor** (`</>`).
 3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json), or of one file in [tabs](entra-analytics/tabs).
-4. Select **Apply**, then save.
+4. Select **Apply**, fill in **Emergency accounts** and **Expected countries**, then [save](../README.md#before-you-save).
 5. Repeat the steps with [workbook-investigate.json](entra-analytics/workbook-investigate.json).
 
 ## Option 4: Import into Microsoft Entra ID
 
 Choose this to see the workbook in Entra ID, next to the workbooks from Microsoft.
 
+![Import step by step, then a walk through the workbook. Private data is covered.](../docs/images/import-workbook.gif)
+
 1. Open **Microsoft Entra ID** > **Monitoring & health** > **Workbooks** > **New**.
 2. Open the **Advanced Editor** (`</>`).
 3. On the **Gallery Template** tab, replace everything with the content of [workbook.json](entra-analytics/workbook.json), or of one file in [tabs](entra-analytics/tabs).
 4. Select **Apply**. If the lists are empty or show an error, edit one of them and check that it reads from your Log Analytics workspace.
-5. Save it. Choose a name, a subscription and a resource group.
+5. Fill in **Emergency accounts** and **Expected countries**, then save it. Choose a title, subscription, resource group and location. See [Before you save](../README.md#before-you-save).
 6. Repeat the steps with [workbook-investigate.json](entra-analytics/workbook-investigate.json).
 
 After options 3 and 4, the two workbooks are not connected. Instead of a button, a text tells you what to open and which account to copy.

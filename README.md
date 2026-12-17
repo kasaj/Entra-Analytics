@@ -5,7 +5,7 @@ Ready-to-use tools for checking sign-ins, changes and threats in Microsoft Entra
 | | [Workbook](templates) | [Manual report](manual-report) |
 | --- | --- | --- |
 | **Best for** | Continuous monitoring | A one-time check, or an organization without Log Analytics |
-| **You need** | Entra ID logs in a Log Analytics workspace | PowerShell 7 and the role Security Reader |
+| **You need** | An Azure subscription, and Entra ID logs in a Log Analytics workspace | PowerShell 7 and the role Security Reader. No Azure. |
 | **Result** | An interactive workbook in Azure | An HTML file and CSV tables on your computer |
 | **Time covered** | As long as the workspace keeps the logs | The last 24 hours, or up to 30 days |
 | **Current state** (admins, users without MFA, policies) | Partly, with the log collector | Yes |
@@ -25,7 +25,7 @@ Ready-to-use tools for checking sign-ins, changes and threats in Microsoft Entra
 
 ## Quick start
 
-These steps need Log Analytics. Without it, go to [Manual report](#manual-report).
+> **The workbook depends on Azure.** The logs are in a Log Analytics workspace, and the workbook itself is saved in an Azure subscription, resource group and region. Storing the logs can cost money. **No Azure, or only a quick check?** Use the [manual report](#manual-report).
 
 1. **Check your data.** You need Entra ID logs in a Log Analytics workspace. See [Required logs](docs/required-logs.md).
 2. **Try a query.** Open your workspace > **Logs**, paste [USR-41](queries/users/USR-41-new-users-and-groups.kql) and select **Run**. It lists new users and groups, newest first.
@@ -37,14 +37,18 @@ These steps need Log Analytics. Without it, go to [Manual report](#manual-report
 
 Use this if you cannot use the button. You only need the Azure portal.
 
+![Import into Entra ID step by step, then a walk through the workbook. Private data is covered.](docs/images/import-workbook.gif)
+
 1. Open [workbook.json](templates/entra-analytics/workbook.json) and copy all of its content. The **Copy raw file** button on GitHub does this.
 2. In the Azure portal, choose where the workbook should appear:
    - **In Entra ID:** Microsoft Entra ID > **Monitoring & health** > **Workbooks** > **New**
    - **In the workspace:** your Log Analytics workspace > **Workbooks** > **New**
 3. Open the **Advanced Editor** (`</>`).
 4. On the **Gallery Template** tab, replace everything with the content you copied.
-5. Select **Apply**, then save the workbook. Choose a name and a resource group.
-6. Repeat the steps with [workbook-investigate.json](templates/entra-analytics/workbook-investigate.json). It has the tabs Threats and Insights.
+5. Select **Apply**.
+6. Fill in **Emergency accounts** and **Expected countries**, see [below](#before-you-save).
+7. Select the save icon. Choose a title, subscription, resource group and location, then **Save As**.
+8. Repeat the steps with [workbook-investigate.json](templates/entra-analytics/workbook-investigate.json). It has the tabs Threats and Insights.
 
 The button above also connects the two workbooks. After a manual import, a text tells you what to open and which account to copy.
 
@@ -52,14 +56,18 @@ The button and the Azure CLI save the workbooks in the workspace, so Entra ID do
 
 **Only one tab?** In step 1, copy one file from [tabs](templates/entra-analytics/tabs) instead: overview, users, locations, apps, changes, threats or insights.
 
-### Set up two rules
+### Before you save
 
-Fill in two fields at the top of both workbooks and save them:
+![Fill in the two yellow fields, then save the workbook in Azure](docs/images/save-workbook.png)
 
-- **Emergency accounts:** accounts that nobody should use on a normal day
-- **Expected countries:** for example `CZ, SK, DE`
+| Field | What to fill in | Why |
+| --- | --- | --- |
+| **Emergency accounts** | Break-glass accounts that nobody should use on a normal day. Full sign-in names, separated by commas. | Every use of them is reported. |
+| **Expected countries** | Two-letter codes, for example `CZ, SK, DE` | Sign-ins from all other countries are reported. |
+| **Subscription, Resource group** | Where Azure keeps the workbook. You need the role Contributor or Workbook Contributor there. | Without it, you can import and view the workbook, but not save it. |
+| **Location** | The Azure region that stores the workbook. Choose the same region as your workspace, if your company has no other rule. | It decides where the workbook is stored. The logs stay in the region of the workspace. |
 
-Until you do, the two rules that use them show **Not set up**.
+The values are saved with the workbook. Do it in both workbooks. Until you fill in the two yellow fields, the rules that use them show **Not set up**.
 
 For the Azure CLI and updates, see [Templates](templates/README.md). The [log collector](collector/README.md) is optional and has its own steps.
 
@@ -67,19 +75,21 @@ For the Azure CLI and updates, see [Templates](templates/README.md). The [log co
 
 Reads the logs once through Microsoft Graph and builds a local HTML report. Nothing is installed or changed in the organization, except that an administrator approves read-only permissions once.
 
+The report has two sides: **Operations** shows what to fix and what is different from a normal day. **Investigation** shows what happened, with a profile of every user, app and IP address.
+
 ```powershell
 cd manual-report
-./New-EntraReport.ps1 -Demo     # made-up data, no sign-in
-./New-EntraReport.ps1           # asks for a name, then you sign in
+./New-EntraReport.ps1 -Demo               # made-up data, no sign-in
+./New-EntraReport.ps1 -HistoryDays 14     # asks for a name, then you sign in
 ```
 
-![Overview of the manual report with made-up data](docs/images/manual-report.png)
+![Operations side of the manual report with made-up data](docs/images/report-operations.png)
 
-Roles, permissions, options and limits are in the [guide](manual-report/README.md).
+If the sign-in shows more permissions than documented, see [why](manual-report/README.md#why-do-i-see-more-permissions-even-read-and-write). Roles, options and limits are in the [guide](manual-report/README.md).
 
 ## What is monitored
 
-This section describes the workbook. The manual report has its own [list of tabs](manual-report/README.md#what-you-get).
+This section describes the workbook. The manual report has its own [list of pages](manual-report/README.md#what-you-get).
 
 There are two connected workbooks. Lists filter each other, and buttons open the selected account, place or rule on another tab or in the other workbook.
 
@@ -236,14 +246,21 @@ The other lists show what happened in the selected time range, not the full curr
 
 ## What is in this repository
 
-| Folder | Content |
-| --- | --- |
-| [collector](collector) | Optional app in Azure Automation that adds files, Teams, email and user posture |
-| [docs](docs) | Rules, coverage, required logs and the monitoring checklist |
-| [manual-report](manual-report) | PowerShell script for a local HTML report |
-| [queries](queries) | KQL queries, one file per use case. The workbook is built from them. |
-| [scripts](scripts) | `build.py` builds the workbook, its templates and the generated texts |
-| [templates](templates) | The workbook, ready to import or deploy |
+Every folder has one purpose. You need only `templates` **or** `manual-report` to start.
+
+| Folder | What is inside | When you need it |
+| --- | --- | --- |
+| [templates](templates) | The two workbooks, ready to import or deploy | You have Log Analytics and want continuous monitoring |
+| [templates/entra-analytics/tabs](templates/entra-analytics/tabs) | Every tab as its own workbook | You want only one tab |
+| [manual-report](manual-report) | PowerShell script that builds a local HTML report | You have no Azure, or need a one-time check |
+| [manual-report/src](manual-report/src) | The parts of the script, the page and made-up data | You want to read or change the script |
+| [queries](queries) | KQL queries, one file per use case, in folders by area. The workbook is built from them. | You want to run or change a single query |
+| [docs](docs) | Rules, coverage, required logs and the monitoring checklist | You want to know what is checked and what to do |
+| [docs/images](docs/images) | Pictures for the documentation. Made-up or covered data only. | – |
+| [collector](collector) | Optional app in Azure Automation that adds files, Teams, email and user posture | The Entra ID logs are not enough |
+| [scripts](scripts) | `build.py` builds the workbooks, templates and generated texts from the queries | You changed a query or a rule |
+
+`README.md` in a folder explains its files. `LICENSE` is MIT. `.gitignore` keeps reports and local files out of the repository.
 
 ## Test status
 
@@ -253,7 +270,7 @@ The other lists show what happened in the selected time range, not the full curr
 | Workbook | Every number matches its records | Every query runs, with Entra ID logs only. The buttons between the two workbooks work in the portal. |
 | Queries for Entra ID logs | Passed | Run without errors. Not all events have occurred yet. |
 | Queries marked **[C]** | Passed | Not yet |
-| Manual report | 40 of 42 rules are included. Each one finds its case, with no false finding in the similar harmless cases. | One run in the small test tenant. The findings match the queries for the same 24 hours. |
+| Manual report | 40 of 42 rules are included. Each one finds its case, with no false finding in the similar harmless cases. | Runs in two small tenants. The findings match the queries for the same 24 hours. Trends and profiles were recalculated from the raw records with the same result. Sign-in with your own app (`-ClientId`) follows the documentation from Microsoft, but was not tried yet. |
 | Log collector | Passed | Local dry run of AppCredentials, Users and MfaMethods only |
 
 ## Contributing

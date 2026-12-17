@@ -2,8 +2,20 @@
 
 $script:Scopes = 'AuditLog.Read.All', 'Directory.Read.All', 'Policy.Read.All', 'RoleManagement.Read.Directory', 'IdentityRiskEvent.Read.All', 'IdentityRiskyUser.Read.All'
 
+function Compare-Permissions([string[]]$Granted, [string[]]$Needed = $script:Scopes) {
+    # The sign-in contains everything that was ever approved for the app, not only what this script asks for
+    $always = 'openid', 'profile', 'email', 'offline_access', 'User.Read'
+    $extra = @($Granted | Where-Object { $_ -and $_ -notin $Needed -and $_ -notin $always } | Sort-Object -Unique)
+    [ordered]@{
+        needed  = @($Needed)
+        missing = @($Needed | Where-Object { $_ -notin $Granted })
+        extra   = $extra
+        write   = @($extra | Where-Object { $_ -notmatch '\.(Read|ReadBasic)(\.|$)' })   # can change or send something
+    }
+}
+
 function Connect-EntraReport {
-    param([string]$TenantId, [switch]$UseDeviceCode, [switch]$UseCurrentConnection)
+    param([string]$TenantId, [string]$ClientId, [switch]$UseDeviceCode, [switch]$UseCurrentConnection)
     if (-not (Get-Module -ListAvailable Microsoft.Graph.Authentication)) {
         throw 'The module Microsoft.Graph.Authentication is missing. Install it with: Install-Module Microsoft.Graph.Authentication -Scope CurrentUser'
     }
@@ -12,6 +24,7 @@ function Connect-EntraReport {
         Write-Host 'Sign in with an account that has the role Security Reader.'
         $options = @{ Scopes = $script:Scopes; ContextScope = 'Process'; NoWelcome = $true }   # Process: the sign-in is not saved on this computer
         if ($TenantId) { $options.TenantId = $TenantId }
+        if ($ClientId) { $options.ClientId = $ClientId }
         if ($UseDeviceCode) { $options.UseDeviceCode = $true }
         Connect-MgGraph @options
     }
@@ -20,7 +33,15 @@ function Connect-EntraReport {
     $tenant = $null
     try { $tenant = (Invoke-MgGraphRequest -Uri 'v1.0/organization?$select=id,displayName' -OutputType PSObject).value[0] } catch { Write-Verbose $_ }
     Write-Host "Organization: $($tenant.displayName)  Account: $($context.Account)" -ForegroundColor Cyan
-    [ordered]@{ tenantName = "$($tenant.displayName)"; tenantId = "$($tenant.id ?? $context.TenantId)"; account = "$($context.Account)" }
+    $permissions = Compare-Permissions $context.Scopes
+    $permissions.app = "$($context.AppName)"; $permissions.clientId = "$($context.ClientId)"
+    if ($permissions.missing) { Write-Host "Permissions not approved: $($permissions.missing -join ', '). Some parts of the report will be missing." -ForegroundColor Yellow }
+    if ($permissions.extra) {
+        Write-Host "This sign-in has $($permissions.extra.Count) permissions that the report does not need, $($permissions.write.Count) of them can change something." -ForegroundColor Yellow
+        Write-Host 'This script did not ask for them. Somebody approved them earlier for the same app. The script only reads.'
+        Write-Host 'To avoid them, use your own app with -ClientId. See "Permissions" in README.md.'
+    }
+    [ordered]@{ tenantName = "$($tenant.displayName)"; tenantId = "$($tenant.id ?? $context.TenantId)"; account = "$($context.Account)"; permissions = $permissions }
 }
 
 function Get-GraphError($ErrorRecord) {

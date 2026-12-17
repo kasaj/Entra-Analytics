@@ -29,6 +29,8 @@ param(
     [Parameter(Position = 0)][string]$Name,
     # Tenant to sign in to. Use it when your account can open more than one.
     [Parameter(ParameterSetName = 'Online')][string]$TenantId,
+    # Application ID of your own app registration with only the read permissions. See "Permissions" in README.md.
+    [Parameter(ParameterSetName = 'Online')][ValidatePattern('^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')][string]$ClientId,
     # How many hours the report covers
     [Parameter(ParameterSetName = 'Online')][ValidateRange(1, 720)][int]$Hours = 24,
     # Earlier days to compare with. Rules about something new need at least 7.
@@ -57,7 +59,7 @@ param(
 Set-StrictMode -Off
 $ErrorActionPreference = 'Stop'
 [cultureinfo]::CurrentCulture = [cultureinfo]::InvariantCulture   # the same dates and numbers on every computer
-foreach ($file in 'Collect', 'Model', 'Rules', 'Incidents', 'Views', 'Html') { . (Join-Path $PSScriptRoot "src/$file.ps1") }
+foreach ($file in 'Collect', 'Model', 'Rules', 'Incidents', 'Operations', 'Investigation', 'Views', 'Html') { . (Join-Path $PSScriptRoot "src/$file.ps1") }
 
 if ($PSCmdlet.ParameterSetName -eq 'Folder') {
     $folder = (Resolve-Path $FromFolder).Path
@@ -77,7 +79,7 @@ else {
         New-DemoData -Folder $folder
     }
     else {
-        $run = Connect-EntraReport -TenantId $TenantId -UseDeviceCode:$UseDeviceCode -UseCurrentConnection:$UseCurrentConnection
+        $run = Connect-EntraReport -TenantId $TenantId -ClientId $ClientId -UseDeviceCode:$UseDeviceCode -UseCurrentConnection:$UseCurrentConnection
         try { Export-EntraData -Folder $folder -Run $run -Name $Name -Hours $Hours -HistoryDays $HistoryDays -MaxRecords $MaxRecords -SkipBackground:$SkipBackground }
         finally { if (-not $UseCurrentConnection) { $null = Disconnect-MgGraph -ErrorAction SilentlyContinue } }
     }
@@ -93,4 +95,5 @@ Write-Host ''
 Write-Host "Report: $html" -ForegroundColor Green
 Write-Host "Tables: $(Join-Path $folder 'tables')"
 Write-Host 'The folder contains names, IP addresses and places of people. Delete it when you no longer need it.' -ForegroundColor Yellow
+if ($model.Run.historyDays -lt 8) { Write-Host 'Trends and "new" need earlier days. Add -HistoryDays 14 next time.' }
 if (-not $NoOpen) { Invoke-Item $html }

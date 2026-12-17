@@ -4,7 +4,15 @@ A local HTML report about sign-ins and changes in Microsoft Entra ID. Use it whe
 
 You name the report and sign in. The script reads the last 24 hours from Microsoft Graph, saves the data on your computer and builds the report from it. It only reads and changes nothing in the organization.
 
-![Overview with made-up data](../docs/images/manual-report.png)
+The report has two sides. Both use the same data, and every name, app and IP address is a link between them.
+
+| | **Operations** | **Investigation** |
+| --- | --- | --- |
+| **Question** | Is it healthy, and what should we fix? | What happened, who was it and from where? |
+| **For** | Administrators and operations | Security team and technicians |
+| **Starts with** | A list of checks to fix, and what is different from a normal day | Connected cases, the most serious first |
+
+![Operations with made-up data](../docs/images/report-operations.png)
 
 ## Before you start
 
@@ -13,12 +21,13 @@ You name the report and sign in. The script reads the last 24 hours from Microso
 | PowerShell 7.2 or later | Windows, macOS or Linux. Windows PowerShell 5.1 does not work. |
 | One module | `Install-Module Microsoft.Graph.Authentication -Scope CurrentUser` |
 | Role **Security Reader** | Reads everything except the list of allowed sign-in methods. Add **Global Reader** if you want that too. Global Reader alone can miss the audit log. |
-| Approval, once | The first time, an administrator must approve the permissions below for the app **Microsoft Graph Command Line Tools**. |
+| Approval, once | The first time, an administrator must approve six read-only permissions. See [Permissions](#permissions). |
 | Entra ID P1 | Needed for sign-in logs and detected risks. Changes and most settings work without it. |
 | Entra ID P2 | Needed only for the list of users at risk, the risk level and eligible admins in PIM |
 
-<details>
-<summary>Permissions, all read-only</summary>
+## Permissions
+
+The script asks for these six permissions. All of them only read.
 
 | Permission | What for |
 | --- | --- |
@@ -29,9 +38,35 @@ You name the report and sign in. The script reads the last 24 hours from Microso
 | `IdentityRiskEvent.Read.All` | Risks that Microsoft detected |
 | `IdentityRiskyUser.Read.All` | Users at risk |
 
-The approval stays in the organization after the report. To remove it, open **Enterprise applications** > **Microsoft Graph Command Line Tools** > **Permissions**. Check first that nobody else uses the app.
+### Why do I see more permissions, even read and write?
 
-</details>
+Without other settings, you sign in through **Microsoft Graph Command Line Tools**. This app from Microsoft is shared by all scripts that use Microsoft Graph PowerShell. Entra ID gives a sign-in everything that was **ever approved** for the app, not only what this script asks for. If somebody approved `Policy.ReadWrite.AuthenticationMethod` for another script, your sign-in has it too.
+
+- The script never uses the extra permissions. Every request only reads.
+- After you sign in, it tells you how many there are. The report lists them in **About the data**.
+- An extra permission does not give you more than your role allows. With Security Reader you still cannot change MFA methods.
+
+To get exactly the six permissions, use your own app. Microsoft [recommends the same](https://learn.microsoft.com/powershell/microsoftgraph/authentication-commands#use-delegated-access-with-a-custom-application-for-microsoft-graph-powershell).
+
+### Use your own app with only these permissions
+
+You do this once per organization. You need the role **Privileged Role Administrator** or **Global Administrator** for step 4.
+
+1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open **App registrations** > **New registration**. Name it, for example, `Entra report (read only)` and choose only this organization. Under **Redirect URI**, choose **Public client/native** and enter `http://localhost`. Select **Register**.
+2. Windows only: open **Authentication** and add the redirect URI `ms-appx-web://Microsoft.AAD.BrokerPlugin/<application ID>` for mobile and desktop applications.
+3. Open **API permissions** > **Add a permission** > **Microsoft Graph** > **Delegated permissions** and add the six permissions above.
+4. Select **Grant admin consent**.
+5. Copy **Application (client) ID** from **Overview** and run:
+
+   ```powershell
+   ./New-EntraReport.ps1 -TenantId contoso.onmicrosoft.com -ClientId <application ID>
+   ```
+
+The app has no secret, so there is nothing to store or leak. To limit who can use it, open it in **Enterprise applications** > **Properties**, set **Assignment required** to **Yes** and assign the people. For `-UseDeviceCode`, also turn on **Allow public client flows** in **Authentication**.
+
+### Clean up the shared app
+
+Approvals stay in the organization after the report. To review them, open **Enterprise applications** > **Microsoft Graph Command Line Tools** > **Permissions**. Before you remove one, check that no other script needs it.
 
 ## Make a report
 
@@ -42,11 +77,13 @@ The approval stays in the organization after the report. To remove it, open **En
    ./New-EntraReport.ps1 -Demo
    ```
 
-3. Make the real report:
+3. Make the real report. The 14 earlier days are for trends:
 
    ```powershell
-   ./New-EntraReport.ps1
+   ./New-EntraReport.ps1 -HistoryDays 14
    ```
+
+   Leave out `-HistoryDays` if you need only the last 24 hours quickly.
 
 4. Type a name, for example the name of the customer.
 5. Sign in in the browser. The report opens when it is ready.
@@ -56,7 +93,8 @@ The approval stays in the organization after the report. To remove it, open **En
 | Option | What it does |
 | --- | --- |
 | `-TenantId contoso.onmicrosoft.com` | Signs in to this organization. Use it when your account can open more than one. |
-| `-HistoryDays 14` | Also reads 14 earlier days. The rules about new countries and new addresses need it. |
+| `-ClientId 00000000-0000-…` | Signs in with [your own app](#use-your-own-app-with-only-these-permissions) instead of the shared one from Microsoft |
+| `-HistoryDays 14` | Also reads 14 earlier days. Trends, the mark **New** and the rules about new countries and new addresses need it. |
 | `-EmergencyAccounts admin1@contoso.com` | Reports every use of these accounts. Use full sign-in names, separated by commas. |
 | `-ExpectedCountries CZ,SK` | Reports sign-ins from all other countries |
 | `-Hours 72` | Covers more time. Microsoft keeps logs for 30 days with P1 or P2, and 7 days without. |
@@ -70,25 +108,68 @@ The approval stays in the organization after the report. To remove it, open **En
 ```text
 reports/<name>/<date>/
   report.html   the report, works without internet
-  tables/       one CSV file per use case, for Excel
+  tables/       one CSV file per list, for Excel
   data/         the records from Microsoft Graph
 ```
 
-| Tab | What it shows |
+The search field at the top finds a user, an app or an IP address from any page.
+
+**Operations**
+
+| Page | What it shows |
 | --- | --- |
-| **Overview** | Main numbers, what needs attention and what to do, what was checked, when things happened, how well sign-ins are protected |
-| **Threats** | [Detection rules](../docs/rules.md): what was found, what it means and what to do |
+| **Summary** | The state in one sentence, [what to fix](#how-the-checks-work), the main trends and how well sign-ins are protected |
+| **Trends** | 14 numbers compared with earlier days, what was seen for the first time, when people sign in, and when things happened |
 | **Users** | Passwords, MFA methods, failed sign-ins, sign-ins without MFA, new and deleted accounts |
 | **Locations** | Countries, IP addresses, devices and protocols |
 | **Apps** | Permissions, secrets, apps that signed in without a user |
 | **Changes** | Admin roles, Conditional Access, settings, groups |
-| **Right now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
-| **Investigate** | All events in one list. Select an account anywhere to open it here. |
-| **Logs** | What was read and what is missing |
+| **Settings now** | Admins, users without MFA, unused accounts, expiring secrets, app permissions, policies and settings |
+
+**Investigation**
+
+| Page | What it shows |
+| --- | --- |
+| **Cases** | [Connected findings](#how-findings-are-connected), what is still open and what to do |
+| **Rules** | All [detection rules](../docs/rules.md): what was checked, what was found, what it means and what to do |
+| **Profiles** | Everything about one user, app or IP address |
+| **Records** | All events in one list with filters |
+
+**About the data**, at the top right, shows what was read, what is missing and which permissions the sign-in had.
+
+### What a profile shows
+
+![Profile of a user with made-up data](../docs/images/report-profile.png)
+
+| Profile | Content |
+| --- | --- |
+| User | Account state, password change, MFA methods, admin roles, risk, last sign-in and last failure, usual days and hours, what happened step by step, apps, IP addresses and who else uses them, devices, changes made by the user and by others |
+| App | How it works, secrets, owners, permissions, who signs in to it, services and addresses it uses on its own, changes |
+| IP address | Place, network, all accounts and apps behind it, devices, findings and changes |
+
+**New** means that it was not seen in the earlier days. **Not in the logs that were read** does not mean never.
+
+### How the checks work
+
+The Summary compares 16 settings with common advice from Microsoft, for example: admins without MFA, old protocols not blocked, app secrets that expire soon, unused accounts. Each check ends as:
+
+| Result | Meaning |
+| --- | --- |
+| Fix first, Fix soon, Improve | Something to do, the most important first |
+| Fine | The setting was read and it is in order |
+| Unknown | The setting could not be read completely. It never counts as fine. |
+
+A check reads settings, not intentions. Some exceptions are right, for example an emergency account that a policy leaves out.
+
+### How trends are compared
+
+Each bar is the same time on one day. For the last 24 hours it is 24 hours, for `-Hours 6` the same six hours every day. A longer period is split into whole days. **Highest** or **Lowest** appears only if there are at least 7 earlier days. Weekends are part of the comparison, so a low number on a Sunday is normal. A dotted line means that the log does not go back so far, not zero.
+
+![Cases with made-up data](../docs/images/report-cases.png)
 
 ### How findings are connected
 
-The Overview shows findings that belong together as one case: where it started, who it went through, what it touched and what is still open. Two findings are connected when they are at most 48 hours apart and one of these is true:
+The page Cases shows findings that belong together as one case: where it started, who it went through, what it touched and what is still open. Two findings are connected when they are at most 48 hours apart and one of these is true:
 
 - They are about the same account or app.
 - An account with a finding made the change that the other finding is about.
@@ -131,10 +212,14 @@ IDs such as `USR-23` match the files in [queries](../queries).
 | [Model.ps1](src/Model.ps1) | Turns the records into simple rows |
 | [Rules.ps1](src/Rules.ps1) | The detection rules, the same as in [queries/threats](../queries/threats) |
 | [Incidents.ps1](src/Incidents.ps1) | Connects findings into cases and compares them with the settings right now |
-| [Views.ps1](src/Views.ps1) | The overview and the use cases |
+| [Operations.ps1](src/Operations.ps1) | The checks and the trends |
+| [Investigation.ps1](src/Investigation.ps1) | Who used which app, from where and on which device. The profiles are built from it. |
+| [Views.ps1](src/Views.ps1) | The lists of every page, and puts everything together |
 | [Html.ps1](src/Html.ps1), [report.html](src/report.html) | Write the report and the CSV files |
 | [Demo.ps1](src/Demo.ps1) | Made-up data |
 | [texts.json](src/texts.json) | Texts of the rules. Generated by [build.py](../scripts/build.py), do not edit. |
+
+Folders: `src` has the parts of the script. `reports` is created by the script and stays only on your computer.
 
 The report loads nothing from the internet and sends nothing. The sign-in is not saved on the computer.
 
@@ -142,7 +227,10 @@ The report loads nothing from the internet and sends nothing. The sign-in is not
 
 | Problem | What to do |
 | --- | --- |
-| **Need admin approval** | An administrator must approve the permissions. See [Before you start](#before-you-start). |
+| **Need admin approval** | An administrator must approve the permissions. See [Permissions](#permissions). |
+| The script says that the sign-in has **permissions that the report does not need** | Nothing is broken. See [why](#why-do-i-see-more-permissions-even-read-and-write). |
+| Sign-in with `-ClientId` fails on Windows | Check the second redirect URI in step 2 of [your own app](#use-your-own-app-with-only-these-permissions) |
+| Trends say **No earlier days to compare with** | Run again with `-HistoryDays 14` |
 | Some logs say **No access** | Check that the account has the role, then sign in again. A role activated in PIM can need a few minutes. |
 | The script **cannot be loaded** or is **not digitally signed** | Read the script, then run `Unblock-File` on the files in this folder |
 | The wrong organization opens | Add `-TenantId` |

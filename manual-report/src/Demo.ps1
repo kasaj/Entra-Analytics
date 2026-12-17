@@ -17,9 +17,17 @@ function New-DemoData([string]$Folder) {
         & $put 'audits' @{ id = & $id; activityDateTime = & $at $ago; activityDisplayName = $op; category = 'Demo'; loggedByService = 'Core Directory'; result = 'success'; resultReason = $reason; initiatedBy = @{ user = @{ userPrincipalName = "$by@contoso.example"; ipAddress = $by -eq 'eva' ? '203.0.113.50' : '192.0.2.10' } }
             targetResources = @(@{ id = $targetId ? $targetId : $target; displayName = $target; type = $type; userPrincipalName = $upn; modifiedProperties = @($props.Keys | ForEach-Object { @{ displayName = $_; oldValue = $props[$_][0]; newValue = $props[$_][1] } }) }); additionalDetails = @() } }
     $people = 'anna', 'ben', 'carla', 'david', 'eva', 'frank', 'greta', 'hugo', 'ines', 'jan', 'karin', 'leo'; $apps = 'Microsoft Teams', 'Outlook', 'SharePoint Online', 'Azure Portal'
+    # Hours ago of a moment on day $d, mostly between 6 and 16 UTC
+    $work = { param($d) foreach ($try in 1..12) { $ago = 24 * $d + $random.NextDouble() * 23.5 + 0.2; if ($until.AddHours(-$ago).Hour -in 6..16 -or -not $random.Next(12)) { break } }; $ago }
+    foreach ($d in 1..14) { if ($until.AddDays(-$d).DayOfWeek -in 'Saturday', 'Sunday') { continue }
+        foreach ($n in 1..$random.Next(2, 6)) { & $audit 'Add member to group' 'anna' $people[$random.Next(12)] (& $work $d) @{ 'Group.DisplayName' = $null, '"Project"' } }
+        if ($d % 4 -eq 1) { & $audit 'Change password (self-service)' $people[$d % 12] $people[$d % 12] (& $work $d) } }
     foreach ($p in $people) {
-        foreach ($d in 1..14) { & $signIn $p (24 * $d + 12) @{ ip = "192.0.2.$($random.Next(10, 20))" } }
-        foreach ($n in 1..$random.Next(4, 12)) { & $signIn $p ($random.NextDouble() * 23.5 + 0.2) @{ ip = "192.0.2.$($random.Next(10, 20))"; app = $apps[$random.Next(4)]; mfa = $p -ne 'leo'; method = $n -eq 1 ? (@{ anna = 'Windows Hello for Business'; ben = 'Passkey (Microsoft Authenticator)'; carla = 'Text message' }[$p] ?? 'Mobile app notification') : $null; managed = $p -notin 'ines', 'jan' }
+        # Earlier days: office hours, quiet weekends, now and then a wrong password
+        foreach ($d in 1..14) { $weekend = $until.AddDays(-$d).DayOfWeek -in 'Saturday', 'Sunday'; if ($weekend -and $random.Next(4)) { continue }
+            foreach ($n in 1..($weekend ? 1 : $random.Next(3, 10))) { & $signIn $p (& $work $d) @{ ip = "192.0.2.$($random.Next(10, 20))"; app = $apps[$random.Next(4)]; mfa = $p -ne 'leo'; managed = $p -notin 'ines', 'jan' } }
+            if (-not $random.Next(9)) { & $signIn $p (& $work $d) @{ ip = '192.0.2.10'; code = 50126; mfa = $false } } }
+        foreach ($n in 1..$random.Next(4, 12)) { & $signIn $p (& $work 0) @{ ip = "192.0.2.$($random.Next(10, 20))"; app = $apps[$random.Next(4)]; mfa = $p -ne 'leo'; method = $n -eq 1 ? (@{ anna = 'Windows Hello for Business'; ben = 'Passkey (Microsoft Authenticator)'; carla = 'Text message' }[$p] ?? 'Mobile app notification') : $null; managed = $p -notin 'ines', 'jan' }
             & $signIn $p ($random.NextDouble() * 23.5 + 0.2) @{ ip = '192.0.2.10' } 'background' }
     }
     # The story: many accounts tried from one address, one works, then changes
@@ -50,7 +58,7 @@ function New-DemoData([string]$Folder) {
     & $put 'policies' @{ displayName = 'Block old protocols'; state = 'enabledForReportingButNotEnforced'; createdDateTime = & $at 2000; conditions = @{ users = @{ includeUsers = @('All') }; applications = @{ includeApplications = @('All') } }; grantControls = @{ builtInControls = @('block') } }
     & $put 'locations' @{ displayName = 'Office'; isTrusted = $true; ipRanges = @(@{ cidrAddress = '192.0.2.0/24' }); createdDateTime = & $at 3000 }
     & $put 'defaults' @{ isEnabled = $false }
-    & $put 'authorization' @{ allowInvitesFrom = 'everyone'; defaultUserRolePermissions = @{ allowedToCreateApps = $true; allowedToCreateTenants = $true; permissionGrantPoliciesAssigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-legacy') } }
+    & $put 'authorization' @{ allowInvitesFrom = 'adminsAndGuestInviters'; defaultUserRolePermissions = @{ allowedToCreateApps = $false; allowedToCreateTenants = $true; permissionGrantPoliciesAssigned = @('ManagePermissionGrantsForSelf.microsoft-user-default-legacy') } }
     & $put 'methods' @{ authenticationMethodConfigurations = @(@{ id = 'Fido2'; state = 'enabled' }, @{ id = 'MicrosoftAuthenticator'; state = 'enabled' }, @{ id = 'Sms'; state = 'enabled' }) }
     & $put 'domains' @{ id = 'contoso.example'; authenticationType = 'Managed'; isVerified = $true }
     & $put 'applications' @{ id = 'a1'; appId = 'a1'; displayName = 'Backup Helper'; passwordCredentials = @(@{ displayName = 'demo'; startDateTime = & $at 4.7; endDateTime = & $at -17000 }); keyCredentials = @(); owners = @(@{ id = 'anna' }) }

@@ -188,6 +188,7 @@ function Import-EntraData {
     $oldest = { param($rows, $key) if ($rows.Count) { $rows[0].T } }
     # Was enough history read, and does it really go back 7 days?
     $m.HistoryUsers = $allUsers.Count -and (& $oldest $allUsers) -lt $from.AddDays(-7)
+    $m.HistoryChanges = $allChanges.Count -and (& $oldest $allChanges) -lt $from.AddDays(-7)
     $m.HistoryApps = $allApps.Count -and (& $oldest $allApps) -lt $from.AddDays(-7)
     $m
 }
