@@ -1,6 +1,6 @@
 # Log collector
 
-A small app that collects data missing from Entra ID logs and sends it to your Log Analytics workspace. It runs on a schedule in Azure Automation and has no user interface. View the data in the [workbook](../templates) or with the [queries](../queries).
+A small app that collects data missing from Entra ID logs and sends it to your Log Analytics workspace. It runs on a schedule in Azure Automation and has no user interface. View the data in the workbook [jz-EntraOverview](../templates/jz-EntraOverview) or with the [queries](../queries).
 
 | Source | What it collects | Table | Schedule | Default |
 | --- | --- | --- | --- | --- |

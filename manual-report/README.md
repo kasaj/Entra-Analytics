@@ -374,7 +374,7 @@ Approvals stay in the organization after the report. To review them, open **Ente
 
 - **The folder contains personal data:** names, IP addresses, places, jobs, managers, groups and devices. Store it safely, share it only with people who need it, and delete it when you are done. Git ignores the `reports` folder.
 - **Forbidden passwords are not saved.** From your own list, the report keeps only the number of words.
-- **It is a snapshot.** Nobody is warned between two reports. For continuous monitoring, use the [workbook](../README.md).
+- **It is a snapshot.** Nobody is warned between two reports. For continuous monitoring, use the [workbooks](../README.md#set-up-the-workbooks).
 - **The last minutes can be missing.** Microsoft writes some records with a delay.
 - **Large organizations take longer.** In a test, 95,000 records took between one and two minutes to calculate, plus the time to download them.
 - **Timeline and Records show at most the last 20,000 events,** without background sign-ins. All records are in the `data` folder.

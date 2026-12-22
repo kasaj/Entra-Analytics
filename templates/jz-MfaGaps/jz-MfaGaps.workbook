@@ -1,0 +1,437 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Entra ID: sign-ins without MFA\n**jz-MfaGaps** · version 4 (2026-12-22) · [tools.jan-zak.cz](https://tools.jan-zak.cz) · More workbooks: [jz-scripts-pub](https://github.com/honzabfu/jz-scripts-pub)\n\nSuccessful user sign-ins to resources of this tenant where the log records `singleFactorAuthentication`. This means that no MFA was required at that sign-in. It does not prove that the session had no MFA earlier, see [Microsoft Learn](https://learn.microsoft.com/entra/identity/authentication/howto-mfa-reporting)."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "jzmfagaps-Lookback",
+            "name": "Lookback",
+            "label": "Time range",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "14d",
+            "jsonData": "[{\"value\":\"1d\",\"label\":\"24 hours\"},{\"value\":\"7d\",\"label\":\"7 days\"},{\"value\":\"14d\",\"label\":\"14 days\"},{\"value\":\"30d\",\"label\":\"30 days\"},{\"value\":\"90d\",\"label\":\"90 days\"}]"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "jzmfagaps-UserKind",
+            "name": "UserKind",
+            "label": "Users",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "all",
+            "jsonData": "[{\"value\":\"all\",\"label\":\"All\"},{\"value\":\"Member\",\"label\":\"Members\"},{\"value\":\"Guest\",\"label\":\"Guests\"}]"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "jzmfagaps-ClientFilter",
+            "name": "ClientFilter",
+            "label": "Client",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "all",
+            "jsonData": "[{\"value\":\"all\",\"label\":\"All\"},{\"value\":\"legacy\",\"label\":\"Legacy authentication only\"},{\"value\":\"modern\",\"label\":\"Without legacy authentication\"}]"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "jzmfagaps-NetworkFilter",
+            "name": "NetworkFilter",
+            "label": "Network",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "all",
+            "jsonData": "[{\"value\":\"all\",\"label\":\"All\"},{\"value\":\"trusted\",\"label\":\"Trusted locations only\"},{\"value\":\"untrusted\",\"label\":\"Outside trusted locations\"}]"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "jzmfagaps-DeviceFilter",
+            "name": "DeviceFilter",
+            "label": "Device",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "all",
+            "jsonData": "[{\"value\":\"all\",\"label\":\"All\"},{\"value\":\"managed\",\"label\":\"Managed or compliant only\"},{\"value\":\"unmanaged\",\"label\":\"Not managed\"}]"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "jzmfagaps-ResourceFilter",
+            "name": "ResourceFilter",
+            "label": "Resources",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "all",
+            "jsonData": "[{\"value\":\"all\",\"label\":\"All\"},{\"value\":\"nograph\",\"label\":\"Without Microsoft Graph and Azure AD Graph\"}]"
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "jzmfagaps-tab-gaps",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Gaps",
+            "subTarget": "gaps",
+            "style": "link"
+          },
+          {
+            "id": "jzmfagaps-tab-breakdown",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Breakdown",
+            "subTarget": "breakdown",
+            "style": "link"
+          },
+          {
+            "id": "jzmfagaps-tab-data",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Data",
+            "subTarget": "data",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "tabs"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nsignins\n| summarize SignIns = count(), WithoutMfa = countif(NoMfa), Users = dcount(User), UsersWithoutMfa = dcountif(User, NoMfa),\n    Apps = dcount(AppId), AppsWithoutMfa = dcountif(AppId, NoMfa) by Source\n| extend SharePercent = round(100.0 * WithoutMfa / SignIns, 1)\n| project Source, SignIns, WithoutMfa, SharePercent, Users, UsersWithoutMfa, Apps, AppsWithoutMfa\n| order by Source desc",
+        "size": 0,
+        "title": "Summary",
+        "noDataMessage": "No successful sign-ins match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "gaps"
+      },
+      "name": "summary"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Select an application, then a user. Select the row again to clear the selection. In **Applications** and **Users**, the counts and the share are for interactive sign-ins. Only **BackgroundWithoutMfa** counts background (non-interactive) sign-ins."
+      },
+      "name": "gaps-note",
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "gaps"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nsignins\n| summarize SignIns = countif(Source == \"Interactive\"), WithoutMfa = countif(Source == \"Interactive\" and NoMfa),\n    Users = dcountif(User, Source == \"Interactive\"), UsersWithoutMfa = dcountif(User, Source == \"Interactive\" and NoMfa),\n    BackgroundWithoutMfa = countif(Source == \"Background\" and NoMfa), Name = take_any(App) by AppId\n| extend SharePercent = iff(SignIns == 0, real(null), round(100.0 * WithoutMfa / SignIns, 1))\n| where WithoutMfa + BackgroundWithoutMfa > 0\n| order by WithoutMfa desc, BackgroundWithoutMfa desc\n| extend App = coalesce(Name, AppId)\n| project App = iff(isempty(App), \"(not recorded)\", App), SignIns, WithoutMfa, BackgroundWithoutMfa, SharePercent, Users, UsersWithoutMfa, AppId",
+        "size": 0,
+        "title": "Applications",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        },
+        "exportedParameters": [
+          {
+            "fieldName": "AppId",
+            "parameterName": "SelApp",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "gaps"
+      },
+      "name": "apps"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nlet selectedApp = case(\"{SelApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelApp}\", \"all\");\nsignins\n| where selectedApp == \"all\" or AppId == selectedApp\n| summarize SignIns = countif(Source == \"Interactive\"), WithoutMfa = countif(Source == \"Interactive\" and NoMfa),\n    Users = dcountif(User, Source == \"Interactive\"), UsersWithoutMfa = dcountif(User, Source == \"Interactive\" and NoMfa),\n    BackgroundWithoutMfa = countif(Source == \"Background\" and NoMfa), Name = take_anyif(User, isnotempty(User)), Type = take_any(UserType) by UserId\n| extend SharePercent = iff(SignIns == 0, real(null), round(100.0 * WithoutMfa / SignIns, 1))\n| where WithoutMfa + BackgroundWithoutMfa > 0\n| order by WithoutMfa desc, BackgroundWithoutMfa desc\n| project User = coalesce(Name, UserId), Type, SignIns, WithoutMfa, BackgroundWithoutMfa, SharePercent, UserId",
+        "size": 0,
+        "title": "Users",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        },
+        "exportedParameters": [
+          {
+            "fieldName": "UserId",
+            "parameterName": "SelUser",
+            "parameterType": 1,
+            "defaultValue": "all"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "gaps"
+      },
+      "name": "users"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nlet selectedApp = case(\"{SelApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelApp}\", \"all\");\nlet selectedUser = case(\"{SelUser}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelUser}\", \"all\");\nsignins\n| where NoMfa and (selectedApp == \"all\" or AppId == selectedApp) and (selectedUser == \"all\" or UserId == selectedUser)\n| top 500 by TimeGenerated desc\n| extend HasPolicies = coalesce(array_length(Policies), 0) > 0\n| mv-apply P = iff(HasPolicies, Policies, dynamic([{}])) on (\n    summarize Applied = make_list_if(tostring(P.displayName), tostring(P.result) == \"success\"))\n| extend ConditionalAccess = case(not(HasPolicies), \"No policy in the record\",\n    array_length(Applied) == 0, \"No policy applied\", strcat(\"Applied: \", strcat_array(Applied, \", \")))\n| project TimeGenerated, Source, User, App, Resource, ConditionalAccess, Client, Protocol, Country, IP, Os, Managed, Trusted\n| order by TimeGenerated desc",
+        "size": 0,
+        "title": "Sign-ins without MFA, newest 500",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "gaps"
+      },
+      "name": "records"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nsignins\n| extend Key = Resource\n| summarize SignIns = countif(Source == \"Interactive\"), WithoutMfa = countif(Source == \"Interactive\" and NoMfa),\n    Users = dcountif(User, Source == \"Interactive\"), UsersWithoutMfa = dcountif(User, Source == \"Interactive\" and NoMfa),\n    BackgroundWithoutMfa = countif(Source == \"Background\" and NoMfa) by Key\n| extend SharePercent = iff(SignIns == 0, real(null), round(100.0 * WithoutMfa / SignIns, 1))\n| where WithoutMfa + BackgroundWithoutMfa > 0\n| order by WithoutMfa desc, BackgroundWithoutMfa desc\n| project Resource = iff(isempty(Key), \"(not recorded)\", Key), SignIns, WithoutMfa, BackgroundWithoutMfa, SharePercent, Users, UsersWithoutMfa",
+        "size": 0,
+        "title": "By resource",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "breakdown"
+      },
+      "name": "by-resource"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nsignins\n| extend Key = strcat(Client, iff(Protocol in (\"\", \"none\"), \"\", strcat(\" / \", Protocol)))\n| summarize SignIns = countif(Source == \"Interactive\"), WithoutMfa = countif(Source == \"Interactive\" and NoMfa),\n    Users = dcountif(User, Source == \"Interactive\"), UsersWithoutMfa = dcountif(User, Source == \"Interactive\" and NoMfa),\n    BackgroundWithoutMfa = countif(Source == \"Background\" and NoMfa) by Key\n| extend SharePercent = iff(SignIns == 0, real(null), round(100.0 * WithoutMfa / SignIns, 1))\n| where WithoutMfa + BackgroundWithoutMfa > 0\n| order by WithoutMfa desc, BackgroundWithoutMfa desc\n| project ClientAndProtocol = iff(isempty(Key), \"(not recorded)\", Key), SignIns, WithoutMfa, BackgroundWithoutMfa, SharePercent, Users, UsersWithoutMfa",
+        "size": 0,
+        "title": "By client and protocol",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "breakdown"
+      },
+      "name": "by-client"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nsignins\n| extend Key = Os\n| summarize SignIns = countif(Source == \"Interactive\"), WithoutMfa = countif(Source == \"Interactive\" and NoMfa),\n    Users = dcountif(User, Source == \"Interactive\"), UsersWithoutMfa = dcountif(User, Source == \"Interactive\" and NoMfa),\n    BackgroundWithoutMfa = countif(Source == \"Background\" and NoMfa) by Key\n| extend SharePercent = iff(SignIns == 0, real(null), round(100.0 * WithoutMfa / SignIns, 1))\n| where WithoutMfa + BackgroundWithoutMfa > 0\n| order by WithoutMfa desc, BackgroundWithoutMfa desc\n| project OperatingSystem = iff(isempty(Key), \"(not recorded)\", Key), SignIns, WithoutMfa, BackgroundWithoutMfa, SharePercent, Users, UsersWithoutMfa",
+        "size": 0,
+        "title": "By operating system",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "breakdown"
+      },
+      "name": "by-os"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet signins = materialize(union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Interactive\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\"))),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback)\n| project TimeGenerated, Source = \"Background\", UserId = tostring(column_ifexists(\"UserId\", \"\")), User = tolower(tostring(column_ifexists(\"UserPrincipalName\", \"\"))), UserType = tostring(column_ifexists(\"UserType\", \"\")),\n    AppId = tostring(column_ifexists(\"AppId\", \"\")), App = tostring(column_ifexists(\"AppDisplayName\", \"\")), Resource = tostring(column_ifexists(\"ResourceDisplayName\", \"\")), ResourceId = tostring(column_ifexists(\"ResourceIdentity\", \"\")),\n    Result = tostring(column_ifexists(\"ResultType\", \"\")), Requirement = tostring(column_ifexists(\"AuthenticationRequirement\", \"\")), Client = tostring(column_ifexists(\"ClientAppUsed\", \"\")), Protocol = tostring(column_ifexists(\"AuthenticationProtocol\", \"\")),\n    IP = tostring(column_ifexists(\"IPAddress\", \"\")), CountryCode = tostring(column_ifexists(\"Location\", \"\")), Place = todynamic(tostring(column_ifexists(\"LocationDetails\", \"\"))), Network = tostring(column_ifexists(\"NetworkLocationDetails\", \"\")),\n    Dev = todynamic(tostring(column_ifexists(\"DeviceDetail\", \"\"))), Policies = todynamic(tostring(column_ifexists(\"ConditionalAccessPolicies\", \"\"))),\n    LogTenant = tostring(column_ifexists(\"AADTenantId\", \"\")), ResourceTenant = tostring(column_ifexists(\"ResourceTenantId\", \"\")))\n| where Result == \"0\" and LogTenant == ResourceTenant\n| extend NoMfa = Requirement == \"singleFactorAuthentication\",\n    Legacy = Client !in (\"Browser\", \"Mobile Apps and Desktop clients\", \"\", \"Unknown\"),\n    Trusted = Network has \"trustedNamedLocation\",\n    Managed = tostring(Dev.isManaged) =~ \"true\" or tostring(Dev.isCompliant) =~ \"true\",\n    Os = tostring(Dev.operatingSystem),\n    Country = coalesce(tostring(Place.countryOrRegion), CountryCode)\n| where \"{UserKind}\" == \"all\" or UserType =~ \"{UserKind}\"\n| where \"{NetworkFilter}\" == \"all\" or Trusted == (\"{NetworkFilter}\" == \"trusted\")\n| where \"{ClientFilter}\" == \"all\" or Legacy == (\"{ClientFilter}\" == \"legacy\")\n| where \"{DeviceFilter}\" == \"all\" or Managed == (\"{DeviceFilter}\" == \"managed\")\n| where \"{ResourceFilter}\" == \"all\" or ResourceId !in (\"00000002-0000-0000-c000-000000000000\", \"00000003-0000-0000-c000-000000000000\"));\nsignins\n| extend Key = Country\n| summarize SignIns = countif(Source == \"Interactive\"), WithoutMfa = countif(Source == \"Interactive\" and NoMfa),\n    Users = dcountif(User, Source == \"Interactive\"), UsersWithoutMfa = dcountif(User, Source == \"Interactive\" and NoMfa),\n    BackgroundWithoutMfa = countif(Source == \"Background\" and NoMfa) by Key\n| extend SharePercent = iff(SignIns == 0, real(null), round(100.0 * WithoutMfa / SignIns, 1))\n| where WithoutMfa + BackgroundWithoutMfa > 0\n| order by WithoutMfa desc, BackgroundWithoutMfa desc\n| project Country = iff(isempty(Key), \"(not recorded)\", Key), SignIns, WithoutMfa, BackgroundWithoutMfa, SharePercent, Users, UsersWithoutMfa",
+        "size": 0,
+        "title": "By country",
+        "noDataMessage": "No sign-ins without MFA match the filters.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "breakdown"
+      },
+      "name": "by-country"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), SigninLogs\n| where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"SigninLogs\"),\n(union isfuzzy=true (datatable(TimeGenerated:datetime)[]), AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"AADNonInteractiveUserSignInLogs\")\n| extend State = iff(Records == 0, \"No data (table missing or empty)\", \"OK\")\n| project Table, State, Records, First, Last",
+        "size": 0,
+        "title": "Do the logs arrive? Always the last 30 days.",
+        "noDataMessage": "No records.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "^State$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "OK",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "tab",
+        "comparison": "isEqualTo",
+        "value": "data"
+      },
+      "name": "data"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

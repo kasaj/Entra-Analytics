@@ -1,6 +1,6 @@
 # Required logs
 
-The workbook and the queries read Entra ID logs from a Log Analytics workspace in Azure. Entra ID does not send them there by itself, so you set it up once. The [manual report](../manual-report) does not need any of this.
+The workbooks and the queries read Entra ID logs from a Log Analytics workspace in Azure. Entra ID does not send them there by itself, so you set it up once. The [manual report](../manual-report) does not need any of this.
 
 ## 1. Create a workspace
 

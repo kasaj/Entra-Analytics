@@ -1,0 +1,591 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Entra ID: applications, what they are and what they can do\n**jz-AppSecurity** · version 3 (2026-12-22) · [tools.jan-zak.cz](https://tools.jan-zak.cz) · More workbooks: [jz-scripts-pub](https://github.com/honzabfu/jz-scripts-pub)\n\nChoose an application in **Application** to see its detail and to filter the tables to it (the Data tab always shows all logs). Detection rules for the whole tenant are in the **jz-EntraOverview** workbook."
+      },
+      "name": "intro"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "eaa4954d-87b1-5071-86a1-c200f32bc92e",
+            "name": "Lookback",
+            "label": "Time range",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "value": "7d",
+            "jsonData": "[{\"value\": \"1d\", \"label\": \"24 hours\"}, {\"value\": \"7d\", \"label\": \"7 days\"}, {\"value\": \"14d\", \"label\": \"14 days\"}, {\"value\": \"30d\", \"label\": \"30 days\"}]"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "d8182443-5ada-583b-ac4f-e03ccb76fffa",
+            "name": "SelectedApp",
+            "label": "Application",
+            "type": 2,
+            "isRequired": true,
+            "isGlobal": true,
+            "query": "let lookback = {Lookback};\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet MicrosoftGraphActivityLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,Roles:string,Scopes:string)[]), MicrosoftGraphActivityLogs;\nlet names = materialize(union\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(SigninLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName)\n| where isnotempty(AppId) and isnotempty(Name)\n| summarize Name=take_any(Name) by AppId);\nunion (names | project AppId), (MicrosoftGraphActivityLogs | where TimeGenerated > ago(lookback) | project AppId)\n| where isnotempty(AppId)\n| distinct AppId\n| lookup kind=leftouter names on AppId\n| project value = AppId, label = coalesce(Name, AppId)\n| order by tolower(label) asc",
+            "value": "value::all",
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "timeContext": {
+              "durationMs": 7776000000
+            },
+            "typeSettings": {
+              "additionalResourceOptions": [
+                "value::all"
+              ],
+              "selectAllValue": "all",
+              "showDefault": false
+            },
+            "description": "Filters the tables to one application"
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "id": "12bcbd2e-e853-5ba3-a10f-cb8eed68bc40",
+            "name": "HighImpact",
+            "label": "High-impact permissions",
+            "type": 1,
+            "isRequired": true,
+            "isGlobal": true,
+            "isHiddenWhenLocked": true,
+            "value": "Mail.Read,Mail.ReadWrite,Mail.Send,MailboxSettings.ReadWrite,Files.Read.All,Files.ReadWrite.All,Sites.Read.All,Sites.ReadWrite.All,Sites.FullControl.All,User.ReadWrite.All,Directory.ReadWrite.All,Directory.AccessAsUser.All,Group.ReadWrite.All,Application.ReadWrite.All,AppRoleAssignment.ReadWrite.All,RoleManagement.ReadWrite.Directory,Policy.ReadWrite.ConditionalAccess,UserAuthenticationMethod.ReadWrite.All,full_access_as_app,Exchange.ManageAsApp",
+            "description": "Permission names separated by commas, without spaces"
+          }
+        ]
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "87a508c0-5963-5758-87bf-f6d25eaf988d",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Apps",
+            "subTarget": "apps",
+            "style": "link"
+          },
+          {
+            "id": "3fceec6e-6ed6-5099-8bbc-cd7f6f13774a",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Credentials",
+            "subTarget": "credentials",
+            "style": "link"
+          },
+          {
+            "id": "67d674dd-433c-5953-a573-50520ced76fb",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Permissions",
+            "subTarget": "permissions",
+            "style": "link"
+          },
+          {
+            "id": "7b4bb59e-4a8d-506f-833c-c0a8aedc6bf4",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Changes",
+            "subTarget": "changes",
+            "style": "link"
+          },
+          {
+            "id": "07c5d58a-96f6-5651-9d1f-471b0f234b84",
+            "cellValue": "tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Data",
+            "subTarget": "data",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "tabs"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Applications and managed identities seen in the logs in the time range. An app that did nothing in this period is not listed. **HighApplication** (the app acts on its own) and **HighDelegated** (the app acts for a user) come from tokens used to call Microsoft Graph, so they need Microsoft Graph activity logs. **Changes** are matched by the application name."
+      },
+      "name": "apps-note",
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "apps"
+        }
+      ]
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet highImpact = split(\"{HighImpact}\", \",\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet AuditLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,OperationName:string,Category:string,Result:string,ResultReason:string,InitiatedBy:dynamic,TargetResources:dynamic,Id:string,CorrelationId:string)[]), AuditLogs;\nlet MicrosoftGraphActivityLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,Roles:string,Scopes:string)[]), MicrosoftGraphActivityLogs;\nlet clean = (v:dynamic) { trim(@'\"', tostring(v)) };\nlet audit = materialize(AuditLogs\n| where TimeGenerated > ago(lookback)\n| where Category == \"ApplicationManagement\" or OperationName has \"member to role\" or OperationName has \"member from role\" or OperationName has \"eligible member\"\n| extend Target = TargetResources[0]\n| where tostring(Target.type) in~ (\"Application\", \"ServicePrincipal\") or OperationName has \"owner\"\n| mv-apply p = iff(array_length(Target.modifiedProperties) > 0, Target.modifiedProperties, dynamic([{}])) on (\n    summarize New = make_bag(bag_pack(tostring(p.displayName), p.newValue)), Old = make_bag(bag_pack(tostring(p.displayName), p.oldValue)))\n| extend App = coalesce(clean(New[\"Application.DisplayName\"]), clean(New[\"ServicePrincipal.DisplayName\"]),\n    clean(Old[\"Application.DisplayName\"]), clean(Old[\"ServicePrincipal.DisplayName\"]), tostring(Target.displayName))\n| extend By = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),\n    FromIP = tostring(InitiatedBy.user.ipAddress));\nlet workload = union\n(AADServicePrincipalSignInLogs | extend Kind = \"Service principal\"\n| extend Credential = case(isnotempty(FederatedCredentialId), \"Federated\",\n    isnotempty(ServicePrincipalCredentialThumbprint), \"Certificate\",\n    ClientCredentialType =~ \"clientSecret\" or isnotempty(ServicePrincipalCredentialKeyId), \"Secret\",\n    isnotempty(ClientCredentialType), ClientCredentialType, \"Unknown\")\n),\n(AADManagedIdentitySignInLogs | extend Kind = \"Managed identity\", Credential = \"Managed identity\")\n| where TimeGenerated > ago(lookback) and isnotempty(AppId)\n| summarize Name = take_any(ServicePrincipalName), Kind = take_any(Kind), AppSignins = count(), Failed = countif(ResultType != \"0\"),\n    IPs = dcount(IPAddress), Credentials = make_set_if(Credential, ResultType == \"0\"), LastSeen = max(TimeGenerated) by AppId;\nlet users = union SigninLogs, AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback) and isnotempty(AppId)\n| summarize Name = take_any(AppDisplayName), Users = dcount(UserPrincipalName), UserSignins = count(), LastSeen = max(TimeGenerated) by AppId;\nlet tokens = MicrosoftGraphActivityLogs\n| where TimeGenerated > ago(lookback) and isnotempty(AppId)\n| summarize LastSeen = max(TimeGenerated) by AppId, Roles, Scopes\n| extend Permission = array_concat(\n    split(strcat(\"a:\", replace_string(Roles, \" \", \" a:\")), \" \"), split(strcat(\"d:\", replace_string(Scopes, \" \", \" d:\")), \" \"))\n| mv-expand Permission to typeof(string)\n| extend Type = substring(Permission, 0, 1), Permission = substring(Permission, 2)\n| summarize HighApplication = make_set_if(Permission, Type == \"a\" and Permission in (highImpact)),\n    HighDelegated = make_set_if(Permission, Type == \"d\" and Permission in (highImpact)), LastSeen = max(LastSeen) by AppId;\nlet changes = audit | where isnotempty(App) | summarize Changes = count() by Key = tolower(App);\nunion workload, users, tokens\n| summarize Name = take_anyif(Name, isnotempty(Name)), Kind = take_anyif(Kind, isnotempty(Kind)), AppSignins = sum(AppSignins),\n    Failed = sum(Failed), IPs = sum(IPs), Users = sum(Users), UserSignins = sum(UserSignins),\n    Credentials = take_anyif(Credentials, array_length(Credentials) > 0),\n    HighApplication = take_anyif(HighApplication, array_length(HighApplication) > 0),\n    HighDelegated = take_anyif(HighDelegated, array_length(HighDelegated) > 0), LastSeen = max(LastSeen) by AppId\n| extend Key = tolower(Name)\n| lookup kind=leftouter changes on Key\n| extend App = coalesce(Name, AppId), Kind = case(isnotempty(Kind), Kind, UserSignins > 0, \"User sign-ins\", \"Graph calls only\")\n| project App, Kind, HighApplication = strcat_array(HighApplication, \", \"), HighDelegated = strcat_array(HighDelegated, \", \"), Credentials = strcat_array(Credentials, \", \"),\n    AppSignins, Failed, Users, UserSignins, IPs, Changes = coalesce(Changes, 0), LastSeen, AppId\n| where selected == \"all\" or AppId == selected\n| order by HighApplication desc, HighDelegated desc, AppSignins desc, UserSignins desc",
+        "size": 0,
+        "title": "Applications",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "HighApplication",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "",
+                    "representation": "Blank",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "orange",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            },
+            {
+              "columnMatch": "HighDelegated",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "",
+                    "representation": "Blank",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "orange",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "apps"
+        }
+      ],
+      "name": "apps"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nunion AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs\n| where TimeGenerated > ago(lookback) and AppId == selected\n| summarize Signins = count(), FirstSeen = min(TimeGenerated), LastSeen = max(TimeGenerated)\n    by Resource = ResourceDisplayName, IPAddress, Location, ResultType, Error = ResultDescription\n| order by LastSeen desc",
+        "size": 0,
+        "title": "Sign-ins of the selected app without a user",
+        "noDataMessage": "This app did not sign in on its own in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": []
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "apps"
+        },
+        {
+          "parameterName": "SelectedApp",
+          "comparison": "isNotEqualTo",
+          "value": "all"
+        }
+      ],
+      "name": "app-workload"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nunion SigninLogs, AADNonInteractiveUserSignInLogs\n| where TimeGenerated > ago(lookback) and AppId == selected\n| summarize Signins = count(), Failed = countif(ResultType != \"0\"), IPs = dcount(IPAddress), LastSeen = max(TimeGenerated) by User = UserPrincipalName\n| order by LastSeen desc",
+        "size": 0,
+        "title": "Users of the selected app (interactive and background sign-ins)",
+        "noDataMessage": "No user sign-ins to this app.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": []
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "apps"
+        },
+        {
+          "parameterName": "SelectedApp",
+          "comparison": "isNotEqualTo",
+          "value": "all"
+        }
+      ],
+      "name": "app-users"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Prefer managed identities, federated credentials or certificates to client secrets. Expiry dates are not in the logs: use [Microsoft Entra recommendations](https://learn.microsoft.com/entra/identity/monitoring-health/overview-recommendations) for expiring and unused credentials."
+      },
+      "name": "cred-note",
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "credentials"
+        }
+      ]
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nAADServicePrincipalSignInLogs\n| where TimeGenerated > ago(lookback) and (selected == \"all\" or AppId == selected)\n| extend Credential = case(isnotempty(FederatedCredentialId), \"Federated\",\n    isnotempty(ServicePrincipalCredentialThumbprint), \"Certificate\",\n    ClientCredentialType =~ \"clientSecret\" or isnotempty(ServicePrincipalCredentialKeyId), \"Secret\",\n    isnotempty(ClientCredentialType), ClientCredentialType, \"Unknown\")\n| summarize Secret = countif(Credential == \"Secret\"), Certificate = countif(Credential == \"Certificate\"),\n    Federated = countif(Credential == \"Federated\"), Other = countif(Credential !in (\"Secret\", \"Certificate\", \"Federated\")),\n    Failed = countif(ResultType != \"0\"), KeyIds = make_set_if(ServicePrincipalCredentialKeyId, isnotempty(ServicePrincipalCredentialKeyId)),\n    LastSeen = max(TimeGenerated) by App = ServicePrincipalName, AppId\n| order by Secret desc, Failed desc",
+        "size": 0,
+        "title": "Credential type used by service principal sign-ins",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": []
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "credentials"
+        }
+      ],
+      "name": "cred-use"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet AuditLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,OperationName:string,Category:string,Result:string,ResultReason:string,InitiatedBy:dynamic,TargetResources:dynamic,Id:string,CorrelationId:string)[]), AuditLogs;\nlet names = materialize(union\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(SigninLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName)\n| where isnotempty(AppId) and isnotempty(Name)\n| summarize Name=take_any(Name) by AppId);\nlet selectedName = toscalar(names | where AppId == selected | project Name | take 1);\nAuditLogs\n| where TimeGenerated > ago(lookback) and Result =~ \"success\"\n| mv-apply Target = TargetResources on (\n    mv-apply p = Target.modifiedProperties on (\n        where tostring(p.displayName) == \"KeyDescription\"\n        | project NewKeys = coalesce(todynamic(tostring(p.newValue)), dynamic([])), OldKeys = coalesce(todynamic(tostring(p.oldValue)), dynamic([])))\n    | project App = tostring(Target.displayName), TargetType = tostring(Target.type), NewKeys, OldKeys)\n| where selected == \"all\" or App =~ selectedName\n| extend Keys = array_concat(\n    pack_array(bag_pack(\"Action\", \"Added\", \"Keys\", set_difference(NewKeys, OldKeys))),\n    pack_array(bag_pack(\"Action\", \"Removed\", \"Keys\", set_difference(OldKeys, NewKeys))))\n| mv-expand Keys\n| extend Action = tostring(Keys.Action), Keys = Keys.Keys\n| mv-expand Key = Keys to typeof(string)\n| where isnotempty(Key)\n| project TimeGenerated, Action, App, TargetType,\n    KeyType = extract(@\"KeyType=([^,\\]]*)\", 1, Key), Usage = extract(@\"KeyUsage=([^,\\]]*)\", 1, Key),\n    Name = extract(@\"DisplayName=([^\\]]*)\", 1, Key), KeyId = extract(@\"KeyIdentifier=([^,\\]]*)\", 1, Key),\n    By = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)), Operation = OperationName\n| order by TimeGenerated desc",
+        "size": 0,
+        "title": "Secrets and certificates added or removed (applications and service principals)",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": []
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "credentials"
+        }
+      ],
+      "name": "cred-changes"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "The first table shows permissions found in tokens that called Microsoft Graph. It does not show permissions of apps that made no call, or permissions for other APIs. The second table shows grants, consents and directory roles recorded in the audit log in the time range."
+      },
+      "name": "perm-note",
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "permissions"
+        }
+      ]
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet highImpact = split(\"{HighImpact}\", \",\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet MicrosoftGraphActivityLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,Roles:string,Scopes:string)[]), MicrosoftGraphActivityLogs;\nlet names = materialize(union\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(SigninLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName)\n| where isnotempty(AppId) and isnotempty(Name)\n| summarize Name=take_any(Name) by AppId);\nlet selectedName = toscalar(names | where AppId == selected | project Name | take 1);\nlet calls = MicrosoftGraphActivityLogs\n| where TimeGenerated > ago(lookback) and (selected == \"all\" or AppId == selected)\n| summarize LastSeen = max(TimeGenerated) by AppId, Roles, Scopes;\nunion (calls | project AppId, LastSeen, Type = \"Application\", Permission = split(Roles, \" \")),\n      (calls | project AppId, LastSeen, Type = \"Delegated\", Permission = split(Scopes, \" \"))\n| mv-expand Permission to typeof(string)\n| where isnotempty(Permission)\n| summarize Permissions = make_set(Permission, 500), High = make_set_if(Permission, Permission in (highImpact)), LastSeen = max(LastSeen) by AppId, Type\n| lookup kind=leftouter names on AppId\n| extend HighCount = array_length(High)\n| order by HighCount desc, LastSeen desc\n| project App = coalesce(Name, AppId), Type, HighImpact = strcat_array(High, \", \"), Permissions = strcat_array(Permissions, \" \"), LastSeen, AppId",
+        "size": 0,
+        "title": "Permissions of apps that called Microsoft Graph",
+        "noDataMessage": "No Microsoft Graph activity logs in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "HighImpact",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "",
+                    "representation": "Blank",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "orange",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "permissions"
+        }
+      ],
+      "name": "perm-tokens"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet highImpact = split(\"{HighImpact}\", \",\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet AuditLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,OperationName:string,Category:string,Result:string,ResultReason:string,InitiatedBy:dynamic,TargetResources:dynamic,Id:string,CorrelationId:string)[]), AuditLogs;\nlet names = materialize(union\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(SigninLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName)\n| where isnotempty(AppId) and isnotempty(Name)\n| summarize Name=take_any(Name) by AppId);\nlet selectedName = toscalar(names | where AppId == selected | project Name | take 1);\nlet clean = (v:dynamic) { trim(@'\"', tostring(v)) };\nlet audit = materialize(AuditLogs\n| where TimeGenerated > ago(lookback)\n| where Category == \"ApplicationManagement\" or OperationName has \"member to role\" or OperationName has \"member from role\" or OperationName has \"eligible member\"\n| extend Target = TargetResources[0]\n| where tostring(Target.type) in~ (\"Application\", \"ServicePrincipal\") or OperationName has \"owner\"\n| mv-apply p = iff(array_length(Target.modifiedProperties) > 0, Target.modifiedProperties, dynamic([{}])) on (\n    summarize New = make_bag(bag_pack(tostring(p.displayName), p.newValue)), Old = make_bag(bag_pack(tostring(p.displayName), p.oldValue)))\n| extend App = coalesce(clean(New[\"Application.DisplayName\"]), clean(New[\"ServicePrincipal.DisplayName\"]),\n    clean(Old[\"Application.DisplayName\"]), clean(Old[\"ServicePrincipal.DisplayName\"]), tostring(Target.displayName))\n| extend By = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),\n    FromIP = tostring(InitiatedBy.user.ipAddress));\naudit\n| where selected == \"all\" or App =~ selectedName\n| where OperationName has_any (\"app role assignment to service principal\", \"app role assignment from service principal\", \"delegated permission grant\", \"Consent to application\")\n    or (tostring(Target.type) =~ \"ServicePrincipal\" and (OperationName has \"member to role\" or OperationName has \"member from role\" or OperationName has \"eligible member\")\n        and not(OperationName has_any (\"requested\", \"denied\", \"canceled\", \"expired\", \"PIM activation\")))\n| extend Permission = coalesce(clean(New[\"AppRole.Value\"]), clean(New[\"DelegatedPermissionGrant.Scope\"]), clean(New[\"Role.DisplayName\"]),\n    clean(New[\"ConsentAction.Permissions\"]), clean(Old[\"AppRole.Value\"]), clean(Old[\"DelegatedPermissionGrant.Scope\"]), clean(Old[\"Role.DisplayName\"]))\n| extend AdminConsent = clean(New[\"ConsentContext.IsAdminConsent\"]) =~ \"true\"\n| extend Type = case(\n    OperationName has \"Consent to application\" and Result !~ \"success\" and (ResultReason has \"Risky\" or tostring(New) has \"Risky\"), \"Consent blocked by risk\",\n    OperationName has \"Consent to application\" and Result !~ \"success\", \"Consent failed\",\n    OperationName has \"Consent to application\" and AdminConsent, \"Admin consent\",\n    OperationName has \"Consent to application\", \"User consent\",\n    OperationName has \"role\" and OperationName has \"member\", \"Directory role\",\n    OperationName has \"delegated\", \"Delegated permission\",\n    \"Application permission\")\n| extend Type = iff(OperationName startswith \"Remove\", strcat(\"Removed: \", Type), Type)\n| extend Words = extract_all(@\"([A-Za-z_]+(?:\\.[A-Za-z_]+)*)\", Permission)\n| extend Review = case(OperationName startswith \"Remove\", \"\", Type == \"Directory role\", \"Role held by an app\",\n    array_length(set_intersect(Words, highImpact)) > 0, \"High-impact permission\",\n    Type == \"Consent blocked by risk\", \"Risky app\", \"\")\n| project TimeGenerated, Review, Type, App, Permission, By, FromIP, Result, Operation = OperationName\n| order by TimeGenerated desc",
+        "size": 0,
+        "title": "Permissions, consents and roles granted or removed",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "Review",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "",
+                    "representation": "Blank",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "orange",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "permissions"
+        }
+      ],
+      "name": "perm-grants"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Changes of applications and service principals. **Domain not used by member sign-ins** is a hint, not proof: the domain of a service provider is flagged too."
+      },
+      "name": "changes-note",
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "changes"
+        }
+      ]
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let lookback = {Lookback};\nlet selected = case(\"{SelectedApp}\" matches regex \"^[0-9a-fA-F-]{36}$\", \"{SelectedApp}\", \"all\");\nlet AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet AuditLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,OperationName:string,Category:string,Result:string,ResultReason:string,InitiatedBy:dynamic,TargetResources:dynamic,Id:string,CorrelationId:string)[]), AuditLogs;\nlet names = materialize(union\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(AADManagedIdentitySignInLogs | where TimeGenerated > ago(lookback + 30d) | project AppId, Name=ServicePrincipalName),\n(SigninLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(lookback) | project AppId, Name=AppDisplayName)\n| where isnotempty(AppId) and isnotempty(Name)\n| summarize Name=take_any(Name) by AppId);\nlet selectedName = toscalar(names | where AppId == selected | project Name | take 1);\nlet clean = (v:dynamic) { trim(@'\"', tostring(v)) };\nlet audit = materialize(AuditLogs\n| where TimeGenerated > ago(lookback)\n| where Category == \"ApplicationManagement\" or OperationName has \"member to role\" or OperationName has \"member from role\" or OperationName has \"eligible member\"\n| extend Target = TargetResources[0]\n| where tostring(Target.type) in~ (\"Application\", \"ServicePrincipal\") or OperationName has \"owner\"\n| mv-apply p = iff(array_length(Target.modifiedProperties) > 0, Target.modifiedProperties, dynamic([{}])) on (\n    summarize New = make_bag(bag_pack(tostring(p.displayName), p.newValue)), Old = make_bag(bag_pack(tostring(p.displayName), p.oldValue)))\n| extend App = coalesce(clean(New[\"Application.DisplayName\"]), clean(New[\"ServicePrincipal.DisplayName\"]),\n    clean(Old[\"Application.DisplayName\"]), clean(Old[\"ServicePrincipal.DisplayName\"]), tostring(Target.displayName))\n| extend By = coalesce(tostring(InitiatedBy.user.userPrincipalName), tostring(InitiatedBy.app.displayName)),\n    FromIP = tostring(InitiatedBy.user.ipAddress));\nlet orgDomains = toscalar(SigninLogs\n| where TimeGenerated > ago(lookback) and ResultType == \"0\" and UserType =~ \"Member\" and UserPrincipalName has \"@\"\n| summarize make_set(tolower(tostring(split(UserPrincipalName, \"@\")[1])), 200));\nlet domainList = iff(array_length(orgDomains) > 0, orgDomains, dynamic([\"-\"]));\naudit\n| where selected == \"all\" or App =~ selectedName\n| extend Props = strcat(tostring(bag_keys(New)), \" \", clean(New[\"Included Updated Properties\"]))\n| extend Change = case(\n    OperationName has \"owner\", \"Owner\",\n    OperationName has \"Certificates and secrets\" or Props has \"KeyDescription\", \"Credentials\",\n    Props has \"AppAddress\", \"Redirect URI\",\n    Props has \"IdentifierUri\", \"App ID URI\",\n    Props has \"LogoutUrl\", \"Logout URL\",\n    OperationName has \"permission\" or OperationName has \"role\" or OperationName has \"Consent\", \"Permissions and roles\",\n    \"Other\")\n| extend NewAddresses = coalesce(extract_all('\"Address\"\\\\s*:\\\\s*\"([^\"]*)\"', tostring(New[\"AppAddress\"])), dynamic([])),\n    OldAddresses = coalesce(extract_all('\"Address\"\\\\s*:\\\\s*\"([^\"]*)\"', tostring(Old[\"AppAddress\"])), dynamic([]))\n| extend Added = set_difference(NewAddresses, OldAddresses)\n| mv-expand Url = iff(array_length(Added) > 0, Added, dynamic([\"\"])) to typeof(string)\n| extend Host = tolower(tostring(parse_url(Url).Host))\n| mv-apply Domain = domainList to typeof(string) on (summarize Known = countif(Host == Domain or Host endswith strcat(\".\", Domain)))\n| extend Local = Host in (\"localhost\", \"127.0.0.1\", \"[::1]\")\n| extend Review = case(\n    isnotempty(Url) and Url startswith \"http://\" and not(Local), \"No HTTPS\",\n    Url has \"*\", \"Wildcard\",\n    isnotempty(Url) and Url startswith \"http\" and not(Local) and Known == 0, \"Domain not used by member sign-ins\",\n    Change == \"App ID URI\", \"App ID URI changed\",\n    \"\")\n| extend Detail = case(isnotempty(Url), strcat(\"Added: \", Url),\n    Change == \"Owner\", tostring(Target.userPrincipalName),\n    Change in (\"App ID URI\", \"Logout URL\"), strcat(tostring(Old), \" -> \", tostring(New)),\n    clean(New[\"Included Updated Properties\"]))\n| project TimeGenerated, Review, Change, App, Detail, By, FromIP, Result, Operation = OperationName\n| order by TimeGenerated desc",
+        "size": 0,
+        "title": "Changes, newest first",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "Review",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "colors",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "",
+                    "representation": "Blank",
+                    "text": "{0}"
+                  },
+                  {
+                    "operator": "Default",
+                    "thresholdValue": null,
+                    "representation": "orange",
+                    "text": "{0}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "changes"
+        }
+      ],
+      "name": "changes"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let AADServicePrincipalSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string,ClientCredentialType:string,ServicePrincipalCredentialKeyId:string,ServicePrincipalCredentialThumbprint:string,FederatedCredentialId:string)[]), AADServicePrincipalSignInLogs;\nlet AADManagedIdentitySignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,ServicePrincipalName:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string,ResourceDisplayName:string)[]), AADManagedIdentitySignInLogs;\nlet SigninLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), SigninLogs;\nlet AADNonInteractiveUserSignInLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,AppDisplayName:string,UserPrincipalName:string,UserType:string,ResultType:string,ResultDescription:string,IPAddress:string,Location:string)[]), AADNonInteractiveUserSignInLogs;\nlet AuditLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,OperationName:string,Category:string,Result:string,ResultReason:string,InitiatedBy:dynamic,TargetResources:dynamic,Id:string,CorrelationId:string)[]), AuditLogs;\nlet MicrosoftGraphActivityLogs = union isfuzzy=true (datatable(TimeGenerated:datetime,AppId:string,Roles:string,Scopes:string)[]), MicrosoftGraphActivityLogs;\nunion\n(AADServicePrincipalSignInLogs | where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"AADServicePrincipalSignInLogs\"),\n(AADManagedIdentitySignInLogs | where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"AADManagedIdentitySignInLogs\"),\n(SigninLogs | where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"SigninLogs\"),\n(AADNonInteractiveUserSignInLogs | where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"AADNonInteractiveUserSignInLogs\"),\n(AuditLogs | where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"AuditLogs\"),\n(MicrosoftGraphActivityLogs | where TimeGenerated > ago(30d) | summarize Records = count(), First = min(TimeGenerated), Last = max(TimeGenerated) | extend Table = \"MicrosoftGraphActivityLogs\")\n| extend State = iff(Records == 0, \"No data (table missing or empty)\", \"OK\")\n| project Table, State, Records, First, Last",
+        "size": 0,
+        "title": "Do the logs arrive? Always the last 30 days.",
+        "noDataMessage": "No records in this time range.",
+        "timeContext": {
+          "durationMs": 7776000000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true,
+          "rowLimit": 1000,
+          "formatters": [
+            {
+              "columnMatch": "^State$",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  {
+                    "operator": "==",
+                    "thresholdValue": "OK",
+                    "representation": "success",
+                    "text": "{0}{1}"
+                  },
+                  {
+                    "operator": "Default",
+                    "representation": "unknown",
+                    "text": "{0}{1}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "conditionalVisibilities": [
+        {
+          "parameterName": "tab",
+          "comparison": "isEqualTo",
+          "value": "data"
+        }
+      ],
+      "name": "data"
+    }
+  ],
+  "fallbackResourceIds": [],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

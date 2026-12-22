@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Builds everything that repeats: the shared parts of the queries, the list of rules, the two workbooks,
-one workbook for every tab, and azuredeploy.json.
-Run after any change to queries/, layout.json or a main.bicep file. Requires the Azure CLI with Bicep."""
-import json, pathlib, re, shlex, subprocess, uuid
+"""Builds everything that repeats: the shared parts of the queries, the lists of rules, topics and queries,
+the texts of the manual report, and azuredeploy.json. It does not change the workbooks in templates/jz-*, they are copies.
+Run after any change to queries/, templates/ or a main.bicep file. Requires the Azure CLI with Bicep."""
+import json, pathlib, re, subprocess
 
 root = pathlib.Path(__file__).resolve().parent.parent
 read = lambda file: file.read_text(encoding="utf-8")
@@ -61,150 +61,19 @@ for name in ("THR-01", "THR-04"):
     replace_part(name, r"(?<=Records:long, First:datetime\)\[\]\),\n).*?(?=\n    ;)",
     ",\n".join(f'    ({table} | where TimeGenerated > ago(30d) | summarize Records=countif(TimeGenerated > ago(lookback)), First=min(TimeGenerated) | extend LogTable="{table}")' for table in tables))
 
-def statements(query):
-    """Splits a query into its top-level statements. Ignores semicolons in strings, brackets and functions."""
-    result, start, depth, i = [], 0, 0, 0
-    while i < len(query):
-        char = query[i]
-        if char in "\"'":
-            verbatim = query[i - 1] == "@"
-            i += 1
-            while query[i] != char:
-                i += 1 if verbatim or query[i] != "\\" else 2
-        elif char in "([{":
-            depth += 1
-        elif char in ")]}":
-            depth -= 1
-        elif char == ";" and depth == 0:
-            result.append(query[start:i + 1].strip())
-            start = i + 1
-        i += 1
-    return result + [query[start:].strip()]
-
-def shrink(query):
-    """Keeps the workbook small: removes comments, indentation and every 'let' that nothing uses."""
-    title, *lines = query.split("\n")
-    parts = statements("\n".join(line.strip() for line in lines if line.strip() and not line.lstrip().startswith("//")))
-    while True:
-        names = [re.match(r"let (\w+)", part) for part in parts]
-        used = [not name or any(re.search(rf"\b{name[1]}\b", other) for other in parts[n + 1:]) for n, name in enumerate(names)]
-        if all(used):
-            break
-        parts = [part for part, keep in zip(parts, used) if keep]
-    text = "\n".join(parts)
-    if "Evidence" not in parts[-1]:
-        text = re.sub(r"\n\| extend Evidence = [^\n]*", "", text).replace(", Evidence\n}", "\n}").replace("Evidence=todynamic(Evidence), ", "")
-    # Texts of rules and topics that the query does not show
-    if parts and "Meaning" not in parts[-1]:
-        text = re.sub(r'^(\d+, "\w+", "[^"]*", "[\w-]+", )"(?:[^"\\]|\\.)*", ("\w+"), "(?:[^"\\]|\\.)*"', r'\1"", \2, ""', text, flags=re.M)
-        keep = any("Tables" in part or "Needs" in part for part in parts if not part.startswith("let rules = "))   # the status of a rule needs both
-        text = re.sub(r'^("THR-\d\d", "[^"]*", "[^"]*", "(?:[^"\\]|\\.)*"), ("[^"]*", "[^"]*"), "(?:[^"\\]|\\.)*", ("(?:[^"\\]|\\.)*")',
-            lambda m: m[1] + ", " + (m[2] if keep else '"", ""') + ', "", ' + (m[3] if "WhatToDo" in parts[-1] else '""'), text, flags=re.M)
-    return title + "\n" + text
-
-# 3. Workbook: {{ID name=value}} in layout.json becomes the query with these values.
-def fill(text):
-    name, *values = shlex.split(text[2:-2])
-    query = read(query_file(name))
-    pairs = [pair.split("=", 1) for pair in values]
-    if re.search(r"^let lookback = ", query, re.M):
-        pairs.insert(0, ["lookback", "{Lookback}"])
-    for key, value in pairs:
-        query, found = re.subn(rf'^let {key} = ("[^"]*"|\w+);', lambda m: f'let {key} = "{value}";' if m[1][0] == '"' else f"let {key} = {value};", query, flags=re.M)
-        assert found == 1, f"{name}: cannot set {key}"
-    return shrink(query)   # the query files keep everything
-
-def fill_items(items):
-    for item in items:
-        content = item["content"]
-        if item["type"] == 3:
-            content["query"] = fill(content["query"])
-        elif item["type"] == 12:
-            fill_items(content["items"])
-        elif "json" in content:
-            content["json"] = content["json"].replace("__VERSION__", version)
-
-template = root / "templates/entra-analytics"
-version = re.search(r"var version = '([^']+)'", read(template / "main.bicep")).group(1)
-workbook = json.loads(read(template / "layout.json"))
-fill_items(workbook["items"])
-
-def keep_used(parameters, items):
-    """Keeps only the parameters and selections that these items use or that a button takes along."""
-    used = set(re.findall(r"\{(\w+)(?::\w+)?\}", json.dumps(items))) | {"selectedTab"}
-    used |= {p["value"] for item in items for link in item["content"].get("links", []) for p in link.get("workbookContext", {}).get("templateParameters", []) if p["source"] == "parameter"}
-    parameters["content"]["parameters"] = [p for p in parameters["content"]["parameters"] if p["name"] in used]
-    def drop_unused(items):   # a selection that nothing uses
-        for item in items:
-            if "exportedParameters" in item["content"]:
-                item["content"]["exportedParameters"] = [e for e in item["content"]["exportedParameters"] if e["parameterName"] in used]
-                if not item["content"]["exportedParameters"]:
-                    del item["content"]["exportedParameters"]
-            drop_unused(item["content"].get("items", []))
-    drop_unused(items)
-
-# Azure limits the size of one workbook, so the tabs are in two workbooks. Buttons in one open the other.
-# main.bicep fills in the ID of the other workbook and turns the buttons on. After a manual import they are off and a text says what to do.
-PARTS = {"workbook.json": ("Entra Analytics", ["overview", "users", "locations", "apps", "changes"]),
-         "workbook-investigate.json": ("Entra Analytics: Investigate", ["threats", "insights"])}
-MAX_BYTES = 800_000   # Azure saves about 2 MB including metadata. Text can take two bytes per character there.
-hidden = lambda name, value: {"version": "KqlParameterItem/1.0", "id": str(uuid.uuid5(uuid.NAMESPACE_URL, name)), "name": name, "type": 1, "isGlobal": True, "isHiddenWhenLocked": True, "value": value, "typeSettings": {}}
-
-PASSED = ("Object", "Lookback", "ShowAll", "EmergencyAccounts", "ExpectedCountries", "PlaceKey")   # parameters that a button takes along
-
-def part_workbook(title, tabs):
-    copy = json.loads(json.dumps(workbook["items"]))
-    heading, parameters = copy[:2]
-    heading["content"]["json"] = heading["content"]["json"].replace("**Entra Analytics**", f"**{title}**")
-    next(p for p in parameters["content"]["parameters"] if p["name"] == "selectedTab")["value"] = tabs[0]
-    items, linked = [], False
-    own = [item for item in copy[2:] if item.get("conditionalVisibility", {}).get("value") in tabs]
-    names = set(re.findall(r"\{(\w+)(?::\w+)?\}", json.dumps(own)))
-    names |= {e["parameterName"] for item in own for e in item["content"].get("exportedParameters", [])}
-    for item in copy[2:]:
-        if item.get("conditionalVisibility", {}).get("value", tabs[0]) not in tabs:
-            continue
-        links = item["content"].get("links", [])
-        if item["name"] == "tabs":
-            item["content"]["links"] = [link for link in links if link["subTarget"] in tabs]
-        outside = [link for link in links if link["cellValue"] == "selectedTab" and link["subTarget"] not in tabs]
-        if item["name"] == "tabs" or not outside:
-            items.append(item)
-            continue
-        assert len(links) == 1, f"{item['name']}: one button in an item, please"
-        linked, link = True, links[0]
-        here = item.pop("conditionalVisibility")
-        button = json.loads(json.dumps(item))
-        button["content"]["links"] = [{"id": link["id"], "linkTarget": "WorkbookTemplate", "linkLabel": link["linkLabel"], "preText": "", "style": "primary", "workbookContext": {
-            "componentIdSource": "workbook", "resourceIdsSource": "workbook", "templateIdSource": "parameter", "templateId": "OtherWorkbook", "typeSource": "workbook", "gallerySource": "workbook", "locationSource": "default", "passSpecificParams": True,
-            "templateParameters": [{"name": "selectedTab", "source": "static", "value": link["subTarget"]}]
-                + [{"name": name, "source": "parameter", "value": name} for name in PASSED if name in names]}}]
-        button["conditionalVisibilities"] = [here, {"parameterName": "OtherWorkbookLink", "comparison": "isEqualTo", "value": "link-is-on"}]
-        other = next(name for name, others in PARTS.values() if link["subTarget"] in others)
-        goal = "the tab **Insights** and paste this into the field **Investigate**: `{Object}`" if link["subTarget"] == "insights" else f"the tab **{link['subTarget'].title()}**"
-        items += [button, {"type": 1, "content": {"json": f"🔎 For details, open the workbook **{other}**, {goal}"}, "name": item["name"] + "-text", "styleSettings": {"margin": "0", "padding": "0"},
-            "conditionalVisibilities": [here, {"parameterName": "OtherWorkbookLink", "comparison": "isNotEqualTo", "value": "link-is-on"}]}]
-    keep_used(parameters, items)
-    if linked:
-        parameters["content"]["parameters"] += [hidden("OtherWorkbook", "id-of-the-other-workbook"), hidden("OtherWorkbookLink", "link-is-off")]
-    return {**workbook, "items": [heading, parameters, *items]}
-
-for file, (title, tabs) in PARTS.items():
-    text = json.dumps(part_workbook(title, tabs), ensure_ascii=False, indent=0)
-    size = len(json.dumps(json.dumps(json.loads(text), ensure_ascii=False, separators=(",", ":")), ensure_ascii=False).encode())
-    assert size < MAX_BYTES, f"{file}: {size} bytes is too large for Azure. Move a tab to another workbook."
-    write(template / file, text + "\n")
-    print(f"{file}: {size // 1000} KB of {MAX_BYTES // 1000}")
-
-# 4. Documentation: the list of rules.
+# 3. Documentation: the list of rules.
 lines = ["# Rules", "", "<!-- Built by scripts/build.py from queries/threats. Do not edit. -->", "",
-    f"The workbook has {len(rules)} rules. Each one is a [query](../queries/threats) that you can also run on its own. Thresholds are starting values: change them at the top of the query.", "",
-    "A rule can end in five ways:", "", "| Status | Meaning |", "| --- | --- |",
+    f"There are {len(rules)} rules. Each one is a [query](../queries/threats) that you can run on its own. Thresholds are starting values: change them at the top of the query. The workbook [jz-EntraOverview](../templates/jz-EntraOverview) and the [manual report](../manual-report) use rules with the same IDs, see [differences](#differences).", "",
+    "A rule can end in these ways:", "", "| Status | Meaning |", "| --- | --- |",
     "| Found | Something matched. It is a reason to look, not a proof of an attack. |",
     "| Nothing found | The rule ran on real data and nothing matched |",
     "| Log is empty | A table it needs has no records in the time range. Either nothing happened, or the log is not collected. |",
     "| Needs history | The rule compares with the past and needs 7 days of logs before the time range |",
-    "| Not set up | Fill in **Emergency accounts** or **Expected countries** at the top of the workbook |"]
+    "| Not set up | Fill in **Emergency accounts** or **Expected countries** at the top of the workbook |",
+    "| No events | Only in the workbook: the log has older records, but none in the time range |",
+    "", "## Differences", "",
+    "- **The workbook has newer versions of some rules.** Its THR-43 also reports a new exclusion or a weaker grant control in a policy that is on. Rules that compare with the past always read the 30 days before the time range.",
+    "- **The manual report** does not have THR-62 and THR-63."]
 for section in dict.fromkeys(rule["Section"] for rule in rules):
     lines += ["", f"## {section}", "", "| Rule | Severity | When it reports | What to do |", "| --- | --- | --- | --- |"]
     lines += [f"| [{rule['RuleId']}](../queries/threats/{rule['file'].name}) {rule['Rule']} | {rule['Severity']} | {rule['Meaning']}{' Needs ' + rule['Needs'] + '.' if rule['Needs'] else ''} | {rule['What to do']} |" for rule in rules if rule["Section"] == section]
@@ -216,8 +85,11 @@ def fill_block(file, name, lines):
     assert found == 1, f"{file.name}: block {name} not found"
     write(file, updated)
 
-# The topics of the tabs Users, Apps and Changes come from the query behind them
-topics = re.findall(r'^    \d+, "(\w+)", "([^"]+)", "([\w-]+)", "([^"]+)", "\w+", "([^"]+)"', read(query_file("WB-04")), re.M)
+# The topics of the tabs Users, Apps and Changes come from the workbook jz-EntraOverview
+overview = json.loads((root / "templates/jz-EntraOverview/jz-EntraOverview.workbook").read_text(encoding="utf-8-sig"))
+topic_query = next(item["content"]["query"] for item in overview["items"] if item.get("name") == "users-topics")
+topics = re.findall(r'^\s*\d+, "(\w+)", "([^"]+)", "([\w-]+)", "([^"]+)", "\w+", "([^"]+)"', topic_query, re.M)
+assert len(topics) > 40, "jz-EntraOverview: topics not found"
 needs_collector = ("notsignedin", "files", "mail", "teams")
 for area in ("users", "apps", "changes"):
     lines = ["| Section | What | What the number means |", "| --- | --- | --- |"]
@@ -230,7 +102,7 @@ for section in dict.fromkeys(rule["Section"] for rule in rules):
 fill_block(root / "README.md", "threats", lines)
 
 # The list of queries comes from the first lines of every file
-folders = [("overview", "Overview"), ("users", "Users"), ("locations", "Locations"), ("apps", "Apps"), ("changes", "Changes"), ("threats", "Threats"), ("microsoft-365", "Microsoft 365"), ("inventory", "Inventory"), ("workbook", "Queries of the workbook")]
+folders = [("overview", "Overview"), ("users", "Users"), ("locations", "Locations"), ("apps", "Apps"), ("changes", "Changes"), ("threats", "Threats"), ("microsoft-365", "Microsoft 365"), ("inventory", "Inventory"), ("workbook", "Longer queries")]
 assert {folder.name for folder in (root / "queries").iterdir() if folder.is_dir()} == {folder for folder, _ in folders}
 lines = []
 for folder, title in folders:
@@ -249,11 +121,11 @@ for folder, title in folders:
         lines.append(f"| THR-11 to 63 | {len(rules)} rules, one file each | See [Rules](../docs/rules.md) |")
 fill_block(root / "queries/README.md", "queries", lines + [""])
 
-# 5. Manual report: the same texts of the rules
+# 4. Manual report: the same texts of the rules
 write(root / "manual-report/src/texts.json", json.dumps({
     "rules": [{"id": rule["RuleId"], "severity": rule["Severity"], "section": rule["Section"], "title": rule["Rule"], "meaning": rule["Meaning"], "action": rule["What to do"], "needs": rule["Needs"]} for rule in rules]},
     ensure_ascii=False, indent=1) + "\n")
 
-for folder in (template, root / "collector"):
+for folder in (root / "templates", root / "collector"):
     subprocess.run(["az", "bicep", "build", "-f", str(folder / "main.bicep"), "--outfile", str(folder / "azuredeploy.json")], check=True)
-print(f"Built entra-analytics {version} with {len(rules)} rules")
+print(f"Built {len(rules)} rules and {len(topics)} topics")

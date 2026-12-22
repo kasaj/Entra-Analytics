@@ -12,7 +12,7 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 
 | Part | Meaning |
 | --- | --- |
-| `USR` | The area. It matches the folder and the tab of the workbook. |
+| `USR` | The area. It matches the folder and a tab of the workbook jz-EntraOverview. |
 | `2` | The section in the area, see below |
 | `1` | The order in the section |
 
@@ -26,7 +26,7 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 | **THR** Threats | 0 Summary of all rules, 1 Password attacks, 2 MFA and account takeover, 3 Unusual places and clients, 4 Admins and protection, 5 Apps and permissions, 6 Microsoft risk detections |
 | **M365** Microsoft 365 | 1 Files, 2 Teams, 3 Email, 4 Alerts |
 | **INV** Inventory | 1 MFA, 2 Inactive accounts, 3 App secrets. These show the current state, not events. |
-| **WB** Workbook | Building blocks of the workbook, numbered in order |
+| **WB** Workbook | Longer queries that join several logs. The lists in [jz-EntraOverview](../templates/jz-EntraOverview) are similar and newer. |
 
 ## All queries
 
@@ -122,7 +122,7 @@ Not sure where to start? Follow the [monitoring checklist](../docs/monitoring-ch
 | [INV-21](inventory/INV-21-inactive-accounts.kql) | Enabled accounts and guests that have not signed in for a long time, longest first | EntraUsers_CL (filled by the log collector, one snapshot a day) |
 | [INV-31](inventory/INV-31-expiring-credentials.kql) | App registration secrets and certificates that expired or expire soon, earliest expiry first | EntraAppCredentials_CL (filled by the log collector, one snapshot a day) |
 
-### Queries of the workbook
+### Longer queries
 
 | Query | What it shows | Tables |
 | --- | --- | --- |
@@ -196,5 +196,5 @@ Either nothing matched or the table has no data. Run [OVR-01](overview/OVR-01-lo
 1. Copy a similar file in [threats](threats) and give it a new number.
 2. Fill in the header: Severity, Section, Tables, Meaning and What to do.
 3. Keep the last two lines. All rules return the same columns.
-4. Run `python3 scripts/build.py`. The rule appears in the workbook and in [Rules](../docs/rules.md).
+4. Run `python3 scripts/build.py`. The rule appears in [Rules](../docs/rules.md). The workbooks do not change, they are copies of [another project](../templates/README.md#where-the-workbooks-come-from).
 5. Test it with a case it must find and a similar case it must leave out.

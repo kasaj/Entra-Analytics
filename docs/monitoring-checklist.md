@@ -1,21 +1,23 @@
 # Monitoring checklist
 
-Manual checks for Entra ID and Microsoft 365. Start with the [workbook](../templates). The linked [queries](../queries) show the same topics in more detail and also cover what the workbook does not have. Queries marked **[C]** need the [log collector](../collector).
+Manual checks for Entra ID and Microsoft 365. Start with the workbook [jz-EntraOverview](../templates/jz-EntraOverview). The linked [queries](../queries) show the same topics in more detail and also cover what it does not have. Queries marked **[C]** need the [log collector](../collector).
 
 The frequencies are a suggestion. Check more often if you have many users or admins.
 
 ## Every day: Overview tab
 
-1. **Do the logs arrive?** The last list, or [OVR-01](../queries/overview/OVR-01-log-health.kql), should show **OK** for the logs you use. If a log has **No data**, its lists prove nothing. Fix that first.
-2. **Any red or orange square?** Open the rule on the Threats tab, or run [THR-01](../queries/threats/THR-01-rule-status.kql). The list says what the rule means and what to do.
-3. **Who is affected?** Read the story of each account in the list, or run [THR-03](../queries/threats/THR-03-accounts-to-review.kql). Select the account and open it in Insights.
+1. **Do the logs arrive?** The view **Data**, or [OVR-01](../queries/overview/OVR-01-log-health.kql), should show **OK** for the logs you use. If a log has **No data**, its lists prove nothing. Fix that first.
+2. **Any red or orange square?** Look at the view **Summary**. Open the rule on the Threats tab, or run [THR-01](../queries/threats/THR-01-rule-status.kql). The list says what the rule means and what to do.
+3. **Who is affected?** Read the story of each account in the view **Activity**, or run [THR-03](../queries/threats/THR-03-accounts-to-review.kql). Select the account and open it in Insights.
 4. **Any alerts?** Open each alert in [M365-41](../queries/microsoft-365/M365-41-microsoft-365-alerts.kql) **[C]** in the [Microsoft Defender portal](https://security.microsoft.com/alerts).
 
 A finding is a reason to look, not a proof. Write down harmless findings too, so that the next person does not check them again.
 
 ## Every week
 
-Set the time range to 7 days. On the Overview tab, look at **Pulse** for unusual peaks, at **How well are sign-ins protected?** for a share that drops, and at **What appeared for the first time?**
+Set the time range to 7 days. On the Overview tab, look at **How well are sign-ins protected?** in the view **Summary** for a share that drops. In the view **Activity**, look at **Pulse** for unusual peaks and at **What appeared for the first time?**
+
+The other workbooks answer three weekly questions: who signs in without MFA ([jz-MfaGaps](../templates/jz-MfaGaps)), what apps can do and what changed on them ([jz-AppSecurity](../templates/jz-AppSecurity)), and what a report-only policy would stop ([jz-CAEvaluation](../templates/jz-CAEvaluation)).
 
 | Area | Query | Look for | If you find it |
 | --- | --- | --- | --- |
@@ -59,7 +61,7 @@ Outside this kit, also check:
 
 Made-up case: [THR-11](../queries/threats/THR-11-password-spray.kql) shows a possible spray from 203.0.113.10 with one successful sign-in by anna@contoso.com.
 
-1. Set `user` to `anna@contoso.com` in [USR-01](../queries/users/USR-01-user-timeline.kql). For sign-ins and Entra changes, use the **Insights** tab of **Entra Analytics: Investigate**.
+1. Set `user` to `anna@contoso.com` in [USR-01](../queries/users/USR-01-user-timeline.kql). For sign-ins and Entra changes, use the **Insights** tab of jz-EntraOverview.
 2. Read the timeline from the first sign-in from that IP:
 
    | Time | Source | Event | Detail |

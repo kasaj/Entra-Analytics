@@ -2,9 +2,9 @@
 
 | File | What it does |
 | --- | --- |
-| [build.py](build.py) | Builds the workbooks, the deployment template, the lists of queries and rules, and the texts of the manual report |
+| [build.py](build.py) | Builds the deployment templates, the lists of queries, rules and topics, and the texts of the manual report |
 
-You need it only when you change a query, a rule or the layout of the workbook. To use the workbook, you do not need it.
+You need it only when you change a query or a rule, or take over a new version of a workbook. It does not change the workbooks.
 
 ```bash
 python3 scripts/build.py

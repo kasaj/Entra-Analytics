@@ -4,7 +4,7 @@ What this project monitors, what it does not, and why. Use it to decide what to 
 
 | Mark | Meaning |
 | --- | --- |
-| ✅ | In the workbook |
+| ✅ | In a workbook. Without another name it is [jz-EntraOverview](../templates/jz-EntraOverview). |
 | 🔎 | Only as a query |
 | **[C]** | Needs the [log collector](../collector) |
 | ❌ | Not covered |
@@ -60,7 +60,7 @@ What this project monitors, what it does not, and why. Use it to decide what to 
 | Emergency accounts | ✅ | THR-48, after you fill in the accounts |
 | Number of Global Administrators, unused roles | ❌ | The log shows changes, not who has a role. Check the Entra admin center. |
 | Policies, named locations, settings, domains, partners | ✅ | Changes, THR-43 to 45 |
-| Results of policies, report-only impact | ✅ | Changes, [CHG-33](../queries/changes/CHG-33-policy-results.kql) |
+| Results of policies, report-only impact | ✅ | Changes, [jz-CAEvaluation](../templates/jz-CAEvaluation), [CHG-33](../queries/changes/CHG-33-policy-results.kql) |
 | Accounts excluded from policies | ❌ | Needs an export of the policies |
 | Changes in groups you mark as sensitive | ❌ | All groups are shown, without a mark |
 | Many deletions at once | ✅ | THR-46 |
@@ -80,7 +80,7 @@ What this project monitors, what it does not, and why. Use it to decide what to 
 
 ## Manual report
 
-The [manual report](../manual-report) uses the same rules, except THR-62 and THR-63. It reads the current state directly, so it also shows what the workbook does not have or needs the collector for:
+The [manual report](../manual-report) uses the same rules, except THR-62 and THR-63. It reads the current state directly, so it also shows what the workbooks do not have or need the collector for:
 
 | What | Where |
 | --- | --- |
@@ -100,4 +100,4 @@ It does not read files, Teams, email or calls to Microsoft Graph.
 - **Same time is not the same cause.** Stories and the pulse put events next to each other. A person has to decide if they belong together.
 - **Places are approximate.** VPNs, mobile networks and cloud services change them.
 - **Audit records often have the IP address of a Microsoft service**, not of the person.
-- **Personal data.** The workbook shows where people sign in and what they do. Limit who can open the workspace.
+- **Personal data.** The workbooks show where people sign in and what they do. Limit who can open the workspace.

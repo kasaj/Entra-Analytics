@@ -2,9 +2,9 @@
 
 <!-- Built by scripts/build.py from queries/threats. Do not edit. -->
 
-The workbook has 42 rules. Each one is a [query](../queries/threats) that you can also run on its own. Thresholds are starting values: change them at the top of the query.
+There are 42 rules. Each one is a [query](../queries/threats) that you can run on its own. Thresholds are starting values: change them at the top of the query. The workbook [jz-EntraOverview](../templates/jz-EntraOverview) and the [manual report](../manual-report) use rules with the same IDs, see [differences](#differences).
 
-A rule can end in five ways:
+A rule can end in these ways:
 
 | Status | Meaning |
 | --- | --- |
@@ -13,6 +13,12 @@ A rule can end in five ways:
 | Log is empty | A table it needs has no records in the time range. Either nothing happened, or the log is not collected. |
 | Needs history | The rule compares with the past and needs 7 days of logs before the time range |
 | Not set up | Fill in **Emergency accounts** or **Expected countries** at the top of the workbook |
+| No events | Only in the workbook: the log has older records, but none in the time range |
+
+## Differences
+
+- **The workbook has newer versions of some rules.** Its THR-43 also reports a new exclusion or a weaker grant control in a policy that is on. Rules that compare with the past always read the 30 days before the time range.
+- **The manual report** does not have THR-62 and THR-63.
 
 ## Password attacks
 
